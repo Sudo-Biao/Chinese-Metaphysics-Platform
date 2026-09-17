@@ -28,11 +28,22 @@ $EnvExample  = Join-Path $ScriptDir ".env.example"
 $BackendPort  = 8888
 $FrontendPort = 5173
 
-$PidDir          = $env:TEMP
-$BackendPidFile  = Join-Path $PidDir "bagua_backend.pid"
-$FrontendPidFile = Join-Path $PidDir "bagua_frontend.pid"
-$BackendLog      = Join-Path $PidDir "bagua_backend.log"
-$FrontendLog     = Join-Path $PidDir "bagua_frontend.log"
+# Match start.bat: %TEMP%\bagua_run for PIDs and logs.
+# Start-Process forbids RedirectStandardOutput and RedirectStandardError
+# pointing at the same path, so stderr gets a sibling *.err.log file.
+$RunDir          = Join-Path $env:TEMP "bagua_run"
+$BackendPidFile  = Join-Path $RunDir "backend.pid"
+$FrontendPidFile = Join-Path $RunDir "frontend.pid"
+$BackendLog      = Join-Path $RunDir "backend.log"
+$BackendErrLog   = Join-Path $RunDir "backend.err.log"
+$FrontendLog     = Join-Path $RunDir "frontend.log"
+$FrontendErrLog  = Join-Path $RunDir "frontend.err.log"
+
+function Initialize-RunDir {
+    if (-not (Test-Path $RunDir)) {
+        New-Item -ItemType Directory -Path $RunDir | Out-Null
+    }
+}
 
 # ─── Colours ──────────────────────────────────────────────────
 function Write-Green  { param($msg) Write-Host "[✓] $msg" -ForegroundColor Green }
@@ -84,6 +95,15 @@ function Assert-Npm {
         Write-Red "npm not found (should come with Node.js)"
         exit 1
     }
+}
+
+# Start-Process cannot launch npm.ps1 ("not a valid Win32 application").
+# Prefer npm.cmd, which is the real Windows launcher.
+function Get-NpmCmd {
+    $cmd = Get-Command npm.cmd -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    Write-Red "npm.cmd not found (should come with Node.js)"
+    exit 1
 }
 
 # ─── Install ─────────────────────────────────────────────────
@@ -179,12 +199,13 @@ function Start-Backend {
     Stop-ByPidFile $BackendPidFile "old backend"
     Write-Cyan "Starting FastAPI backend on :$BackendPort ..."
     Set-Location $BackendDir
+    Initialize-RunDir
 
     $proc = Start-Process -FilePath $uvicorn `
         -ArgumentList "main:app", "--host", "0.0.0.0", "--port", "$BackendPort", "--reload", "--log-level", "info" `
         -WorkingDirectory $BackendDir `
         -RedirectStandardOutput $BackendLog `
-        -RedirectStandardError  $BackendLog `
+        -RedirectStandardError  $BackendErrLog `
         -PassThru -WindowStyle Hidden
 
     $proc.Id | Out-File -FilePath $BackendPidFile -Encoding ascii
@@ -206,12 +227,14 @@ function Start-Frontend {
 
     Write-Cyan "Starting Vite frontend on :$FrontendPort ..."
     Set-Location $FrontendDir
+    Initialize-RunDir
+    $npmCmd = Get-NpmCmd
 
-    $proc = Start-Process -FilePath "npm" `
+    $proc = Start-Process -FilePath $npmCmd `
         -ArgumentList "run", "dev", "--", "--host", "0.0.0.0" `
         -WorkingDirectory $FrontendDir `
         -RedirectStandardOutput $FrontendLog `
-        -RedirectStandardError  $FrontendLog `
+        -RedirectStandardError  $FrontendErrLog `
         -PassThru -WindowStyle Hidden
 
     $proc.Id | Out-File -FilePath $FrontendPidFile -Encoding ascii
@@ -244,7 +267,9 @@ function Show-Summary {
     Write-Host "  Press Ctrl+C or run: .\start.ps1 stop" -ForegroundColor Yellow
     Write-Host ""
     Write-Cyan "Backend log : $BackendLog"
+    Write-Cyan "Backend err : $BackendErrLog"
     Write-Cyan "Frontend log: $FrontendLog"
+    Write-Cyan "Frontend err: $FrontendErrLog"
     Write-Host ""
 }
 
@@ -292,7 +317,7 @@ switch ($Mode.ToLower()) {
         # Stream both log files until user hits Ctrl+C
         try {
             while ($true) {
-                foreach ($log in @($BackendLog, $FrontendLog)) {
+                foreach ($log in @($BackendLog, $BackendErrLog, $FrontendLog, $FrontendErrLog)) {
                     if (Test-Path $log) {
                         $lines = Get-Content $log -Tail 5 -ErrorAction SilentlyContinue
                         if ($lines) { $lines | ForEach-Object { Write-Host $_ } }

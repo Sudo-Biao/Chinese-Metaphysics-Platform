@@ -766,6 +766,30 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 </details>
 
 <details>
+<summary><b>"RedirectStandardOutput" and "RedirectStandardError" are same</b></summary>
+
+这是旧版 `start.ps1` 的启动器 bug：PowerShell 的 `Start-Process` **不允许** stdout 和 stderr 重定向到同一个文件。  
+This was a launcher bug in older `start.ps1`: PowerShell `Start-Process` cannot redirect stdout and stderr to the same path.
+
+更新到含本修复的版本，或暂时改用 `start.bat`：  
+Update to a revision that includes this fix, or use `start.bat` for now:
+
+```bat
+start.bat
+```
+</details>
+
+<details>
+<summary><b>"%1 is not a valid Win32 application" when starting the frontend</b></summary>
+
+PowerShell 的 `Start-Process` 不能直接运行 `npm.ps1`。旧版 `start.ps1` 用 `-FilePath "npm"` 就会踩中。  
+PowerShell `Start-Process` cannot launch `npm.ps1`. Older `start.ps1` used `-FilePath "npm"` and hit this.
+
+更新到含本修复的版本（改为启动 `npm.cmd`），或暂时改用 `start.bat`。  
+Update to a revision that launches `npm.cmd`, or use `start.bat` for now.
+</details>
+
+<details>
 <summary><b>端口被占用 · Port already in use (8888 or 5173)</b></summary>
 
 ```powershell
@@ -778,8 +802,10 @@ taskkill /f /pid <PID>
 <summary><b>查看实时日志 · View live logs</b></summary>
 
 ```powershell
-Get-Content $env:TEMP\bagua_run\backend.log  -Wait
-Get-Content $env:TEMP\bagua_run\frontend.log -Wait
+Get-Content $env:TEMP\bagua_run\backend.log     -Wait
+Get-Content $env:TEMP\bagua_run\backend.err.log -Wait
+Get-Content $env:TEMP\bagua_run\frontend.log    -Wait
+Get-Content $env:TEMP\bagua_run\frontend.err.log -Wait
 ```
 </details>
 

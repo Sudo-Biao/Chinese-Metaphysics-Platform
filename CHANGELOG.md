@@ -5,6 +5,15 @@
 
 ---
 
+## Unreleased
+
+### Bug 修复 · Fixes
+
+- **Windows `start.ps1`**：`Start-Process` 不能把 stdout 和 stderr 重定向到同一文件，导致 `.\start.ps1` 在启动后端时直接失败（前端同样写法也会踩中）。现将日志拆成 `%TEMP%\bagua_run\*.log` 与 `*.err.log`，并与 `start.bat` / README 的日志目录对齐。
+- **Windows `start.ps1`**：`Start-Process -FilePath "npm"` 会命中 `npm.ps1`，报 `%1 is not a valid Win32 application`。改为显式启动 `npm.cmd`。
+
+---
+
 ## v6.0.0 — 中国术数平台（2026）
 
 > 本次发布将项目正式更名为 **中国术数平台 / Chinese Metaphysics Platform**，
