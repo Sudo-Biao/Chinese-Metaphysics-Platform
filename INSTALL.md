@@ -1,6 +1,6 @@
 # 安装与升级
 
-当前版以 [README 的运行步骤](README.md#运行) 为准。使用 Python 3.11 或 3.12 和 Node.js 22.12+；Windows 双击 `start.bat`，macOS / Linux 运行 `bash start.sh`。启动后打开 <http://localhost:5173>，后端检查地址为 <http://127.0.0.1:8888/health>。
+当前版以 [README 的运行步骤](README.zh-CN.md#运行) 为准。使用 Python 3.11 或 3.12 和 Node.js 22.12+；Windows 双击 `start.bat`，macOS / Linux 运行 `bash start.sh`。启动后打开 <http://localhost:5173>，后端检查地址为 <http://127.0.0.1:8888/health>。
 
 已有部署应先备份并单独试运行，见[从 v6.0.0 升级](docs/updates/2026-12-05.md#从旧版本升级)。下面保留的旧版端口、依赖和云启动示例仅用于复现历史版本。
 

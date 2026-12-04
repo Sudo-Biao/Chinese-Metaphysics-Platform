@@ -1,52 +1,50 @@
-# 八卦推演
+# Bagua · Chinese Metaphysics Platform
 
-[English](README.en.md) · [本次更新与升级步骤](docs/updates/2026-12-05.md) · [版本记录](CHANGELOG.md) · [典籍文字目录](LIBRARY.md)
+**English** · [简体中文](README.zh-CN.md) | [What changed](docs/updates/2026-12-05.en.md) · [Text catalogue (中文)](LIBRARY.md)
 
-结合古籍与条件规则的中文易学工作台，包含日课、问答、易学图谱、八字、紫微、择日、奇门、六爻、风水、三清礼敬及典籍阅读。推演依据与现代解读分开呈现；传统术数的判断不等同于可验证的现实预测。
+Bagua is a self-hosted workspace for reading the *Book of Changes* and exploring the chart traditions that grew up around Chinese classical texts. Cast a chart, ask about one feature of it, then open the passage behind the interpretation. You can calculate charts and read the library without a model key.
 
-## 运行
+![A calculated Zi Wei Dou Shu chart with twelve palaces and the selected palace’s reading alongside it](docs/images/ziwei-en.webp)
 
-安装 Python 3.11 或 3.12、Node.js 22.12+ 和 npm。解压后进入含有 `main.py` 的目录。首次安装软件依赖需要联网；随包典籍不需要重新下载。
+*Zi Wei Dou Shu · A completed chart from fictional birth data. Select a palace to inspect its stars and read the accompanying interpretation.*
 
-- **Windows**：双击 `start.bat`，按窗口提示启动。
-- **macOS / Linux**：在终端运行 `bash start.sh`。
-- 前端：<http://localhost:5173>。后端健康检查：<http://127.0.0.1:8888/health>。没有预设账号，首次使用请自行注册；管理员由部署者用 `python -m scripts.create_admin --help` 在本机设置。
+## Try it without installing anything
 
-也可分别启动（在项目根目录创建并激活 Python 虚拟环境）：
+**What is the difference between a hexagram judgment and a line statement?** Open [Qián, the first hexagram, in the bundled Chinese text](knowledge/corpus/data/books/KR1a0001/KR1a0001_001.txt#L7-L12). The judgment, **元亨，利貞**, is attached to the hexagram as a whole. **潛龍勿用**, “a hidden dragon; do not act,” follows **初九**, the first yang line. The line label changes the scope of the statement. Both are visible in the same short passage.
 
-```sh
-python -m pip install -r requirements.txt
-python -m uvicorn main:app --host 127.0.0.1 --port 8888
-# 另开终端
-cd frontend
-npm ci
-npm run dev
-```
+In the app, open **Knowledge → Full-text library** to keep reading the volume. In Q&A you can ask the same question without entering birth details. For topics with reviewed passages, a citation leads back to the relevant edition and the words in context.
 
-## 纯文字典籍
+![The Book of Changes open at Qián in the reader, with the judgment and individual lines in their original Chinese](docs/images/zhouyi-en.webp)
 
-从 [典籍文字目录](LIBRARY.md) 可直接打开整卷正文、整册转录和研究材料；不需要启动网站。应用首次启动会从经过 SHA-256 校验的 UTF-8 数据重建本地检索数据库。卷次、篇界、归属、来源、版本、授权和校勘状态均与文字一同保留；网页、PDF 和逐页影像不在这个发行包内。
+*The interface can change language; the classical text you are checking stays in Chinese.*
 
-在网站的「典籍 → 全本书库」阅读正式电子本。整册文字入口可阅读、查找和下载影印转录及补证文本。每册 TXT 保留原扫描页码：检索「PDF 第」即可定位，未识别出字的页也有占位。登记分册的覆盖数见[文字目录](LIBRARY.md)；全部页面经过 OCR 不等于每字无误，也不表示已经收齐原书的其他卷册。原页抽查发现的错字、错列和图表问题另行标注，不以机器转录作为已校原文。
+## Choose a starting point
 
-典籍问答按具体问题定位：例如询问《三命通会》的分日首表，会区分原表、另表和醉醒子的驳论；询问《八宅明镜》旧屋难改朝向，则读该问答和它举例的宅向，不把例子当成所有住宅的处方。点击篇义引文可回到对应版本的原段。原文与编辑白话分别标明；模型中断时，已有校读的题目仍可阅读本地依据，未通过复核的 AI 草稿不显示。这不表示每一段古文均已校勘。
+| If you want to… | Open… | What you get |
+| --- | --- | --- |
+| Read a birth chart | **BaZi** or **Zi Wei Dou Shu** | The Four Pillars and ten-year periods, or a twelve-palace chart with natal and time-period readings. |
+| Work through a particular question | **Liu Yao** or **Qi Men Dun Jia** | A six-line hexagram with moving lines, or a nine-palace board with stars and doors. The interpretation uses the selected method and its calculated result. |
+| Examine dates or directions | **Daily Almanac**, **Date Selection** or **Feng Shui** | The day’s calendar entries, candidate dates for an activity, or a directional chart. The daily view is calculated locally, not fetched from a horoscope feed. |
+| Follow a text or a concept | **Q&A**, **Yi Jing atlas** or **Library** | Ask about a passage, follow related concepts, or read and search a whole recorded volume. **Sanqing** is a separate daily observance. |
 
-把查表和个人问题写在同一句，也会分开处理。例如“未月首表怎么排，另外我今年能升职吗？”前一问可核对各项日数，后一问不会被首表冒充为答案。
+![Daily almanac showing the lunar date and the project’s activity and calendar entries for the day](docs/images/almanac-en.webp)
 
-## 本地配置
+*Daily Almanac · Read the date and activity entries together. The share image is generated separately from the same result.*
 
-复制 `.env.example` 为 `.env` 即可设置自己的模型服务。未配置密钥也可注册、排盘和读书；需要在线大模型的功能须自行配置。账号、个人命盘、提问记录、翻译缓存、模型响应和本地数据库均未随包提供。默认要求登录，开发服务器仅供本机使用。
+## What is in the library?
 
-## 校验与授权
+The [text catalogue](LIBRARY.md) distinguishes **14 electronic editions with 202 listed text units** from **29 OCR-transcribed volumes covering 3,121 scanned pages**. They are supplied as text, not as scanned images. The 38 reviewed thematic notes across nine works are a smaller, separate collection: a searchable page is not automatically a critically checked passage.
 
-```sh
-python -m pip install -r requirements-dev.txt
-python -m knowledge.corpus.public_seed
-python -m pytest -q tests
-cd frontend
-npm ci
-npm test
-npm run build
-```
+The chart engine, a quotation, an editor’s explanation and an optional model response are different things. For supported topics the reviewed-answer path checks the proposed answer against the question and its evidence. A failed review is not presented as a completed AI answer. The platform documents traditional methods; it does not validate them as predictions of real-world events.
 
-项目代码保留原有 [MIT 许可](LICENSE)。各古籍电子本、音频及图像不因同包分发而统一改授 MIT：参见 [第三方材料说明](THIRD_PARTY.md) 和各版本清单。
+<a name="运行"></a>
+
+## Run locally
+
+1. Install **Python 3.11 or 3.12** and **Node.js 22.12+** with npm. Download or clone the repository and enter the folder containing `main.py`.
+2. **Windows:** run `start.bat`. **macOS / Linux:** run `bash start.sh`. The first run installs dependencies and builds the local text index from the bundled data.
+3. Open [localhost:5173](http://localhost:5173) and register your own account. The API health check is at [127.0.0.1:8888/health](http://127.0.0.1:8888/health). Neither a shared password nor a model key is supplied.
+
+For online model features, copy `.env.example` to `.env` and configure your own provider locally. If upgrading an existing installation, [back up your data and follow the upgrade notes](docs/updates/2026-12-05.en.md#upgrading-an-existing-installation).
+
+**Developer:** [Sudo-Biao](https://github.com/Sudo-Biao) · [Release history](CHANGELOG.md) · [MIT code license](LICENSE) · [Text, image and audio credits](THIRD_PARTY.md)

@@ -7,7 +7,13 @@
 
 ## 2026-12-05 — 典籍原文、逐问解读与证据回查
 
-相对 [v6.0.0 的线上版本](https://github.com/Sudo-Biao/Chinese-Metaphysics-Platform/commit/e1b96e0193a2aec44929df442924e9a4aba45418)，此次将全本阅读、按问题匹配的原段、独立答文复核和前端回链连在一起。原有排盘模块、账号功能和多模型问答不是此次才引入。见[完整更新说明、数据覆盖与升级步骤](docs/updates/2026-12-05.md)。
+**From a chart to a cited passage.** The August version already calculated charts. This update connects a specific question and its chart to a reading you can check against a named edition. [Read the English release notes and upgrade guide](docs/updates/2026-12-05.en.md).
+
+- **查得到整卷：**典籍不再只以知识条目出现。可浏览登记版本、卷目、正文，点引文回到确切原段；影印 OCR 与校读记录分开标识。
+- **分得清说法：**同一问题涉及首表与反对意见时分别举证，不用查表结果回答个人问题。排盘和问答旧版已有；这次新增的是问题、所算结果、分版本依据和答文复核之间的衔接。
+- **看得见结果：**[English overview](README.md) 和[中文首页](README.zh-CN.md)用两套真实界面截图展示已排的紫微盘、已打开的《周易》和日课。
+
+详见[中文例题、书库范围与旧版升级步骤](docs/updates/2026-12-05.md)。
 
 ---
 
