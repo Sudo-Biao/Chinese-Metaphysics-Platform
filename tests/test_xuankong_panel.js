@@ -32,9 +32,9 @@ console.log('='.repeat(70))
   assert(html.includes('艮'), '艮卦组')
   assert(html.includes('壬') && html.includes('癸'), '坎卦三山部分')
   assert(html.includes('丙') && html.includes('丁'), '离卦三山部分')
-  assert(html.includes('阳山顺飞'), '阳山标识')
-  assert(html.includes('阴山逆飞'), '阴山标识')
-  assert(html.includes('青囊奥语') || html.includes('挨星诀'), '挨星诀出处')
+  assert(html.includes('阳龙顺飞'), '阳山标识')
+  assert(html.includes('阴龙逆飞'), '阴山标识')
+  assert(html.includes('同元龙定顺逆') && html.includes('同元寻替'), '挨星诀出处')
   assert(html.includes('排盘'), '排盘按钮')
 }
 

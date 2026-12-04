@@ -1,0 +1,2 @@
+.knowledge-reading-list{display:grid;gap:18px;margin:14px 0}.knowledge-reading-item{min-width:0;padding:18px 22px;background:var(--surface);border:1px solid var(--border);border-radius:4px}.knowledge-reading-item>h3{font:600 21px/1.5 var(--font-serif);margin:0 0 12px;color:var(--accent)}
+@media(max-width:600px){.knowledge-reading-item{padding:14px}}

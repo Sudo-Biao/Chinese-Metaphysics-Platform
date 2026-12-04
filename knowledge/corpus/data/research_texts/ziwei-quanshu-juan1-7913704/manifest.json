@@ -1,0 +1,262 @@
+{
+  "id": "ziwei-quanshu-juan1-7913704",
+  "work_ids": [
+    "ziwei-quanshu"
+  ],
+  "title": "紫微斗数全书·卷一电子传本",
+  "kind": "electronic_transcription_candidate",
+  "source_url": "https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷一&oldid=7913704",
+  "revision_id": "7913704",
+  "license": "CC-BY-SA-4.0",
+  "attribution": "维基文库贡献者；固定修订7913704；保留署名及相同方式共享。",
+  "license_evidence": "https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷一&oldid=7913704",
+  "observed": "公开三卷电子传本之一，含诸星问答。与明刊七卷本不同，不认作同一目录。",
+  "next_actions": [
+    "核全页篇界并归档",
+    "逐星与原刊校勘"
+  ],
+  "eligible_for_rag": false,
+  "text_complete": false,
+  "collation_complete": false,
+  "acquired_at": "2026-11-10T17:50:13.520984+00:00",
+  "projection_version": 2,
+  "raw_sha256": "ce52d84936880b64dcf289eaaea75315c71a136498f61ccaf1c3f859faefdb92",
+  "text_sha256": "8803f8cd6fb8701c53879b9757c1756e292cb28bac021c1d9c0c61bc4c5f7676",
+  "characters": 23292,
+  "headings": [
+    {
+      "level": 2,
+      "title": "紫微斗數全書卷一"
+    },
+    {
+      "level": 3,
+      "title": "羅序"
+    },
+    {
+      "level": 3,
+      "title": "太微賦"
+    },
+    {
+      "level": 3,
+      "title": "形性賦"
+    },
+    {
+      "level": 3,
+      "title": "星垣論"
+    },
+    {
+      "level": 3,
+      "title": "斗數準繩"
+    },
+    {
+      "level": 3,
+      "title": "斗數發微論"
+    },
+    {
+      "level": 3,
+      "title": "重補斗數彀率"
+    },
+    {
+      "level": 3,
+      "title": "增補太微賦"
+    },
+    {
+      "level": 3,
+      "title": "諸星問答論"
+    },
+    {
+      "level": 4,
+      "title": "問紫微所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問天機所主如何？"
+    },
+    {
+      "level": 4,
+      "title": "問太陽所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問武曲星所主為何？"
+    },
+    {
+      "level": 4,
+      "title": "問天同星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問廉貞所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問天府所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問太陰星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問貪狼所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問巨門所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問天相星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問天梁星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問七殺星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問破軍所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "問文昌星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问文曲星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问流年昌曲若何？"
+    },
+    {
+      "level": 4,
+      "title": "问左辅所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问右弼所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问天魁天钺星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问禄存星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问天马星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问化禄星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问化权星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问化科星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问化忌星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问擎羊星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问陀罗星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "羊陀二星总论"
+    },
+    {
+      "level": 4,
+      "title": "问火星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问铃星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "羊陀火铃四星总论"
+    },
+    {
+      "level": 4,
+      "title": "问天空地劫所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问天伤天使所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问天刑星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问天姚星所主若何？"
+    },
+    {
+      "level": 4,
+      "title": "问天哭天虚二星所主若何？"
+    },
+    {
+      "level": 3,
+      "title": "斗数骨髓赋"
+    },
+    {
+      "level": 3,
+      "title": "女命骨髓赋"
+    },
+    {
+      "level": 3,
+      "title": "定富贵贫贱十等论"
+    },
+    {
+      "level": 3,
+      "title": "十二宫诸星得地合格诀"
+    },
+    {
+      "level": 3,
+      "title": "十二宫诸星失陷破格诀"
+    },
+    {
+      "level": 3,
+      "title": "十二宫诸星得地富贵论"
+    },
+    {
+      "level": 3,
+      "title": "十二宫诸星失陷贫贱论"
+    },
+    {
+      "level": 3,
+      "title": "定富局"
+    },
+    {
+      "level": 3,
+      "title": "定贵局"
+    },
+    {
+      "level": 3,
+      "title": "定贫贱局"
+    },
+    {
+      "level": 3,
+      "title": "定杂局"
+    }
+  ],
+  "page_extraction_complete": true,
+  "projection": "仅抽取 mw-parser-output 文本，去编辑按钮/目录导航/脚本/现代授权模板，添加段落换行与表格列制表符；不改字、不纠错。卷十四图片字以〔图字：原alt〕明确占位，不认作已校文字。原HTML、图片地址和授权声明保留。网页目录检查不等于原刊齐备。"
+}

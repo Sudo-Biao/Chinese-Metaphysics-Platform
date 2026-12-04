@@ -11,7 +11,7 @@ def test_monthly_directions_positions():
 
 
 def test_monthly_annual_overlap_detected():
-    """流月凶星叠流年凶星之方被检出（2026年8月：流月一白入中==流年一白入中，全盘叠合）。"""
+    """节月序八（酉月，非公历八月）一白入中，与2026年盘同星叠临。"""
     from core.fengshui.xuankong_advanced import get_monthly_directions
     d8 = get_monthly_directions(2026, 8)
     assert d8["overlaps"], "8月应有双五黄叠临"
@@ -22,19 +22,21 @@ def test_monthly_annual_overlap_detected():
 
 
 def test_monthly_dimension_in_yangzhai():
-    """阳宅三要 master 含流月方位维度，叠加月示大凶方。"""
-    from fastapi.testclient import TestClient
+    """公历八月须按未、申节月分段，不能误作酉月或据叠星定大凶。"""
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     r = c.post("/api/v1/fengshui/yangzhai_sanyao",
                json={"men": "坎", "zhu": "巽", "zao": "震", "analysis_year": 2026, "analysis_month": 8}).json()["data"]
     lm = next(dv for dv in r["master_synthesis"]["dimension_verdicts"] if dv["dim"] == "流月方位")
-    assert "双五黄" in lm["verdict"]
+    assert [s['month_branch'] for s in lm['segments']] == ['未', '申']
+    assert not any(s['positions']['overlaps'] for s in lm['segments'])
+    assert '交节分段' in lm['verdict']
 
 
 def test_monthly_dimension_in_xuankong():
     """玄空 master 含流月维度。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     r = c.post("/api/v1/fengshui/xuankong",

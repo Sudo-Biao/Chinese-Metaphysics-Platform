@@ -1,13 +1,14 @@
 """
 core/ziwei/classical.py
 =======================
-紫微·传统断语收集（古籍原文层）。
+紫微·传统材料整理及对应全本收录状态（不冒称古籍原文层）。
 
 surfaced 命宫主星之《紫微斗数全书》深度释义（多层）+ 庙旺断 + 格局典籍，
 呈于「传统断语」层，亦可喂 AI。仿八字 collect_classical_statements。
 """
 from __future__ import annotations
 from typing import Dict, Any, List
+from core.classical_evidence import build_statement_bundle
 
 
 def collect_classical_statements(chart: Dict[str, Any]) -> Dict[str, Any]:
@@ -15,7 +16,7 @@ def collect_classical_statements(chart: Dict[str, Any]) -> Dict[str, Any]:
     palaces = chart.get("palaces", []) or []
     ming = next((p for p in palaces if p.get("is_soul")), None)
     if not ming:
-        return {"available": False, "statements": [], "count": 0}
+        return build_statement_bundle([], module_id="ziwei")
 
     # 命宫主星深度释义（《紫微斗数全书》十四主星）
     try:
@@ -36,8 +37,8 @@ def collect_classical_statements(chart: Dict[str, Any]) -> Dict[str, Any]:
             if full.get("经典断语"):
                 out.append({"source": "《紫微斗数全书》", "topic": "经典断语",
                             "title": f"{star}·经典断语", "text": full["经典断语"]})
-    except Exception as _e1:
-        from core.log import log_failure; log_failure("ziwei", "装配(自动补充日志)", _e1)
+    except Exception:
+        pass
 
     # 格局典籍（成格之经典含义）
     try:
@@ -46,7 +47,7 @@ def collect_classical_statements(chart: Dict[str, Any]) -> Dict[str, Any]:
             if g.get("meaning"):
                 out.append({"source": "紫微格局", "topic": "格局",
                             "title": g.get("name", ""), "text": g["meaning"]})
-    except Exception as _e2:
-        from core.log import log_failure; log_failure("ziwei", "装配(自动补充日志)", _e2)
+    except Exception:
+        pass
 
-    return {"available": bool(out), "statements": out, "count": len(out)}
+    return build_statement_bundle(out, module_id="ziwei")

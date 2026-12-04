@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _div(vals):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app).post("/api/v1/liuyao/divine",
         json={"question": "测", "method": "manual", "query_time": "2026-01-02T10:00:00", "yao_values": vals}).json()["data"]

@@ -5,7 +5,7 @@ from core.bazi.classical import collect_classical_statements
 
 
 def _chart():
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     return c.post("/api/v1/bazi/chart", json={

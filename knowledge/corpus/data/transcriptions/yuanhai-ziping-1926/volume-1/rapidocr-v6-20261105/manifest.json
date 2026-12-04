@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "source_id": "yuanhai-ziping-1926",
+  "file_key": "volume-1",
+  "run_id": "rapidocr-v6-20261105",
+  "title": "渊海子平·子平真诠",
+  "label": "第一文件（渊海子平卷四起，非全五卷）",
+  "edition_label": "1926 年文明书局，秦慎安校勘，国图藏合刊两册",
+  "source_sha256": "96bc14ccb8fd6f90fb5ec33784846a9067f2cad45ab9730f12bdf9846ea7c265",
+  "ocr_manifest_sha256": "fc7664dbb8a0501f689f24a015ca3dcc24fcdf498e86d4db85bb57c3ac04534c",
+  "page_count": 87,
+  "characters": 29114,
+  "low_score_blocks": 535,
+  "empty_detection_pages": [
+    1
+  ],
+  "created_at": "2026-11-05T11:16:42.114071+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "7efd38b530d244464129019a4eaf6964d6961061fbeccb32742e8d114996e7de",
+    "pages.json": "1252adef42a7dd94a76686fc98c9ed44ddb97aba46995c7aa8cb656f10558894"
+  }
+}

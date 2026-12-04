@@ -6,7 +6,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core.liuyao.zonghe_duan import (
-    analyze_zonghe_duan, _wangshuai, _locate_yong, _wx, _CHONG, _strong,
+    analyze_zonghe_duan, _wangshuai, _locate_yong, _role_state, _wx, _CHONG, _strong,
 )
 from core.liuyao.interpreter import _match_topic, get_yong_shen
 
@@ -43,6 +43,29 @@ def test_yuepo():
     assert ws["yuepo"] is True
 
 
+def test_void_is_conditional_and_preserves_raw_state():
+    moving = {"position": 1, "branch": "卯", "liu_qin": "子孙",
+              "is_changing": True, "kong_wang": True}
+    state = _role_state(moving, "寅", "辰", ["卯"])
+    assert state["is_kong_raw"] is True
+    assert state["is_kong"] is False
+    assert "动不为空" in state["void_rescued_by"]
+
+
+def test_day_clash_branches_to_hidden_movement_or_day_break():
+    strong = {"position": 1, "branch": "卯", "liu_qin": "子孙",
+              "is_changing": False, "kong_wang": False}
+    weak = {**strong, "branch": "申"}
+    # 卯临月而受酉日冲：旺静为暗动。
+    strong_state = _role_state(strong, "卯", "酉", [])
+    assert strong_state["day_clash_status"] == "暗动"
+    assert strong_state["is_effectively_active"] is True
+    # 申受寅月克泄且寅日冲：衰静为日破。
+    weak_state = _role_state(weak, "午", "寅", [])
+    assert weak_state["day_clash_status"] == "日破"
+    assert _strong(weak_state) is False
+
+
 # ── 用神定位 ──
 def test_locate_yong_shiyao():
     """世爻用神定位到 is_world。"""
@@ -50,12 +73,13 @@ def test_locate_yong_shiyao():
     assert loc["yao"] and loc["yao"]["is_world"]
 
 
-def test_locate_yong_liuqin():
-    """六亲用神：多现取持世/发动优先。"""
-    loc = _locate_yong(_mk_yaos(), ["官鬼"])
+def test_locate_yong_liuqin_preserves_multiple_candidates_and_counterexample():
+    """用神两现须保留全部候选，并声明原书反例，不能只返回一个爻。"""
+    loc = _locate_yong(_mk_yaos(), ["官鬼"], "未", "巳", ["戌", "亥"])
     assert loc["yao"] and loc["yao"]["liu_qin"] == "官鬼"
-    # 官鬼有两爻，应取发动者（位3 动）
-    assert loc["yao"]["is_changing"]
+    assert len(loc["candidates"]) == 2
+    assert loc["selection_status"] == "multiple_with_classical_counterexample"
+    assert "不得" in loc["selection_policy"]
 
 
 def test_locate_yong_fushen():
@@ -79,16 +103,22 @@ def test_zonghe_roles_complete():
 def test_zonghe_conclusion_and_chain():
     """综合断有结论、信心、断语链。"""
     zd = analyze_zonghe_duan(_mk_yaos(), ["官鬼"], "未", "巳", kong=["戌", "亥"])
-    assert zd["conclusion"] in ("吉", "偏吉", "中（吉凶参半）", "偏凶", "凶")
-    assert zd["confidence"] in ("高", "中", "低")
+    assert zd["conclusion"] == zd["decision_model"]["conclusion"]
+    assert zd["score"] is None and not zd["decision_model"]["score_decides"]
+    assert zd["confidence"] == "未评定"
     assert zd["reasoning"] and zd["verdict"]
+    assert zd["decision_model"]["type"] == "conditional_rule_graph"
+    assert len(zd["yong_candidates"]) == 2
+    assert zd["diagnostic_score"] == zd["score"]
 
 
 def test_zonghe_yong_wang_ji_xiu_is_ji():
     """用神旺相、忌神休囚静 → 偏吉以上。"""
     zd = analyze_zonghe_duan(_mk_yaos(), ["官鬼"], "未", "巳", kong=["戌", "亥"])
     # 官鬼未临月建旺、忌神木(子孙卯)受日辰巳泄 → 应偏吉/吉
-    assert zd["score"] >= 1
+    assert zd["decision_model"]["use_root_supported"]
+    assert zd["score"] is None
+    assert zd["decision_model"]["effects"]["用神"]
 
 
 def test_zonghe_jishen_dong_lowers():
@@ -99,13 +129,19 @@ def test_zonghe_jishen_dong_lowers():
     yaos[0]["changed_branch"] = "寅"
     zd_dong = analyze_zonghe_duan(yaos, ["官鬼"], "寅", "卯", kong=[])
     zd_jing = analyze_zonghe_duan(_mk_yaos(), ["官鬼"], "寅", "卯", kong=[])
-    assert zd_dong["score"] <= zd_jing["score"]
+    assert zd_dong["score"] is zd_jing["score"] is None
+    dong = zd_dong["decision_model"]["effects"]["忌神"]
+    jing = zd_jing["decision_model"]["effects"]["忌神"]
+    assert dong != jing
+    assert any(item["active"] for item in dong)
+    assert not any(item["active"] for item in jing)
 
 
 def test_zonghe_fushen_verdict():
-    """用神不上卦 → 待时结论。"""
+    """尚未提供本宫伏神定位，不能从不上卦直接推成已伏藏。"""
     zd = analyze_zonghe_duan(_mk_yaos(), ["兄弟"], "未", "巳")
-    assert zd["fu_shen"] is True and zd["conclusion"] == "待时"
+    assert zd["fu_shen"] is None and zd["conclusion"] == "待定位"
+    assert zd['hidden_location_pending'] is True
 
 
 def test_zonghe_shiying():

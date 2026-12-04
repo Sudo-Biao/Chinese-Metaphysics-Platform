@@ -1,0 +1,291 @@
+{
+  "id": "ditiansui-chanwei-wikisource-2600158",
+  "work_ids": [
+    "ditiansui-renzhu"
+  ],
+  "title": "滴天髓阐微",
+  "kind": "electronic_transcription_candidate",
+  "source_url": "https://zh.wikisource.org/w/index.php?title=滴天髓闡微&oldid=2600158",
+  "revision_id": "2600158",
+  "license": "CC-BY-SA-4.0",
+  "attribution": "维基文库贡献者；固定修订 2600158",
+  "license_evidence": "https://zh.wikisource.org/w/index.php?title=滴天髓闡微&oldid=2600158",
+  "observed": "目录含通神论 34 节、六亲论 29 节；正文显式区分原注与任氏曰。末部可见疑似转录讹字，不能因网页篇幅长而视为定本。",
+  "next_actions": [
+    "提取整页并核对 63 个分节",
+    "寻找并核对任氏注文的对应刊本",
+    "分别标注本文、原注、任氏注及命例，不用明代滴天髓扫描替代任注"
+  ],
+  "eligible_for_rag": false,
+  "text_complete": false,
+  "collation_complete": false,
+  "acquired_at": "2026-11-05T15:12:21.031348+00:00",
+  "projection_version": 2,
+  "raw_sha256": "7787f1528e744e360f718da87c745a7600b81214ec91f34c270352215d8f8283",
+  "text_sha256": "1c36845b96878707c7d6591ee4a0826010a7995b56b37aae490a2c812de51fd7",
+  "characters": 141210,
+  "headings": [
+    {
+      "level": 2,
+      "title": "通神论"
+    },
+    {
+      "level": 3,
+      "title": "一、天道"
+    },
+    {
+      "level": 3,
+      "title": "二、地道"
+    },
+    {
+      "level": 3,
+      "title": "三、人道"
+    },
+    {
+      "level": 3,
+      "title": "四、知命"
+    },
+    {
+      "level": 3,
+      "title": "五、理气"
+    },
+    {
+      "level": 3,
+      "title": "六、配合"
+    },
+    {
+      "level": 3,
+      "title": "七、天干"
+    },
+    {
+      "level": 3,
+      "title": "八、地支"
+    },
+    {
+      "level": 3,
+      "title": "九、干支总论"
+    },
+    {
+      "level": 3,
+      "title": "十、形象"
+    },
+    {
+      "level": 3,
+      "title": "十一、方局"
+    },
+    {
+      "level": 3,
+      "title": "十二、八格"
+    },
+    {
+      "level": 3,
+      "title": "十三、体用"
+    },
+    {
+      "level": 3,
+      "title": "十四、精神"
+    },
+    {
+      "level": 3,
+      "title": "十五、月令"
+    },
+    {
+      "level": 3,
+      "title": "十六、生时"
+    },
+    {
+      "level": 3,
+      "title": "十七、衰旺"
+    },
+    {
+      "level": 3,
+      "title": "十八、中和"
+    },
+    {
+      "level": 3,
+      "title": "十九、源流"
+    },
+    {
+      "level": 3,
+      "title": "二十、通关"
+    },
+    {
+      "level": 3,
+      "title": "二十一、官杀"
+    },
+    {
+      "level": 3,
+      "title": "二十二、伤官"
+    },
+    {
+      "level": 3,
+      "title": "二十三、清气"
+    },
+    {
+      "level": 3,
+      "title": "二十四、浊气"
+    },
+    {
+      "level": 3,
+      "title": "二十五、真神"
+    },
+    {
+      "level": 3,
+      "title": "二十六、假神"
+    },
+    {
+      "level": 3,
+      "title": "二十七、刚柔"
+    },
+    {
+      "level": 3,
+      "title": "二十八、顺逆"
+    },
+    {
+      "level": 3,
+      "title": "二十九、寒暖"
+    },
+    {
+      "level": 3,
+      "title": "三十、燥湿"
+    },
+    {
+      "level": 3,
+      "title": "三十一、隐显"
+    },
+    {
+      "level": 3,
+      "title": "三十二、众寡"
+    },
+    {
+      "level": 3,
+      "title": "三十三、震兑"
+    },
+    {
+      "level": 3,
+      "title": "三十四、坎离"
+    },
+    {
+      "level": 2,
+      "title": "六亲论"
+    },
+    {
+      "level": 3,
+      "title": "一、夫妻"
+    },
+    {
+      "level": 3,
+      "title": "二、子女"
+    },
+    {
+      "level": 3,
+      "title": "三、父母"
+    },
+    {
+      "level": 3,
+      "title": "四、兄弟"
+    },
+    {
+      "level": 3,
+      "title": "五、何知章"
+    },
+    {
+      "level": 3,
+      "title": "六、女命章"
+    },
+    {
+      "level": 3,
+      "title": "七、小儿"
+    },
+    {
+      "level": 3,
+      "title": "八、才德"
+    },
+    {
+      "level": 3,
+      "title": "九、奋郁"
+    },
+    {
+      "level": 3,
+      "title": "十、恩怨"
+    },
+    {
+      "level": 3,
+      "title": "十一、闲神"
+    },
+    {
+      "level": 3,
+      "title": "十二、从象"
+    },
+    {
+      "level": 3,
+      "title": "十三、化象"
+    },
+    {
+      "level": 3,
+      "title": "十四、假从"
+    },
+    {
+      "level": 3,
+      "title": "十五、假化"
+    },
+    {
+      "level": 3,
+      "title": "十六、顺局"
+    },
+    {
+      "level": 3,
+      "title": "十七、反局"
+    },
+    {
+      "level": 3,
+      "title": "十八、战局"
+    },
+    {
+      "level": 3,
+      "title": "十九、合局"
+    },
+    {
+      "level": 3,
+      "title": "二十、君象"
+    },
+    {
+      "level": 3,
+      "title": "二十一、臣象"
+    },
+    {
+      "level": 3,
+      "title": "二十二、母象"
+    },
+    {
+      "level": 3,
+      "title": "二十三、子象"
+    },
+    {
+      "level": 3,
+      "title": "二十四、性情"
+    },
+    {
+      "level": 3,
+      "title": "二十五、疾病"
+    },
+    {
+      "level": 3,
+      "title": "二十六、出身"
+    },
+    {
+      "level": 3,
+      "title": "二十七、地位"
+    },
+    {
+      "level": 3,
+      "title": "二十八、岁运"
+    },
+    {
+      "level": 3,
+      "title": "二十九、贞元"
+    }
+  ],
+  "page_extraction_complete": true,
+  "projection": "仅抽取 mw-parser-output 文本，去编辑按钮/目录导航/脚本/现代授权模板，添加段落换行与表格列制表符；不改字、不纠错。原 HTML 和授权声明保留在原始文件。网页目录检查不等于原刊齐备。"
+}

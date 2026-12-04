@@ -1,0 +1,340 @@
+[
+  {
+    "id": "ocr-bazhai-mingjing-saoye-nlc--book-7--rapidocr-v6-20261202",
+    "kind": "ocr",
+    "directory": "bazhai-mingjing-saoye-nlc/book-7/rapidocr-v6-20261202",
+    "title": "八宅明镜·埽叶山房本（乾隆法窍合刊第七、八册）",
+    "label": "合刊第七册（卷次待原页核验）",
+    "text_sha256": "cf15db663f90883e202a623fb768835e7ed7d1f0076fe31c0b673caa08dae805",
+    "source_sha256": "347281dba5998391b59138cbf45224e0df30f41d9eda2767f9d54f5ccb3f8315",
+    "pages_sha256": "67d9b784efd6d2333a39592fc479546da091fa9721517304e5cffed2c2f90b6e"
+  },
+  {
+    "id": "ocr-bazhai-mingjing-saoye-nlc--book-8--rapidocr-v6-20261202",
+    "kind": "ocr",
+    "directory": "bazhai-mingjing-saoye-nlc/book-8/rapidocr-v6-20261202",
+    "title": "八宅明镜·埽叶山房本（乾隆法窍合刊第七、八册）",
+    "label": "合刊第八册（卷次待原页核验）",
+    "text_sha256": "654b5893ad2f6855a712c45b97bfbf20ef826d89d1b6de64ed037a68d629e876",
+    "source_sha256": "f7e47808a12c29a2468f4adfdb86d4fe4a9be09bc4cce1592dd0c102b3228694",
+    "pages_sha256": "134f9c398966baaac2ce0ee17db99a9a794abd79c2c5afb6046c1afeeabfd250"
+  },
+  {
+    "id": "ocr-bushi-zhengzong-1889--volume-1--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "bushi-zhengzong-1889/volume-1/rapidocr-v6-20261105",
+    "title": "卜筮正宗十四卷",
+    "label": "第一册",
+    "text_sha256": "0c0558d5923810f39addf9437228c4a11c2db4d3b1631aaccb889da7abc637cb",
+    "source_sha256": "5518def55101183f7abadcd178016b86cf400f81cc4ef7913677a110272cd1bf",
+    "pages_sha256": "f2941a0bec7c7fbcc27e9beed263e69de13d05e90f4e90e57751f390f2c0b4f6"
+  },
+  {
+    "id": "ocr-bushi-zhengzong-1889--volume-2--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "bushi-zhengzong-1889/volume-2/rapidocr-v6-20261105",
+    "title": "卜筮正宗十四卷",
+    "label": "第二册",
+    "text_sha256": "5e6da9363ce854ae718110a8766ebb4b4ad41f4cbfc7bd2ebd30d7926ac5165d",
+    "source_sha256": "194f081b02a5f2cc84c7f5c7c02550b5cb13fa525abd4aa392319df283a3a3af",
+    "pages_sha256": "db052209c451d18d250f5644b7576d3474d01ab29d99c5ea4338aa055dc48d44"
+  },
+  {
+    "id": "ocr-bushi-zhengzong-1889--volume-3--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "bushi-zhengzong-1889/volume-3/rapidocr-v6-20261105",
+    "title": "卜筮正宗十四卷",
+    "label": "第三册",
+    "text_sha256": "f76e6bfa0855ff12c83a346c088f5c64392e4a1624675abf1ea36065531d2396",
+    "source_sha256": "1d1cdfc64a53db942d51cc7df58b0c370b67f4a0e69180f365bad916dbf9a528",
+    "pages_sha256": "9e327f9ca58c72332de2116eee674fb5cb0ab9780945d96969eb7a7ee7c54ae3"
+  },
+  {
+    "id": "ocr-bushi-zhengzong-1889--volume-4--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "bushi-zhengzong-1889/volume-4/rapidocr-v6-20261105",
+    "title": "卜筮正宗十四卷",
+    "label": "第四册",
+    "text_sha256": "f2ef217c09960a30beb3943e3a9fbfbe6b15e285c31aa797bb17a34b9893f7c3",
+    "source_sha256": "9153733204d88dee7e85259a27c83df3d1b34a1ef19b70467b6e6c0636c16255",
+    "pages_sha256": "1959aa0c55b74c26099237fb08f42105b8b599bdff6bd77768ec33c947400dd5"
+  },
+  {
+    "id": "ocr-bushi-zhengzong-1889--volume-5--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "bushi-zhengzong-1889/volume-5/rapidocr-v6-20261105",
+    "title": "卜筮正宗十四卷",
+    "label": "第五册",
+    "text_sha256": "57275abc55825c524f106635261e6e7f9296c130c24ef7d0c2129b2df9eef8b2",
+    "source_sha256": "bb91fa5b55e254b90af377154c907a87a2c49a770b15900e892994d867f6da63",
+    "pages_sha256": "9dd9f0fe3f0fa25817d4264dc253013900e92a0dad7c8e947df693041d769988"
+  },
+  {
+    "id": "ocr-bushi-zhengzong-1889--volume-6--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "bushi-zhengzong-1889/volume-6/rapidocr-v6-20261105",
+    "title": "卜筮正宗十四卷",
+    "label": "第六册",
+    "text_sha256": "198710939ca2e9e231b0d84731368d3bd057b1f91f79a023bff2887378a8f7e5",
+    "source_sha256": "1668ace3dab6f4deaa3feed013cd4a1f26750c68a86357f2fea67865a4e8fd7a",
+    "pages_sha256": "73f0c9c73699d33b13729d0bb6c5fc22962f9603abeaf14c14653f7a3a05e3f3"
+  },
+  {
+    "id": "ocr-ditian-qiongtong-1926--volume-1--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "ditian-qiongtong-1926/volume-1/rapidocr-v6-20261105",
+    "title": "滴天髓·穷通宝鉴",
+    "label": "合刊第一册",
+    "text_sha256": "3919d3349450cd489115764d25e6602033052abdd1b40ae518b204d01240b291",
+    "source_sha256": "b375d21fe3b4a0844f446de5a881db2cba623639f5b171a6064575bfe607d5be",
+    "pages_sha256": "b03d68b8bd5b1c77873eacff49d84398ef418bd0970b789e58bfe4dacb866b71"
+  },
+  {
+    "id": "ocr-ditian-qiongtong-1926--volume-2--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "ditian-qiongtong-1926/volume-2/rapidocr-v6-20261105",
+    "title": "滴天髓·穷通宝鉴",
+    "label": "合刊第二册",
+    "text_sha256": "4220103c8fea15eb9a098542d27c6eade14b36488a33ad36f84d4d567d45541d",
+    "source_sha256": "a64fa0d6ec4bfea80fafbcaa230bc65f476bf1efabca232934992bac4eb3f7f2",
+    "pages_sha256": "66126e8a2a982c78111666e115c6971cde96133435dda1adf3cda64b91ddfde0"
+  },
+  {
+    "id": "ocr-ditiansui-ming-changgeng--complete-file--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "ditiansui-ming-changgeng/complete-file/rapidocr-v6-20261105",
+    "title": "新锲诚意伯秘授玄彻通旨滴天髓",
+    "label": "两卷合册影印",
+    "text_sha256": "0582c625dec0010672acd429fb3463130da0d384151a0fc9a610272239fc48d8",
+    "source_sha256": "af8cc3ae1e2d6de6e11c6d677c43c9c0519193f18dfba2e16690bfa131a7715d",
+    "pages_sha256": "1572994df661996e3b2fd963f3a0de9d76669bb5e31e5315cb05c49b3b47c3b6"
+  },
+  {
+    "id": "ocr-qimen-tongzong-1925--complete--rapidocr-v6-20261106",
+    "kind": "ocr",
+    "directory": "qimen-tongzong-1925/complete/rapidocr-v6-20261106",
+    "title": "奇门遁甲统宗十二卷",
+    "label": "四册合扫（十二卷）",
+    "text_sha256": "36f9b35917755bb14ef989daf36f07255fc6386a2262fe8204cec3a4cd4e1cf4",
+    "source_sha256": "08b041e0863c2c81ae8be525f68288a81e54fe9b17186716ebe707bb345a0da6",
+    "pages_sha256": "6a727601b93a7dd3505171a76b6167d7ac14faa8608ebca1d0e44b7b6950f980"
+  },
+  {
+    "id": "ocr-sanming-wanli-v2-upper--volume-2-upper--rapidocr-v6-20261202",
+    "kind": "ocr",
+    "directory": "sanming-wanli-v2-upper/volume-2-upper/rapidocr-v6-20261202",
+    "title": "三命通会·明万历本卷二上",
+    "label": "第3册·卷二上（非全十二卷）",
+    "text_sha256": "fb9d448350c80fe334fe7531095f7dd00ae385ce459fce5f20ae807fc94a2424",
+    "source_sha256": "112084f6f463038285d87c477a6f80527d44a3e3d4d16a5e0ecfb24159f320d2",
+    "pages_sha256": "1b9025bdaa9b1480a12ba0edd936bb874f774281f4ec70c0da599cf45443c45f"
+  },
+  {
+    "id": "ocr-xieji-wuyingdian-1741-book4--book-4--rapidocr-v6-20261110-continuation",
+    "kind": "ocr",
+    "directory": "xieji-wuyingdian-1741-book4/book-4/rapidocr-v6-20261110-continuation",
+    "title": "协纪辨方书·武英殿本第四册",
+    "label": "第4册",
+    "text_sha256": "7dee806ea52ba744678190ce043009c88e3b58f15b98543451e1e2fa77ef84be",
+    "source_sha256": "a1e3fae9e167d32e933ee721afe4c8765d7bd100a10a125fb92f780c6bf081d8",
+    "pages_sha256": "27eaa3deae5a7f72dc4a6e85fca3889ca27dab83ba989880aa57d56e529f9aa3"
+  },
+  {
+    "id": "ocr-xieji-wuyingdian-1741-book5--book-5--rapidocr-v6-20261110-continuation",
+    "kind": "ocr",
+    "directory": "xieji-wuyingdian-1741-book5/book-5/rapidocr-v6-20261110-continuation",
+    "title": "协纪辨方书·武英殿本第五册",
+    "label": "第5册",
+    "text_sha256": "04c279c733de196cc69e17afc703f815c7b71067101d139ed95218325bd35c36",
+    "source_sha256": "c27a54a60fcc9f4a8d187d96b3e51520b53df9fc1fa6160c4ce73d8f91c0b022",
+    "pages_sha256": "3dadf5d09ef58594a3da30120aeff7f65692a4824b169207ad650d5efb258f7d"
+  },
+  {
+    "id": "ocr-xieji-wuyingdian-1741-book7--book-7--rapidocr-v6-20261111-followthrough",
+    "kind": "ocr",
+    "directory": "xieji-wuyingdian-1741-book7/book-7/rapidocr-v6-20261111-followthrough",
+    "title": "协纪辨方书·武英殿本第七册",
+    "label": "第7册",
+    "text_sha256": "dc85b5d50350bd8f7f37cfd388b8b2714971020fc5fca2fb9bd0b4609cf885de",
+    "source_sha256": "6c5f975f26bbf2d0a48567db2f74881dae935b2e651e72373c298ed67080c4a1",
+    "pages_sha256": "a08daf79a546bff1d99d624328c5368db98f6cef776422e1f349cdc253d9c375"
+  },
+  {
+    "id": "ocr-xieji-wuyingdian-1741-book8--book-8--rapidocr-v6-20261111-followthrough",
+    "kind": "ocr",
+    "directory": "xieji-wuyingdian-1741-book8/book-8/rapidocr-v6-20261111-followthrough",
+    "title": "协纪辨方书·武英殿本第八册",
+    "label": "第8册",
+    "text_sha256": "c3dc954895832ee89fc0b2b508afc7d448673a3ad02bc3cbd9e567d54c180d8a",
+    "source_sha256": "58bbdf03e26d0ace7043161b8dd63a11057012ccb5d6cfb69ed3576833cba376",
+    "pages_sha256": "4adbefc5ab1fe99a304cd639c63898a1917be73e7de74bf13c6860c240a744f8"
+  },
+  {
+    "id": "ocr-xieji-wuyingdian-1741-book9--book-9--rapidocr-v6-20261111-book9",
+    "kind": "ocr",
+    "directory": "xieji-wuyingdian-1741-book9/book-9/rapidocr-v6-20261111-book9",
+    "title": "协纪辨方书·武英殿本第九册",
+    "label": "第9册",
+    "text_sha256": "a42a6c7469c57c0624006fd5eb4ebf468e881a33e90a38122efef6a2bdaf4751",
+    "source_sha256": "1c3fbc3b72be01bee678ce1b278be71994df56df9a2badc8b7c5d510982d8d00",
+    "pages_sha256": "4230f969fbabde8a5a17666bdacbf66b6ade6aac1a38968e092b90faecf54757"
+  },
+  {
+    "id": "ocr-xieji-wuyingdian-1741-v35--volume-35--rapidocr-v6-20261202",
+    "kind": "ocr",
+    "directory": "xieji-wuyingdian-1741-v35/volume-35/rapidocr-v6-20261202",
+    "title": "协纪辨方书·武英殿本卷三十五",
+    "label": "第23册·卷三十五（非全三十六卷）",
+    "text_sha256": "07eb283006efa22ecbfd44f976fdd324410bdd4218cb776e14a1658f0f62e361",
+    "source_sha256": "e8058dfffa92fc4daed7d628aa6fb862c0eb384c6030c9c2c224f085b35bfe0c",
+    "pages_sha256": "c0136a26287d29db9bf364ef355ac04cd4278440aa0d51585efb7cb77e87f11b"
+  },
+  {
+    "id": "ocr-yangzhai-sanyao-qianlong--volume-1--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "yangzhai-sanyao-qianlong/volume-1/rapidocr-v6-20261105",
+    "title": "阳宅三要四卷",
+    "label": "第一册",
+    "text_sha256": "31dc9b8f697d8871eddafe2e8ee202772d86c1c897d9a418f073d25a6855ea4a",
+    "source_sha256": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+    "pages_sha256": "2a4c378509a13fd2403b2353a0e4919ca87019e6ded40cf64c79536cd88e9408"
+  },
+  {
+    "id": "ocr-yangzhai-sanyao-qianlong--volume-2--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "yangzhai-sanyao-qianlong/volume-2/rapidocr-v6-20261105",
+    "title": "阳宅三要四卷",
+    "label": "第二册",
+    "text_sha256": "b257e65028134574262ef7b91391790cab6297f541403b550ccea483a8e3553b",
+    "source_sha256": "d06628904ad0d474257b9f86b3b34d4169cb843fce60bcb3a21033367450ce17",
+    "pages_sha256": "7ddf6a8cd4693d417ae61b470ebeef29fc9bc8a334d77230b198dc987a917846"
+  },
+  {
+    "id": "ocr-yinyang-erzhai-1926--file-1--rapidocr-v6-20261111-followthrough",
+    "kind": "ocr",
+    "directory": "yinyang-erzhai-1926/file-1/rapidocr-v6-20261111-followthrough",
+    "title": "阴阳二宅全书（阳宅集成·阴宅集要）",
+    "label": "扫描文件1（非原书卷号）",
+    "text_sha256": "f75be2c6d009ca202bb6b4dc42552d0f79ca2a6f433b52e90b587635210b5b51",
+    "source_sha256": "0863e851ee80cfcbfa9ba0e907bb49d63810b52be77a78f0f0f8c47213767059",
+    "pages_sha256": "8c9f010bfc8c6eaaaa3ea2d02bd93bca3195f238dee71b3a8e1d05fef187ac61"
+  },
+  {
+    "id": "ocr-yinyang-erzhai-1926--file-2--rapidocr-v6-20261111-followthrough",
+    "kind": "ocr",
+    "directory": "yinyang-erzhai-1926/file-2/rapidocr-v6-20261111-followthrough",
+    "title": "阴阳二宅全书（阳宅集成·阴宅集要）",
+    "label": "扫描文件2（非原书卷号）",
+    "text_sha256": "e6758e33f809544e43ae471c7997b5e79f03f7db2bf603356a27da289e23a421",
+    "source_sha256": "a2a683c8eab5933fffdfeb8cfb4f7b86b7a69d80a0fe0128e756535889edf49c",
+    "pages_sha256": "7eafe512d40112b6be17bf6081093b25f0ec4d09ba055d009349c34334444689"
+  },
+  {
+    "id": "ocr-yinyang-erzhai-1926--file-3--rapidocr-v6-20261111-followthrough",
+    "kind": "ocr",
+    "directory": "yinyang-erzhai-1926/file-3/rapidocr-v6-20261111-followthrough",
+    "title": "阴阳二宅全书（阳宅集成·阴宅集要）",
+    "label": "扫描文件3（非原书卷号）",
+    "text_sha256": "35cbb218354356cfc283726dcbf3fd1b5a75c41b63570fdab477f554ae17ee94",
+    "source_sha256": "5a634daba28475d940d441680ccb93588db15d0a5a2d380c941affd8c959824a",
+    "pages_sha256": "e93dcbbae5d00b13abcc0665f658f92d5756a6ce51d35483826d99219f4ed6c6"
+  },
+  {
+    "id": "ocr-yinyang-erzhai-1926--file-4--rapidocr-v6-20261111-followthrough",
+    "kind": "ocr",
+    "directory": "yinyang-erzhai-1926/file-4/rapidocr-v6-20261111-followthrough",
+    "title": "阴阳二宅全书（阳宅集成·阴宅集要）",
+    "label": "扫描文件4（非原书卷号）",
+    "text_sha256": "472867e53b9f4280a1c85b05be3f205c0aa64527b8ec19d2c091c0fdc6dbbaf7",
+    "source_sha256": "20a63d006d06c696795a7bed8552bb3187fbada0cf6b0ca28ebcec9bd5e90c51",
+    "pages_sha256": "13a6590407f81df9017de3d747e5ed66627efe526c88d4d4e757521a7a75f56c"
+  },
+  {
+    "id": "ocr-yinyang-erzhai-1926--file-5--rapidocr-v6-20261111-followthrough",
+    "kind": "ocr",
+    "directory": "yinyang-erzhai-1926/file-5/rapidocr-v6-20261111-followthrough",
+    "title": "阴阳二宅全书（阳宅集成·阴宅集要）",
+    "label": "扫描文件5（非原书卷号）",
+    "text_sha256": "c0afea339c6206cfe57a14dbd286dac74526a78dc4a4adf0e3ae3d4e99ff2422",
+    "source_sha256": "aa2ad3009c1e035b62bb6628604fcf63d6176f991096bfb7dc960db277309e80",
+    "pages_sha256": "933e00b572d351356417820e3a07037d5a93a26bc549d9ca178fbbc7fbc9b26e"
+  },
+  {
+    "id": "ocr-yuanhai-ziping-1926--volume-1--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "yuanhai-ziping-1926/volume-1/rapidocr-v6-20261105",
+    "title": "渊海子平·子平真诠",
+    "label": "第一文件（渊海子平卷四起，非全五卷）",
+    "text_sha256": "7efd38b530d244464129019a4eaf6964d6961061fbeccb32742e8d114996e7de",
+    "source_sha256": "96bc14ccb8fd6f90fb5ec33784846a9067f2cad45ab9730f12bdf9846ea7c265",
+    "pages_sha256": "1252adef42a7dd94a76686fc98c9ed44ddb97aba46995c7aa8cb656f10558894"
+  },
+  {
+    "id": "ocr-yuanhai-ziping-1926--volume-2--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "yuanhai-ziping-1926/volume-2/rapidocr-v6-20261105",
+    "title": "渊海子平·子平真诠",
+    "label": "合刊第二册（子平真诠，正文从 PDF 第14页起）",
+    "text_sha256": "11fb52cb0d036315913c9a2aa096e9edb7be4d7be4c39e0055830146f8201815",
+    "source_sha256": "b1ac0a7dd4dc260647b65bd9338ad815fc0855d78e0ea01ed428237b28eb61c8",
+    "pages_sha256": "3da70eb7e5e1d09e87e2bf7b5eb37c248b67240ece69bfc36b1ae14fdef3711d"
+  },
+  {
+    "id": "ocr-zengshan-buyi-1925--complete-file--rapidocr-v6-20261105",
+    "kind": "ocr",
+    "directory": "zengshan-buyi-1925/complete-file/rapidocr-v6-20261105",
+    "title": "增删卜易",
+    "label": "六卷合册影印",
+    "text_sha256": "e0df76f5421f35854a58ab0461639d718f0285bd1cf0f24509d18e9abf95e88a",
+    "source_sha256": "caac111bc5c5b1c08fd27b3828e7cf6b5430503800f2427d8f2b28809022abaa",
+    "pages_sha256": "a02c4f22c21a3fd37acc08420eaf7f38ccd694988fa2e88d05ebde70b2ce83cc"
+  },
+  {
+    "id": "research-ditiansui-chanwei-wikisource-2600158",
+    "kind": "research",
+    "directory": "ditiansui-chanwei-wikisource-2600158",
+    "title": "滴天髓阐微",
+    "label": "2600158",
+    "text_sha256": "1c36845b96878707c7d6591ee4a0826010a7995b56b37aae490a2c812de51fd7"
+  },
+  {
+    "id": "research-qiongtong-wikisource-2294674",
+    "kind": "research",
+    "directory": "qiongtong-wikisource-2294674",
+    "title": "穷通宝鉴",
+    "label": "2294674",
+    "text_sha256": "e78684ffec25c2c38573aacb24d48fa9d457519b0bc62b82b328ccd01eb9599e"
+  },
+  {
+    "id": "research-xieji-juan14-wikisource-627109-candidate",
+    "kind": "research",
+    "directory": "xieji-juan14-wikisource-627109-candidate",
+    "title": "钦定协纪辨方书 · 卷十四年表一对读线索",
+    "label": "627109",
+    "text_sha256": "da64d160c04a556ac992b7a83a8bf585b6cc4a9c9b67d9327061e05417e05dee"
+  },
+  {
+    "id": "research-ziwei-quanshu-juan1-7913704",
+    "kind": "research",
+    "directory": "ziwei-quanshu-juan1-7913704",
+    "title": "紫微斗数全书·卷一电子传本",
+    "label": "7913704",
+    "text_sha256": "8803f8cd6fb8701c53879b9757c1756e292cb28bac021c1d9c0c61bc4c5f7676"
+  },
+  {
+    "id": "research-ziwei-quanshu-juan2-1963110",
+    "kind": "research",
+    "directory": "ziwei-quanshu-juan2-1963110",
+    "title": "紫微斗数全书·卷二十二宫电子传本",
+    "label": "1963110",
+    "text_sha256": "8f3355c23e324e2de6951f68566d5e7cf878187adb7662c63ac58020286def97"
+  },
+  {
+    "id": "research-ziwei-quanshu-juan3-2268626",
+    "kind": "research",
+    "directory": "ziwei-quanshu-juan3-2268626",
+    "title": "紫微斗数全书·卷三电子传本",
+    "label": "2268626",
+    "text_sha256": "bfdd7b0fb56eafad4e01dc3fc3b70bb35310c6fc7b6b1169c636224a40f1b804"
+  }
+]

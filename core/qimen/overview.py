@@ -62,7 +62,9 @@ def synthesize_overview(chart: Dict[str, Any]) -> Dict[str, Any]:
     p2 = f"所问「{topic}」，以{ys.get('name','用神')}为用——用神落{ys.get('palace','')}，"
     p2 += f"品论「{quality or '平'}」。{ys.get('rules','')}"
     if ys.get("best"):
-        p2 += f"　最吉之象：{ys['best']}。"
+        p2 += "\n\n最吉之象：" + ys["best"]
+        if not ys["best"].rstrip().endswith(("。", "！", "？", ".", "!", "?")):
+            p2 += "。"
     paras.append({"title": "用神落宫", "text": p2})
 
     # ③ 格局成败
@@ -71,9 +73,9 @@ def synthesize_overview(chart: Dict[str, Any]) -> Dict[str, Any]:
     if good_p or bad_p:
         p3 = ""
         if good_p:
-            p3 += "得吉格：" + "、".join(f"{g.get('name','')}（{g.get('desc','')[:18]}）" for g in good_p[:2]) + "。"
+            p3 += "得吉格：" + "、".join(f"{g.get('name','')}（{g.get('desc','')}）" for g in good_p[:2]) + "。"
         if bad_p:
-            p3 += "犯凶格：" + "、".join(f"{b.get('name','')}（{b.get('desc','')[:18]}）" for b in bad_p[:2]) + "，须避之化之。"
+            p3 += "犯凶格：" + "、".join(f"{b.get('name','')}（{b.get('desc','')}）" for b in bad_p[:2]) + "，须避之化之。"
         paras.append({"title": "格局成败", "text": p3})
 
     # ④ 吉方时机
@@ -84,7 +86,7 @@ def synthesize_overview(chart: Dict[str, Any]) -> Dict[str, Any]:
         p4 += f"凶方：{('、'.join(worst[:3]))}，避之。"
     tv = timing.get("verdict") or timing.get("text") or ""
     if tv:
-        p4 += f"　应期：{tv[:40]}"
+        p4 += f"　应期：{tv}"
     if p4:
         paras.append({"title": "吉方应期", "text": p4})
 

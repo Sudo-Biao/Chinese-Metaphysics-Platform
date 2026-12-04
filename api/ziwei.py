@@ -4,12 +4,16 @@ api/ziwei.py
 FastAPI router for Zi Wei Dou Shu (紫微斗数) endpoints.
 """
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from datetime import datetime
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import Optional
-from models.common import ApiResponse
+from models.common import ApiResponse, ContractRouter
+from core.consultation.calculations import attach_calculation
+from core.log import ensure_completeness, mark_degraded
+from core.ziwei.year_basis import chart_years
 from core.ziwei.chart import build_ziwei_chart, calculate_feihua, get_palace_three_directions
 
-router = APIRouter(prefix="/ziwei", tags=["紫微斗数"])
+router = ContractRouter(prefix="/ziwei", tags=["紫微斗数"])
 
 # Hour index reference (0=子时 … 11=亥时, each covers 2 hours)
 HOUR_MAP = {
@@ -20,6 +24,7 @@ HOUR_MAP = {
 
 
 class ZiWeiRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     year:   int  = Field(..., ge=1800, le=2100, description="出生年")
     month:  int  = Field(..., ge=1, le=12)
     day:    int  = Field(..., ge=1, le=31)
@@ -27,66 +32,104 @@ class ZiWeiRequest(BaseModel):
     minute: int  = Field(0, ge=0, le=59, description="出生分钟（可选，用于真太阳时校正）")
     gender: str  = Field("男", description="男 | 女")
     name:   Optional[str] = None
+    calendar: Optional[str] = Field(
+        None,
+        description="兼容字段：solar/公历 或 lunar/农历；新客户端应使用 is_lunar",
+    )
     is_lunar:      bool = Field(True,  description="输入日期为农历（默认）")
     is_leap_month: bool = Field(False, description="农历闰月")
-    longitude: Optional[float] = Field(None, description="出生地经度（用于真太阳时校正）")
+    reference_year: Optional[int] = Field(None, ge=1800, le=2220, description="分析所用农历年号；未指定时取东八区当日所属农历年")
+    longitude: Optional[float] = Field(None, ge=-180, le=180, description="出生地经度（用于真太阳时校正）")
     sect:   int  = Field(1, ge=1, le=2, description="八字派别: 1=节气派(默认) 2=非节气派")
+
+    @field_validator("gender")
+    @classmethod
+    def validate_gender(cls, value: str) -> str:
+        normalized = str(value or "").strip().lower()
+        allowed = {"男", "女", "male", "female", "man", "woman", "m", "f", "boy", "girl", "lady"}
+        if normalized not in allowed:
+            raise ValueError("gender 只允许男、女、male 或 female")
+        return value
+
+    @field_validator("calendar")
+    @classmethod
+    def validate_calendar(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        normalized = str(value).strip().lower()
+        aliases = {
+            "solar": "solar", "gregorian": "solar", "公历": "solar", "阳历": "solar",
+            "lunar": "lunar", "农历": "lunar",
+        }
+        if normalized not in aliases:
+            raise ValueError("calendar 只允许 solar/公历 或 lunar/农历")
+        return aliases[normalized]
+
+    @model_validator(mode="after")
+    def validate_birth_date(self):
+        if self.calendar:
+            calendar_is_lunar = self.calendar == "lunar"
+            if "is_lunar" in self.model_fields_set and self.is_lunar != calendar_is_lunar:
+                raise ValueError("calendar 与 is_lunar 的取值互相冲突")
+            self.is_lunar = calendar_is_lunar
+        if not self.is_lunar:
+            try:
+                datetime(self.year, self.month, self.day, self.hour, self.minute)
+            except ValueError as exc:
+                raise ValueError("请输入真实存在的公历出生日期时间") from exc
+        else:
+            try:
+                from lunar_python import Lunar
+                lunar_month = -self.month if self.is_leap_month else self.month
+                Lunar.fromYmdHms(self.year, lunar_month, self.day, self.hour, self.minute, 0)
+            except Exception as exc:
+                raise ValueError("请输入真实存在的农历出生日期时间") from exc
+        return self
 
     def to_solar_date(self) -> str:
         """Convert input date to solar date string for iztro."""
         if not self.is_lunar:
             return f"{self.year}-{self.month}-{self.day}"
-        try:
-            from lunar_python import Lunar
-            lm = -self.month if self.is_leap_month else self.month
-            sol = Lunar.fromYmdHms(self.year, lm, self.day, self.hour, 0, 0).getSolar()
-            return f"{sol.getYear()}-{sol.getMonth()}-{sol.getDay()}"
-        except Exception:
-            return f"{self.year}-{self.month}-{self.day}"  # fallback
+        from lunar_python import Lunar
+        lm = -self.month if self.is_leap_month else self.month
+        sol = Lunar.fromYmdHms(self.year, lm, self.day, self.hour, self.minute, 0).getSolar()
+        return f"{sol.getYear()}-{sol.getMonth()}-{sol.getDay()}"
+
+    def to_chart_datetime(self, apply_solar_time: bool = True) -> datetime:
+        """Resolve the chosen clock basis once, including calendar-day rollover."""
+        from core.calendar.solar_time import apparent_solar_datetime
+        year, month, day = map(int, self.to_solar_date().split('-'))
+        clock = datetime(year, month, day, self.hour, self.minute)
+        return apparent_solar_datetime(clock, self.longitude) if apply_solar_time and self.longitude is not None else clock
+
+    def to_chart_date(self) -> str:
+        return self.to_chart_datetime().date().isoformat()
+
+    def time_basis(self) -> dict:
+        from core.calendar.solar_time import time_basis
+        return time_basis(self.to_chart_datetime(False), self.longitude)
 
     def to_hour_index(self, apply_solar_time: bool = True) -> int:
-        """
-        Convert 24h hour to ziwei time index (0=子 … 11=亥).
-        Each time slot is [start, start+2) — 含起始整点，不含结束整点。
-        例如 hour=5 应为卯时（5:00-7:00），不是寅时。
-        
-        当 apply_solar_time=True 且 longitude 不为 None 时，先做真太阳时校正：
-          - 北京时区中心 120°E，每经度差 4 分钟
-          - 西部经度（如成都 104°E）真太阳时比钟表晚约 64 分钟
-          - 这可能让时辰从「卯时 5:30」变为「寅时 04:26」
-        
-        紫微古法以"真太阳时"为准，钟表时间是民国后的人造时间，
-        必须校正到出生地实际太阳位置对应的时辰。
-        """
-        h = self.hour
-        m = self.minute or 0
-        
-        # 真太阳时校正
-        if apply_solar_time and self.longitude is not None:
-            offset_min = (self.longitude - 120.0) * 4
-            total = h * 60 + m + offset_min
-            # 处理跨日（极少出现，但要正确）
-            total = total % (24 * 60)
-            h = int(total // 60)
-            m = int(total % 60)
-        
-        if h == 23 or h == 0: return 0  # 子时 23:00-01:00
-        if h in (1, 2):       return 1  # 丑时 01:00-03:00
-        if h in (3, 4):       return 2  # 寅时 03:00-05:00
-        if h in (5, 6):       return 3  # 卯时 05:00-07:00
-        if h in (7, 8):       return 4  # 辰时 07:00-09:00
-        if h in (9, 10):      return 5  # 巳时 09:00-11:00
-        if h in (11, 12):     return 6  # 午时 11:00-13:00
-        if h in (13, 14):     return 7  # 未时 13:00-15:00
-        if h in (15, 16):     return 8  # 申时 15:00-17:00
-        if h in (17, 18):     return 9  # 酉时 17:00-19:00
-        if h in (19, 20):     return 10 # 戌时 19:00-21:00
-        if h in (21, 22):     return 11 # 亥时 21:00-23:00
-        return 0  # 兜底
+        """Optional solar correction, not a claim that every school requires it."""
+        return ((self.to_chart_datetime(apply_solar_time).hour + 1) // 2) % 12
+
+
+class ZiWeiObservation(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    month: int = Field(ge=1, le=12)
+    is_leap: bool = False
+    day: int = Field(ge=1, le=30)
+    hour_index: int = Field(ge=0, le=11)
+
+
+class ZiWeiOverlayRequest(ZiWeiRequest):
+    observation: Optional[ZiWeiObservation] = None
+    age: int = Field(30, ge=1, le=120)
+    current_year: Optional[int] = Field(None, ge=1900, le=2100)
 
 
 def _norm_gender(g) -> str:
-    """归一化性别：男/女 与 male/female/man/woman/m/f 皆可，未知方默认男。
+    """归一化性别：男/女 与 male/female/man/woman/m/f 皆可。
     修复：旧逻辑 `g if g in ('男','女') else '男'` 会把合法的 'female' 误判为男。"""
     s = str(g or "").strip().lower()
     if s in ("女", "female", "woman", "f", "girl", "lady"):
@@ -96,24 +139,26 @@ def _norm_gender(g) -> str:
     # 兼容原始中文（未小写化匹配到时）
     if str(g).strip() == "女":
         return "女"
-    return "男"
+    raise ValueError("不支持的性别值")
 
 
-@router.post("/chart", summary="紫微斗数排盘")
+@router.post("/chart", summary="紫微斗数排盘", response_model=ApiResponse)
 async def ziwei_chart(req: ZiWeiRequest):
     """Generate a complete Zi Wei Dou Shu astrolabe."""
     try:
         gender = _norm_gender(req.gender)
         result = build_ziwei_chart(
-            solar_date=req.to_solar_date(),
+            solar_date=req.to_chart_date(),
             birth_hour_index=req.to_hour_index(),
             gender=gender,
         )
+        years = chart_years(req.to_chart_date(), req.reference_year)
+        result['year_basis'] = years
         # ── 飞化+三方四正 ────────────────────────────────────────────────
         try:
             result["feihua"] = calculate_feihua(result["palaces"])
-            soul_idx = next((p["index"] for p in result["palaces"] if p.get("is_soul")), 0)
-            body_idx = next((p["index"] for p in result["palaces"] if p.get("is_body")), 0)
+            soul_idx, = [p['index'] for p in result['palaces'] if p.get('is_soul')]
+            body_idx, = [p['index'] for p in result['palaces'] if p.get('is_body')]
             result["sanjiao_analysis"] = get_palace_three_directions(
                 soul_idx, result["palaces"], result["feihua"]
             )
@@ -139,8 +184,8 @@ async def ziwei_chart(req: ZiWeiRequest):
                 longitude=longitude,
             )
             # 流月/流日/流时表
-            current_year = datetime.now().year
-            result["time_panel"] = build_time_panel(req.to_solar_date(), current_year)
+            current_year = years['reference_year']
+            result["time_panel"] = build_time_panel(req.to_chart_date(), current_year)
         except Exception as _e:
             from core.log import log_failure; log_failure("ziwei", "装配六件套/总汇", _e)
 
@@ -169,6 +214,10 @@ async def ziwei_chart(req: ZiWeiRequest):
                         # 庙旺/失陷主星完整统计（基于亮度阈值）
                         "bright_in_sfsz": rating.get("bright_in_sfsz", []),
                         "fallen_in_sfsz": rating.get("fallen_in_sfsz", []),
+                        "detriment_in_sfsz": rating.get("detriment_in_sfsz", []),
+                        "brightness_records": rating.get("brightness_records", []),
+                        "brightness_variant_records": rating.get("brightness_variant_records", []),
+                        "brightness_scope": rating.get("brightness_scope", ''),
                         "sfsz_brief": [
                             {
                                 "palace":     s.get("palace_name"),
@@ -181,8 +230,8 @@ async def ziwei_chart(req: ZiWeiRequest):
                         ],
                         "star_notes":     rating.get("star_notes", [])[:10],
                     }
-            except Exception as _e1:
-                from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e1)
+            except Exception:
+                pass
 
             # Z-4 格局检测
             try:
@@ -282,10 +331,10 @@ async def ziwei_chart(req: ZiWeiRequest):
                         "top_warnings":    chains["top_warnings"][:8],
                         "key_palaces_hit": chains["key_palaces_hit"],
                     }
-                except Exception as _e2:
-                    from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e2)
-            except Exception as _e3:
-                from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e3)
+                except Exception:
+                    pass
+            except Exception:
+                pass
 
             if insights:
                 result["insights"] = insights
@@ -304,17 +353,16 @@ async def ziwei_chart(req: ZiWeiRequest):
                     fc = analyze_feihua_chains(result, bsp)
                     if fc.get("available"):
                         result["feihua_chains"] = fc
-                except Exception as _e4:
-                    from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e4)
+                except Exception:
+                    pass
         except Exception as _e:
             from core.log import log_failure; log_failure("ziwei", "装配六件套/总汇", _e)
 
         # 当前运限（大限流年并入主读盘 — 时间维度，供六件套织入）
         try:
             from core.ziwei.current_fortune import build_ziwei_current_fortune
-            cf = build_ziwei_current_fortune(result, req.year)
-            if cf.get("available"):
-                result["current_fortune"] = cf
+            cf = build_ziwei_current_fortune(result, years['birth_lunar_year'], years['reference_year'])
+            result["current_fortune"] = cf
         except Exception as _e:
             from core.log import log_failure; log_failure("ziwei", "装配六件套/总汇", _e)
 
@@ -372,7 +420,15 @@ async def ziwei_chart(req: ZiWeiRequest):
         except Exception as _e:
             from core.log import log_failure; log_failure("ziwei", "装配六件套/总汇", _e)
 
-        return ApiResponse(success=True, data=result)
+        from core.ziwei.palace_reading import assemble_palace_readings
+        result['palace_readings'] = assemble_palace_readings(result)
+        if not result['palace_readings']['complete']:
+            mark_degraded(result, '十二宫盘面', 'incomplete_palace_structure', required=True)
+        for field, label in [('sanjiao_analysis','三方四正'), ('feihua','宫干飞化'), ('birth_sihua','生年四化'), ('time_panel','历月'), ('current_fortune','运限'), ('classical_statements','星曜文献'), ('master_synthesis','综合解读')]:
+            if not result.get(field):
+                mark_degraded(result, label, 'section_not_assembled', required=False)
+        return ApiResponse(success=True, data=attach_calculation(ensure_completeness(result), 'ziwei', req,
+            replay={**req.model_dump(mode='json', exclude_none=True), 'reference_year': years['reference_year']}))
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -398,31 +454,27 @@ async def hour_table():
 
 
 @router.post("/triple", summary="三盘叠合 — 本命+大限+流年")
-async def triple_chart(req: dict):
+async def triple_chart(req: ZiWeiOverlayRequest):
     """Calculate the full triple-plate (三盘叠合) analysis."""
     try:
         from core.ziwei.chart import calculate_triple_chart
-        # Accept both formats
-        if "solar_date" in req:
-            solar_date = req["solar_date"]
-            hour_index = int(req.get("hour_index", 4))
-        else:
-            tmp = ZiWeiRequest(
-                year=int(req.get("year",1990)), month=int(req.get("month",1)),
-                day=int(req.get("day",1)), hour=int(req.get("hour",12)),
-                gender=_norm_gender(req.get("gender")),
-                is_lunar=req.get("is_lunar", True),
-                is_leap_month=req.get("is_leap_month", False),
-            )
-            solar_date = tmp.to_solar_date()
-            hour_index = tmp.to_hour_index()
-        gender = _norm_gender(req.get("gender"))
-        age = int(req.get("age", 30))
-        # current_year 默认值用当前年份，确保 annual 总是有数据
-        from datetime import datetime
-        current_year = int(req.get("current_year", 0)) or datetime.now().year
+        solar_date = req.to_chart_date()
+        hour_index = req.to_hour_index()
+        gender = _norm_gender(req.gender)
+        years = chart_years(solar_date, req.current_year or req.reference_year)
+        current_year = years['reference_year']
+        age = req.age if 'age' in req.model_fields_set else years['virtual_age']
         result = calculate_triple_chart(solar_date, hour_index, gender, age, current_year)
+        result['year_basis'] = {**years, 'decade_age': age, 'aligned': age == years['virtual_age']}
+        from core.ziwei.chart import build_time_panel
+        result['time_panel'] = build_time_panel(solar_date, current_year)
+        if req.observation:
+            from core.ziwei.subperiods import observed_periods
+            result['subperiods'] = observed_periods(solar_date, hour_index, gender, current_year, req.observation)
         natal = result.get("natal_chart") or {}
+        from core.ziwei.current_fortune import build_ziwei_current_fortune
+        if result['year_basis']['aligned']:
+            result['selected_fortune'] = build_ziwei_current_fortune(natal, years['birth_lunar_year'], current_year)
         result.pop("natal_chart", None)
 
         # ── overlay_insights（Z-6 增强）：把大限/流年飞化按落点 palace 索引化 ──
@@ -497,8 +549,8 @@ async def triple_chart(req: dict):
                         if p.get("earthly_branch") == year_branch:
                             annual_palace_idx_in_natal = p["index"]
                             break
-                except Exception as _e5:
-                    from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e5)
+                except Exception:
+                    pass
 
             # 大限十二宫和流年十二宫 layout（重排）
             from core.ziwei.chart import (
@@ -551,8 +603,8 @@ async def triple_chart(req: dict):
                     "top_warnings":    chains["top_warnings"][:10],
                     "key_palaces_hit": chains["key_palaces_hit"],
                 }
-            except Exception as _e6:
-                from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e6)
+            except Exception:
+                pass
 
             # 大限 / 流年 飞化链路多步串联
             try:
@@ -571,43 +623,32 @@ async def triple_chart(req: dict):
                         chart_for_chain, "流年", year_stem=ys, birth_sihua=bsp)
                     if afc.get("available"):
                         result["annual_feihua_chains"] = afc
-            except Exception as _e7:
-                from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e7)
+            except Exception:
+                pass
         except Exception as _e:
             from core.log import log_failure; log_failure("ziwei", "装配六件套/总汇", _e)
 
-        return ApiResponse(success=True, data=result)
+        return ApiResponse(success=True, data=attach_calculation(result, "ziwei", req,
+            replay={**req.model_dump(mode="json", exclude_none=True), 'age': age, 'current_year': current_year}, variant="triple"))
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post("/decade", summary="大限四化 — 大限命宫飞化")  
-async def decade_feihua(req: dict):
+async def decade_feihua(req: ZiWeiOverlayRequest):
     """Calculate decadal flying transformations."""
     try:
         from core.ziwei.chart import (
             build_ziwei_chart, get_decade_palace, calculate_decade_feihua
         )
-        # Accept both formats: {solar_date, hour_index} or {year, month, day, hour}
-        if "solar_date" in req:
-            solar_date = req["solar_date"]
-            hour_index = int(req.get("hour_index", 4))
-        else:
-            # Convert from form fields
-            tmp = ZiWeiRequest(
-                year=int(req.get("year",1990)), month=int(req.get("month",1)),
-                day=int(req.get("day",1)), hour=int(req.get("hour",12)),
-                gender=_norm_gender(req.get("gender")),
-                is_lunar=req.get("is_lunar", True),
-                is_leap_month=req.get("is_leap_month", False),
-            )
-            solar_date = tmp.to_solar_date()
-            hour_index = tmp.to_hour_index()
-        gender = _norm_gender(req.get("gender"))
-        age = int(req.get("age", 30))
+        solar_date = req.to_chart_date()
+        hour_index = req.to_hour_index()
+        gender = _norm_gender(req.gender)
+        years = chart_years(solar_date, req.reference_year)
+        age = req.age if 'age' in req.model_fields_set else years['virtual_age']
         decade = get_decade_palace(solar_date, hour_index, gender, age)
         if not decade:
-            raise HTTPException(status_code=400, detail="无法找到对应大限宫位")
+            raise HTTPException(status_code=400, detail=f'{age} 虚岁不在本盘列出的十二大限内。请核对起限虚岁；未到首限仍可查看流年与小限。')
         chart = build_ziwei_chart(solar_date, hour_index, gender)
         decade_fh = calculate_decade_feihua(chart["palaces"], decade["stem"], decade["palace_idx"])
 
@@ -654,9 +695,16 @@ async def decade_feihua(req: dict):
         except Exception as _e:
             from core.log import log_failure; log_failure("ziwei", "装配六件套/总汇", _e)
 
+        from core.ziwei.current_fortune import build_ziwei_current_fortune
+        from core.ziwei.chart import build_time_panel
+        target_year = years['birth_lunar_year'] + age - 1
         return ApiResponse(success=True, data={
             "decade": decade, "feihua": decade_fh,
+            'selected_fortune': build_ziwei_current_fortune(chart, years['birth_lunar_year'], target_year),
+            'time_panel': build_time_panel(solar_date, target_year),
             "overlay_insights": overlay_insights,
+            **attach_calculation({}, 'ziwei', req, variant='decade',
+                replay={**req.model_dump(mode='json', exclude_none=True), 'reference_year':years['reference_year'], 'age':age}),
         })
     except HTTPException:
         raise

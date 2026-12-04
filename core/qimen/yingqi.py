@@ -1,23 +1,20 @@
-"""
-core/qimen/yingqi.py
-====================
-奇门遁甲·应期推算（事应何时）。
-
-应期不离用神宫：定用神之宫后，依其旺衰、地支、空墓之态，推事应之时——
-  · 旺衰定远近：用神宫旺相则近应（应日/应时），休囚死绝则远应（应月/应年）。
-  · 地支定其时：用神宫所纳地支「值临」或「逢冲」而动，即应于该支之月/日/时。
-  · 逢空待填实：用神宫旬空，则待出空、填实（本支值临）或冲空之时方应。
-  · 入墓待冲开：用神入墓，则待冲墓库地支之时，开库而出方应。
-  · 符使先后：值符落宫之冲日主先应，值使门到宫主后应（《奇门法穷》符应主先、使应主后）。
-
-复用 yongshen_palaces（用神宫定位）与 palace_layers（每宫层级·旺衰空墓），
-将地支译为农历月与时辰，给具体可循之应期。
+"""奇门应期条件：先定取用及盘层，逐支核冲、刑、合、旬空、墓。
+《奇门法窍》卷二论应期、卷四论应远近断法的明列支例；
+不把宫位吉凶分数改名为旺衰，也不将所有宫支都当作空亡或墓支。
 """
 from __future__ import annotations
-from typing import Dict, Any, List, Optional
-
+from typing import Dict, Any
 from core.qimen.palace_layers import GONG_DIZHI
+from core.qimen.classical_states import SIX_JIA
 
+SOURCE = {
+    "work": "奇门法窍", "chapter": "卷二·论应期；卷四·论应远近断法、论旬空法、论冲合断法",
+    "url": "https://nhqhblog.tech/wp-content/uploads/2025/03/%E5%A5%87%E9%97%A8%E6%B3%95%E7%AA%8D-%E9%94%A1%E5%AD%9F%E7%88%B6%E5%AD%90.pdf",
+    "printed_pages": [39, 68, 69],
+    "verification": "公开全文电子转录对读；原刻影印、异文未完成校勘",
+    "quote": "先定其支，后配其干",
+    "plain": "先由实际刑冲合空等条件推支，再配干；事情远近和星门衰旺另核，不由吉凶标签决定近日或远年。",
+}
 # 六冲
 _CHONG: Dict[str, str] = {
     "子": "午", "午": "子", "丑": "未", "未": "丑", "寅": "申", "申": "寅",
@@ -35,91 +32,80 @@ ZHI_HOUR: Dict[str, str] = {
     "申": "申时(15-17)", "酉": "酉时(17-19)", "戌": "戌时(19-21)", "亥": "亥时(21-23)",
 }
 
-# 旺相/休囚 → 远近（用 quality 简判）
-_NEAR = {"大吉", "吉", "小吉"}
-_FAR = {"凶", "大凶"}
+
+_HE = dict(zip("子丑寅亥卯戌辰酉巳申午未", "丑子亥寅戌卯酉辰申巳未午"))
+# 本章明列相刑取合三例，不把所有刑位表自动当作应期完整方法。
+_CHAPTER_XING = {"戌": "未", "子": "卯", "寅": "巳"}
+_SANQI_MU = {"乙": "未", "丙": "戌", "丁": "丑"}
 
 
-def _zhi_times(zhi: str) -> str:
-    m = ZHI_MONTH.get(zhi, "")
-    h = ZHI_HOUR.get(zhi, "")
-    return f"{zhi}（{m}／{h}）" if (m or h) else zhi
+def _zhi_times(zhi):
+    return f"{zhi}（月建{zhi}；{ZHI_HOUR.get(zhi, '')}）"
 
 
-def _palace_yingqi(layout: Dict[str, Any], role: str, symbol: str,
-                   palace_name: str) -> Dict[str, Any]:
-    """单一用神宫之应期。"""
-    palace = next((p for p in layout.get("palaces", [])
-                   if p.get("palace_name") == palace_name), None)
+def _palace_yingqi(layout: Dict[str, Any], role: str, symbol: str, palace_name: str) -> Dict[str, Any]:
+    palace = next((p for p in layout.get("palaces", []) if p.get("palace_name") == palace_name), None)
     if not palace:
-        return {"role": role, "palace": palace_name, "yingqi": "用神不入九宫，应期难定。"}
-
+        return {"role": role, "palace": palace_name, "yingqi": "用神未定位，不推定应期。",
+                "far_near": "时限未定", "candidates": [], "established": False}
     zhis = GONG_DIZHI.get(palace_name, [])
-    layers = palace.get("layers", {}) or {}
-    flags = {f["type"] for f in layers.get("flags", [])}
-    quality = palace.get("quality", "")
-
-    # 远近
-    if quality in _NEAR:
-        far = "近应——应于日、时（用神宫旺相得气，事来速）"
-    elif quality in _FAR:
-        far = "远应——应于月、年（用神宫休囚无力，事来迟）"
-    else:
-        far = "中应——应于月、日（用神宫平和，远近适中）"
-
-    parts: List[str] = []
-    # 空亡：待填实/出空
+    layer = palace.get("layers") or {}
+    flags = {f.get("type") for f in layer.get("flags", [])}
+    actual_void = [z for z in zhis if z in (layout.get("layer_summary") or {}).get("xunkong", [])]
+    candidates, unresolved = [], ["配干、所问事情实际远近及星门时令尚须合参；不保证事件会发生"]
+    def add(rule, branches, facts):
+        if branches:
+            candidates.append({"rule": rule, "branches": list(dict.fromkeys(branches)), "facts": facts,
+                               "established": None, "source": SOURCE})
+    # 空与墓并存时均保留，不能一个 elif 抹掉另一个条件。
     if "空亡" in flags:
-        fill = "、".join(_zhi_times(z) for z in zhis)
-        chong = "、".join(_zhi_times(_CHONG[z]) for z in zhis if z in _CHONG)
-        parts.append(f"用神逢空——待填实（{fill}本支值临）或冲空（{chong}）之时方应，眼下虚而未发。")
-    # 入墓：待冲墓开库
-    elif "入墓" in flags:
-        # 入墓 flag 的 desc 含墓库地支；从 GONG_DIZHI 取本宫支之冲为冲墓
-        chong = "、".join(_zhi_times(_CHONG[z]) for z in zhis if z in _CHONG)
-        parts.append(f"用神入墓——气闭难发，待冲墓开库（{chong}）之时方应。")
-    else:
-        zhi_t = "、".join(_zhi_times(z) for z in zhis)
-        chong_t = "、".join(_zhi_times(_CHONG[z]) for z in zhis if z in _CHONG)
-        parts.append(f"用神宫地支{zhi_t}值临之时引动，或逢冲（{chong_t}）而动，即为应期。")
-
-    return {
-        "role": role, "symbol": symbol, "palace": palace_name,
-        "quality": quality, "flags": sorted(flags),
-        "far_near": far,
-        "yingqi": far + "；" + "".join(parts),
-    }
+        add("实际空支填实/出旬候选", actual_void, {"palace_branches": zhis, "void_branches": actual_void})
+        if not actual_void:
+            unresolved.append("只有空亡标签、没有实际旬空支，不能把本宫全部地支当作空")
+    if "入墓" in flags:
+        mu = _SANQI_MU.get(palace.get("tian_pan"))
+        if mu and mu in zhis:
+            add("三奇入墓冲墓开库候选", [_CHONG[mu]], {"stem": palace.get("tian_pan"), "tomb_branch": mu})
+        else:
+            unresolved.append("此项非已核三奇墓支，不借本宫另一个支生成冲墓日期")
+    if role == "值符宫":
+        jia = SIX_JIA.get(palace.get("tian_pan"))
+        if jia:
+            branch = jia[1]
+            if _CHONG[branch] in zhis:
+                add("本章值符相冲取合例", [_HE[branch]], {"six_jia": jia, "palace_branches": zhis})
+            elif _CHAPTER_XING.get(branch) in zhis:
+                add("本章值符相刑取合例", [_HE[branch]], {"six_jia": jia, "palace_branches": zhis})
+            elif _HE[branch] in zhis:
+                add("逢合寻冲候选", [_CHONG[branch]], {"six_jia": jia, "palace_branches": zhis})
+            else:
+                unresolved.append("未命中本章明列冲刑合例；须继续核星门生克，不以宫支直接定期")
+        else:
+            unresolved.append("值符所带六仪未定位，不能凭值符星名补造六甲")
+    far = "时限未定——须合事情远近、星门奇仪衰旺，不能以吉宫定近日、凶宫定远年"
+    text = "；".join(c["rule"] + "：" + "、".join(_zhi_times(z) for z in c["branches"]) for c in candidates)
+    if not text:
+        text = "本宫纳支" + "、".join(zhis) + "仅作位置记录，尚不足以落定应期"
+    return {"role": role, "symbol": symbol, "palace": palace_name, "quality": "条件合参",
+            "flags": sorted(f for f in flags if f), "far_near": far, "yingqi": text + "；" + far,
+            "candidates": candidates, "unresolved_conditions": unresolved, "established": False,
+            "source": SOURCE, "score_decides": False}
 
 
 def analyze_yingqi(layout: Dict[str, Any]) -> Dict[str, Any]:
-    """全局应期推算：就已定之用神宫（值符/值使/日干/时干/年命）逐一推应期。"""
-    ys = layout.get("yongshen_palaces", {})
+    ys = layout.get("yongshen_palaces") or {}
     if not ys.get("items"):
-        # 若未定用神宫，尝试即时定位
-        try:
-            from core.qimen.yongshen import analyze_yongshen_palaces
-            ys = analyze_yongshen_palaces(layout)
-            layout["yongshen_palaces"] = ys
-        except Exception:
-            return {"success": False, "error": "用神宫未定，应期无从推算。"}
-
-    rows: List[Dict[str, Any]] = []
-    # 应期主取值符（先应）、值使（后应）、日干（求测人之事）
-    role_order = {"值符宫": 0, "值使宫": 1, "日干宫": 2, "时干宫": 3, "年命宫": 4}
-    for it in sorted(ys["items"], key=lambda x: role_order.get(x["role"], 9)):
-        rows.append(_palace_yingqi(layout, it["role"], it.get("symbol", ""), it["palace"]))
-
-    # 符使先后总则
-    zhifu_row = next((r for r in rows if r["role"] == "值符宫"), None)
-    zhishi_row = next((r for r in rows if r["role"] == "值使宫"), None)
-    order_note = "《奇门法穷》：符应主先、使应主后——先以值符落宫定先应之期，后以值使门落宫定后应之期。"
-
-    summary = order_note
-    if zhifu_row:
-        summary += f"　先应：{zhifu_row['palace']}，{zhifu_row['far_near'].split('——')[0]}。"
-    if zhishi_row:
-        summary += f"　后应：{zhishi_row['palace']}，{zhishi_row['far_near'].split('——')[0]}。"
-
-    result = {"success": True, "rows": rows, "summary": summary, "method": order_note}
+        from core.qimen.yongshen import analyze_yongshen_palaces
+        ys = analyze_yongshen_palaces(layout)
+    if not ys.get("items"):
+        return {"success": False, "error": "用神宫未定，应期无从推算。", "rows": []}
+    order = {"值符宫": 0, "值使宫": 1, "日干宫": 2, "时干宫": 3, "年命宫": 4}
+    rows = [_palace_yingqi(layout, it["role"], it.get("symbol", ""), it["palace"])
+            for it in sorted(ys["items"], key=lambda x: order.get(x["role"], 9))]
+    method = "《奇门法窍》以符使分先后；本盘仅核明列支例与空墓条件，不冒称先后日期、年/月/日/时已经定准。"
+    result = {"success": True, "rows": rows, "summary": method, "method": method, "source": SOURCE,
+              "diagnostic_only": True, "established": False,
+              "limitations": ["卷二与卷四措辞异文保留；飞盘与转盘用例需分法复核",
+                             "未纳入完整问题时限与配干裁决，不输出某日必发生的结论"]}
     layout["yingqi"] = result
     return result

@@ -1,0 +1,27 @@
+.ziwei-chart-first { min-width: 0; margin: 0 0 24px; scroll-margin-top: 180px; }
+.ziwei-chart-first:focus { outline: none; }
+.ziwei-chart-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
+.ziwei-chart-heading h2 { margin: 0; font-size: 21px; }
+.ziwei-chart-heading p { margin: 5px 0 0; font-size: 12px; color: var(--text-muted); }
+.ziwei-chart-heading > button { white-space: nowrap; }
+.ziwei-chart-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.ziwei-layer-toolbar { display: flex; flex-wrap: wrap; align-items: center; row-gap: 4px; margin-bottom: .75rem; border-bottom: 1px solid var(--border); }
+.ziwei-layer-age { display: inline-flex; flex: none; align-items: center; gap: 6px; margin-inline-start: auto; padding: 0 8px; }
+.ziwei-layer-age label { margin: 0; white-space: nowrap; font-size: var(--text-xs); }
+.ziwei-layer-age input { width: 56px; padding: 2px 6px; font-size: var(--text-xs); }
+.ziwei-chart-updating { padding: 8px 12px; font-size: 12px; background: var(--accent-bg); color: var(--accent); }
+.ziwei-chart-first > [data-ziwei-chart-export] { overflow-x: auto; }
+.ziwei-chart-first > [data-ziwei-chart-export] > * { min-width: 640px; }
+.ziwei-result-content { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.ziwei-result-content > * { min-width: 0; }
+.ziwei-birth-settings { border: 1px solid var(--border); border-radius: var(--r-md, 8px); background: var(--bg-card); scroll-margin-top: 180px; }
+.ziwei-birth-settings > summary { padding: 13px 16px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.ziwei-birth-settings > summary span { margin-left: 14px; color: var(--text-muted); font-size: 11px; font-weight: 400; }
+.ziwei-birth-settings .ziwei-input-content { padding: 0 14px 14px; }
+.ziwei-result-content .ziwei-input-content { max-width: 800px; margin: 0 auto; }
+.ziwei-analysis { min-width: 0; }
+@media (max-width: 720px) {
+  .ziwei-chart-heading h2 { font-size: 18px; }
+  .ziwei-birth-settings > summary span { display: block; margin: 5px 0 0 14px; }
+  .ziwei-chart-first { margin-bottom: 18px; }
+}

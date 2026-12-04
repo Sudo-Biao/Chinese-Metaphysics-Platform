@@ -56,23 +56,12 @@ def analyze_mingua_match(men: Dict[str, Any], zhu: Dict[str, Any], zao: Dict[str
     n_ji = sum(1 for x in (men_yn, zhu_yn, zao_yn) if x.get("ji_xiong") == "吉")
     n_xiong = sum(1 for x in (men_yn, zhu_yn, zao_yn) if x.get("ji_xiong") == "凶")
 
-    # 综合人宅契合
-    if compatible and n_xiong == 0:
-        match_level, match_q = "人宅大吉", "吉"
-        summary = (f"主人{ming_gua}命（{ming_group}），此为{house_group.replace('卦','宅')}，"
-                   f"命宅同类相得；门主灶皆不落凶方，乃人宅相配之上吉。")
-    elif compatible:
-        match_level, match_q = "人宅相配", "吉"
-        summary = (f"主人{ming_gua}命（{ming_group}）配{house_group.replace('卦','宅')}，命宅相得；"
-                   f"然门主灶中有 {n_xiong} 处落主人凶方，宜微调以避之。")
-    elif n_ji >= 2:
-        match_level, match_q = "宅不配命·门主尚可", "中"
-        summary = (f"主人{ming_gua}命（{ming_group}）与{house_group.replace('卦','宅')}本不同类，"
-                   f"然门主灶尚有 {n_ji} 处落主人吉方，可补不配之失，须重在吉方起居。")
-    else:
-        match_level, match_q = "人宅不配", "凶"
-        summary = (f"主人{ming_gua}命（{ming_group}）住{house_group.replace('卦','宅')}，"
-                   f"东西四命宅相违，又门主灶多落凶方；《八宅明镜》忌之，宜另择合命之宅或重调门主灶。")
+    # 同异组和三个实际游年分别保存，不允许“两吉抵一凶”的数量补偿。
+    match_level, match_q = ("命与门卦同组" if compatible else "命与门卦异组"), "中"
+    summary = (f"主人{ming_gua}命（{ming_group}）；门{men.get('gua', '')}、主{zhu.get('gua', '')}、灶{zao.get('gua', '')}。"
+               f"命起游年：门为{men_yn.get('younian', '未定位')}，主为{zhu_yn.get('younian', '未定位')}，"
+               f"灶为{zao_yn.get('younian', '未定位')}。{match_level}；"
+               "命卦、门主灶与形势分别核验，不以方位标签数量判断是否应搬家。")
 
     return {
         "available": True,
@@ -89,5 +78,9 @@ def analyze_mingua_match(men: Dict[str, Any], zhu: Dict[str, Any], zao: Dict[str
         "ji_count": n_ji,
         "xiong_count": n_xiong,
         "summary": summary,
-        "classical": "《八宅明镜》：东四命住东四宅，西四命住西四宅，同类相得则吉；门、主、灶宜居本命四吉方（生气、天医、延年、伏位），忌居四凶方（绝命、五鬼、六煞、祸害）。",
+        "diagnostic_only": True,
+        "methodology": {"year_boundary": "仅给出生年份；未核立春前后。结果以调用方提供的年为准。",
+                        "source": "《八宅明镜》上卷生命福元；命起游年与门起游年分别计算",
+                        "aggregation": "不计综合吉凶分，不用同组覆盖任何异位"},
+        "classical": "传统生命福元与大游年之法的结构记录；此段为现代说明，不作古籍原文引句。",
     }

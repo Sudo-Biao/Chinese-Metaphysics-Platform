@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _yj(topic, qt="2026-09-10T10:00:00", yv=None):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     yv = yv or [7, 9, 8, 7, 8, 6]
     r = TestClient(app).post("/api/v1/liuyao/divine",
@@ -25,28 +25,30 @@ def test_yuanshen_jishen_liuqin_classical():
 
 def test_judgment_present_and_hidden():
     """用神现/伏两态均出断；伏神给出出伏条件。"""
-    pj = _yj("官司")           # 用神世爻兄弟，现
+    pj = _yj("官司")           # 归妹世爻丑土父母，现
     assert pj["available"] and pj["present_state"] == "现"
     assert pj["role_check"]["yuanshen_ok"] and pj["role_check"]["jishen_ok"]
-    hj = _yj("求财")           # 用神妻财，伏
+    hj = _yj("求财", yv=[8, 7, 7, 7, 7, 7])  # 姤卦无木财，伏乾本宫寅木
     assert hj["available"] and hj["present_state"] == "伏"
     assert any("伏" in d["text"] for d in hj["dimensions"])
 
 
 def test_hidden_yongshen_locates_yuanshen_jishen_from_yaos():
     """用神伏时（roles 空）原神/忌神仍从 yaos 正确定位——求财忌神兄弟在卦(酉/申)。"""
-    hj = _yj("求财")
+    hj = _yj("求财", yv=[8, 7, 7, 7, 7, 7])
     ji_dim = next(d for d in hj["dimensions"] if d["dim"] == "忌神克制")
     assert "兄弟酉" in ji_dim["text"] or "兄弟申" in ji_dim["text"]    # 曾误判"不上卦"，已修
     assert "不上卦" not in ji_dim["text"]
 
 
-def test_verdict_varies_with_yuelin():
-    """判语随月令旺衰真实变化（非硬编码）：用神兄弟酉(金)酉月旺、午月囚。"""
-    sep = _yj("官司", "2026-09-10T10:00:00")   # 酉月金旺
-    jun = _yj("官司", "2026-06-10T10:00:00")   # 午月金囚
-    assert sep["net_score"] > jun["net_score"], (sep["net_score"], jun["net_score"])
-    assert jun["verdict_level"] == "inauspicious"
+def test_month_conditions_change_without_a_net_score():
+    sep = _yj("官司", "2026-09-10T10:00:00")
+    jun = _yj("官司", "2026-06-10T10:00:00")
+    assert sep["net_score"] is jun["net_score"] is None
+    a = next(d for d in sep["dimensions"] if d["dim"] == "旺衰得令")
+    b = next(d for d in jun["dimensions"] if d["dim"] == "旺衰得令")
+    assert a["text"] != b["text"]
+    assert sep["decision_model"] != jun["decision_model"]
 
 
 def test_dimensions_completeness():

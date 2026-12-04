@@ -48,10 +48,10 @@ def analyze_xuankong_mingua(xk: Dict[str, Any], birth_year: Optional[int],
         liqi = "旺" if d in wang else ("衰" if d in shuai else "平")
 
         if liqi == "旺" and ming_jx == "吉":
-            comb, cq = "双吉·最宜居用", "吉"
+            comb, cq = "命卦吉类与理气旺方同位·现场待核", "中"
             best_dirs.append(d)
         elif liqi == "衰" and ming_jx == "凶":
-            comb, cq = "双凶·切忌", "凶"
+            comb, cq = "命卦凶类与理气衰方同位·作用待核", "中"
             avoid_dirs.append(d)
         elif liqi == "旺" and ming_jx == "凶":
             comb, cq = "理气旺·于人不利", "中"
@@ -70,8 +70,9 @@ def analyze_xuankong_mingua(xk: Dict[str, Any], birth_year: Optional[int],
         })
 
     summary = (f"主人{ming_gua}命（{ming_group}）。"
-               + (f"宜居用之方（玄空旺方又命卦吉方）：{('、'.join(best_dirs))}。" if best_dirs else "无玄空旺方与命卦吉方相叠之位，宜取命卦吉方为辅。")
-               + (f"切忌之方（玄空衰方又命卦凶方）：{('、'.join(avoid_dirs))}。" if avoid_dirs else ""))
+               + f"命卦吉类与理气旺方同位：{('、'.join(best_dirs)) or '未见'}；"
+               + f"命卦凶类与理气衰方同位：{('、'.join(avoid_dirs)) or '未见'}。"
+               + "两法并列对照，不把重叠数量算作适居评价；实际用途与现场砂水尚须核验。")
 
     return {
         "available": True,
@@ -81,5 +82,6 @@ def analyze_xuankong_mingua(xk: Dict[str, Any], birth_year: Optional[int],
         "best_dirs": best_dirs,
         "avoid_dirs": avoid_dirs,
         "summary": summary,
-        "classical": "《八宅明镜》以命卦定人之四吉四凶方，玄空以三元九运定地之旺衰；二者相叠，旺方又命吉者方为此人之上吉位。",
+        "diagnostic_only": True,
+        "classical": "命起游年与玄空星位并列，属于本程序对照视图，不是《八宅明镜》证明玄空叠法的原文。",
     }

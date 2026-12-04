@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "source_id": "bushi-zhengzong-1889",
+  "file_key": "volume-2",
+  "run_id": "rapidocr-v6-20261105",
+  "title": "卜筮正宗十四卷",
+  "label": "第二册",
+  "edition_label": "清光绪十五年（1889）仁记埽叶山房重刻本，王洪绪辑，六册",
+  "source_sha256": "194f081b02a5f2cc84c7f5c7c02550b5cb13fa525abd4aa392319df283a3a3af",
+  "ocr_manifest_sha256": "0d705220854c0ecd6da9cafcd7ea7525a44a72b76a1afce65f0e82bc4afbf61f",
+  "page_count": 51,
+  "characters": 18408,
+  "low_score_blocks": 224,
+  "empty_detection_pages": [
+    2,
+    51
+  ],
+  "created_at": "2026-11-05T11:38:07.477349+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "5e6da9363ce854ae718110a8766ebb4b4ad41f4cbfc7bd2ebd30d7926ac5165d",
+    "pages.json": "db052209c451d18d250f5644b7576d3474d01ab29d99c5ea4338aa055dc48d44"
+  }
+}

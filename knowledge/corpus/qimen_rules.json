@@ -1,0 +1,202 @@
+{
+  "rule_set": "奇门遁甲统宗·起例与超接置闰",
+  "rule_set_version": 1,
+  "rules": [
+    {
+      "id": "qimen-tongzong-yang-dun-boundary",
+      "domain": "qimen",
+      "school": "《奇门遁甲统宗》所载法",
+      "name": "冬至后阳遁",
+      "premises": [{"event": "冬至阳生"}, {"period": "冬至至夏至前"}],
+      "conclusion": {"dun": "阳遁", "liuyi_direction": "顺布", "sanqi_direction": "逆飞"},
+      "exceptions": ["节气交接时刻按历法时刻判定", "定局仍须另行处理符头、超接与置闰"],
+      "priority": 100,
+      "implementation_status": "implemented_boundary_only",
+      "notes": "不可把阴阳遁边界正确等同于定局法完整。",
+      "sources": [{
+        "edition_id": "qimen-tongzong-wikisource",
+        "relation": "defines",
+        "quote": "自冬至阳生起坎一宫，坎、艮、震、巽四卦统气十二候，分三十六局，计五百四十，为阳遁，故顺布六仪（甲子戊、甲戌己、甲申庚、甲午辛、甲辰壬、甲寅癸），逆飞三奇（乙为日奇，丙为月奇，丁为星奇）。",
+        "confidence": "待与国家图书馆藏本影像逐页校勘"
+      }]
+    },
+    {
+      "id": "qimen-tongzong-yin-dun-boundary",
+      "domain": "qimen",
+      "school": "《奇门遁甲统宗》所载法",
+      "name": "夏至后阴遁",
+      "premises": [{"event": "夏至气降"}, {"period": "夏至至冬至前"}],
+      "conclusion": {"dun": "阴遁", "liuyi_direction": "逆布", "sanqi_direction": "顺飞"},
+      "exceptions": ["节气交接时刻按历法时刻判定", "定局仍须另行处理符头、超接与置闰"],
+      "priority": 100,
+      "implementation_status": "implemented_boundary_only",
+      "sources": [{
+        "edition_id": "qimen-tongzong-wikisource",
+        "relation": "defines",
+        "quote": "自夏至气降起离九宫，离、坤、兑、乾四卦统气十二候，分三十六分局，亦五百四十，为阴遁，故逆布六仪，顺飞三奇。",
+        "confidence": "待与国家图书馆藏本影像逐页校勘"
+      }]
+    },
+    {
+      "id": "qimen-tongzong-ju-duration",
+      "domain": "qimen",
+      "school": "《奇门遁甲统宗》所载法",
+      "name": "候、局、气、节的时长关系",
+      "premises": [{"unit": "时家奇门"}],
+      "conclusion": {"one_hou_days": 5, "one_ju_hours": 60, "three_qi_days": 15, "one_jie_hours": 180},
+      "exceptions": ["超接置闰会改变节气与符头的对应，不可机械按节后日数截断"],
+      "priority": 90,
+      "implementation_status": "partially_implemented",
+      "sources": [{
+        "edition_id": "qimen-tongzong-wikisource",
+        "relation": "defines",
+        "quote": "五日为一候，六十时换一局，十五日为三气计，一百八十时保一节",
+        "confidence": "待与国家图书馆藏本影像逐页校勘"
+      }]
+    },
+    {
+      "id": "qimen-tongzong-futou-yuan",
+      "domain": "qimen",
+      "school": "《奇门遁甲统宗》超接法",
+      "name": "甲己符头定元",
+      "premises": [{"cycle": "五日一元"}, {"day_stem": ["甲", "己"]}],
+      "conclusion": {"action": "气交并据符头定元"},
+      "exceptions": ["非甲己日遇节气须进入超接判断", "积余达到条件时须置闰"],
+      "priority": 110,
+      "implementation_status": "partially_implemented",
+      "sources": [{
+        "edition_id": "qimen-tongzong-wikisource",
+        "relation": "defines",
+        "quote": "五日一元，遇甲己日为气交，而非甲己则以超接之，即拆局补局之法。",
+        "confidence": "待与国家图书馆藏本影像逐页校勘"
+      }]
+    },
+    {
+      "id": "qimen-tongzong-chao-shen",
+      "domain": "qimen",
+      "school": "《奇门遁甲统宗》超接法",
+      "name": "超神条件",
+      "premises": [{"relation": "节气未至"}, {"futou": ["甲子", "己卯", "甲午", "己酉"], "state": "先到"}],
+      "conclusion": {"action": "从符头先行未来节气上元"},
+      "exceptions": ["是否置闰须另查芒种、大雪后二至前的积余条件"],
+      "priority": 120,
+      "implementation_status": "partially_implemented",
+      "sources": [{
+        "edition_id": "qimen-tongzong-wikisource",
+        "relation": "defines",
+        "quote": "超神者，谓节气未至而甲子、己卯、甲午、己酉四上元之符头先到，则从符头而行节气之先上元。",
+        "confidence": "待与国家图书馆藏本影像逐页校勘"
+      }]
+    },
+    {
+      "id": "qimen-tongzong-jie-qi",
+      "domain": "qimen",
+      "school": "《奇门遁甲统宗》超接法",
+      "name": "接气条件",
+      "premises": [{"relation": "节气先到"}, {"futou": ["甲子", "己卯", "甲午", "己酉"], "state": "未到"}],
+      "conclusion": {"action": "仍行前一节下元，待符头日方行本节上元"},
+      "exceptions": ["置闰后的接气另按闰奇三候结束处理"],
+      "priority": 120,
+      "implementation_status": "partially_implemented",
+      "sources": [{
+        "edition_id": "qimen-tongzong-wikisource",
+        "relation": "defines",
+        "quote": "接气者，谓甲子、己卯、甲午、己酉四上元之符头未到而节气先到，则候符头先日方行节气。",
+        "confidence": "待与国家图书馆藏本影像逐页校勘"
+      }]
+    },
+    {
+      "id": "qimen-tongzong-run-scope",
+      "domain": "qimen",
+      "school": "《奇门遁甲统宗》置闰法",
+      "name": "置闰节位限制",
+      "premises": [{"after": ["芒种", "大雪"]}, {"before": ["夏至", "冬至"]}, {"accumulated_excess_days": ">=9（原文并见九、十、十一日）"}],
+      "conclusion": {"action": "置闰并重复前节上中下三局"},
+      "exceptions": ["其他节虽超至十日亦不可置闰", "具体阈值与历例须结合全文和异本校勘"],
+      "priority": 130,
+      "implementation_status": "not_implemented",
+      "sources": [
+        {
+          "edition_id": "qimen-tongzong-wikisource",
+          "relation": "defines_scope",
+          "quote": "置闰之法，在芒种、大雪二节之后，冬至、夏至二至之前。他节虽超至十日，不可置闰，然他节亦无至八日九日十日者。",
+          "confidence": "待与国家图书馆藏本影像逐页校勘"
+        },
+        {
+          "edition_id": "qimen-tongzong-wikisource",
+          "relation": "supports_threshold",
+          "quote": "超遇九日十日或十一日则仍置闰。",
+          "confidence": "待与国家图书馆藏本影像逐页校勘"
+        }
+      ]
+    },
+    {
+      "id": "qimen-tongzong-chief-star-door-cycle",
+      "domain": "qimen",
+      "school": "《奇门遁甲统宗》所载法",
+      "name": "值符值使十时一易",
+      "premises": [{"scope": "时家奇门"}, {"cycle": "一旬十时"}],
+      "conclusion": {"zhifu": "九星随时干", "zhishi": "八门随值符定方位"},
+      "exceptions": ["值符、值使落宫须由旬首、地盘与时干完整推演"],
+      "priority": 100,
+      "implementation_status": "partially_implemented",
+      "sources": [{
+        "edition_id": "qimen-tongzong-wikisource",
+        "relation": "defines",
+        "quote": "九星常为值符用，十时一易，每用加时干是；八门为值使，后定方位为奇。八门常为值使，随值符亦十时一易，值仪随时飞转，以定方位，出奇无穷。",
+        "confidence": "待与国家图书馆藏本影像逐页校勘"
+      }]
+    },
+    {
+      "id": "qimen-tongzong-xunshou-chief-palace",
+      "domain": "qimen",
+      "school": "《奇门遁甲统宗》所载法",
+      "name": "以旬首取值符值使",
+      "premises": [{"input": "用时干支"}, {"operation": "溯至本旬甲首"}, {"state": "地盘已布"}],
+      "conclusion": {"zhifu": "地盘旬首所临宫之星", "zhishi": "地盘旬首所临宫之门"},
+      "exceptions": ["值符加时干、值使加时支属于后续落宫步骤，不能与取符使合并成单一索引"],
+      "priority": 125,
+      "implementation_status": "partially_implemented",
+      "sources": [{
+        "edition_id": "qimen-tongzong-wikisource",
+        "relation": "defines",
+        "quote": "以旬首取符使法：旬首者，从用时之干溯至本旬之甲首。如乙丑至癸酉皆以甲子为旬首，乙亥至癸未皆以甲戌为旬首是也。地盘旬首所临之宫，其星即为值符，其门即为值使。如旬首在坎宫，则天蓬星为值符，休门为值使，余仿此。",
+        "confidence": "待与国家图书馆藏本影像逐页校勘"
+      }]
+    },
+    {
+      "id": "qimen-tongzong-zhifu-add-hour-stem",
+      "domain": "qimen",
+      "school": "《奇门遁甲统宗》所载法",
+      "name": "值符加时干",
+      "premises": [{"state": "值符星已由旬首取定"}, {"input": "用时之干"}, {"state_2": "地盘三奇六仪已布"}],
+      "conclusion": {"action": "将天盘值符加于用时之干在地盘所临宫"},
+      "exceptions": ["时干为甲时须以所遁旬首六仪定位"],
+      "priority": 125,
+      "implementation_status": "implemented",
+      "sources": [{
+        "edition_id": "qimen-tongzong-wikisource",
+        "relation": "defines",
+        "quote": "值符加时干法：看用时之干临于地盘何宫，即以天盘值符加于此宫。",
+        "confidence": "待与国家图书馆藏本影像逐页校勘"
+      }]
+    },
+    {
+      "id": "qimen-tongzong-zhishi-add-hour-branch",
+      "domain": "qimen",
+      "school": "《奇门遁甲统宗》所载法",
+      "name": "值使加时支",
+      "premises": [{"state": "值使门已由旬首取定"}, {"input": "旬内时支序数"}],
+      "conclusion": {"yang_dun": "顺布九宫", "yin_dun": "逆布九宫", "action": "值使门加到对应宫"},
+      "exceptions": ["校录页该段题头作“值符加时干”，但正文与目录均表明内容为值使加时支；题头异文须待影像校勘", "中五无门时寄坤二"],
+      "priority": 125,
+      "implementation_status": "implemented",
+      "sources": [{
+        "edition_id": "qimen-tongzong-wikisource",
+        "relation": "defines",
+        "quote": "看用时之支临于地盘何宫，即以天盘值符加于此宫。假如阳遁一局，甲子时子在一宫，休门即在子上，即所谓伏吟者也。丑时则休门加于二宫，寅时则加三宫，卯时则加四宫，余仿此。阴遁须用逆布，如九局甲子时子在九宫，景门即在九宫；丑时在八宫，寅时在七宫，余仿此。",
+        "confidence": "待与国家图书馆藏本影像逐页校勘；题头疑误已单列异文说明"
+      }]
+    }
+  ]
+}

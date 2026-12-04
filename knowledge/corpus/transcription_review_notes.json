@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "policy": "局部视觉抽查，仅标记已观察到的问题，不代表整页或全书已校勘；不自动更改机器识别文字。",
+  "notes": [
+    {
+      "source_id": "yuanhai-ziping-1926", "file_key": "volume-2", "pdf_page": 1,
+      "source_sha256": "b1ac0a7dd4dc260647b65bd9338ad815fc0855d78e0ea01ed428237b28eb61c8",
+      "reason": "扉页花框内有横排书名，自右向左为「子平真詮」。机器未检出文字。这里据同页原图补录书名四字，不表示该页以后各篇已经校勘。",
+      "witness_reading": "子平真詮", "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "yuanhai-ziping-1926", "file_key": "volume-1", "pdf_page": 1,
+      "source_sha256": "96bc14ccb8fd6f90fb5ec33784846a9067f2cad45ab9730f12bdf9846ea7c265",
+      "reason": "本册第一扫描页可见花饰边框，框内没有可辨题字。不能因为合刊第二册的框内有书名而在此页也补写书名。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "bazhai-mingjing-saoye-nlc", "file_key": "book-7", "pdf_page": 1,
+      "source_sha256": "347281dba5998391b59138cbf45224e0df30f41d9eda2767f9d54f5ccb3f8315",
+      "reason": "原页为浅褐色封面，右侧有装订线，中部可见浅色圆形印记，没有可辨的刻本正文列。保留物理页，不填造书名或印文。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "bazhai-mingjing-saoye-nlc", "file_key": "book-7", "pdf_page": 58,
+      "source_sha256": "347281dba5998391b59138cbf45224e0df30f41d9eda2767f9d54f5ccb3f8315",
+      "reason": "原页为封底，左侧有装订线，中间有圆形印记；页背有轻微透印，未见可据以转录的独立正文列。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "bazhai-mingjing-saoye-nlc", "file_key": "book-8", "pdf_page": 1,
+      "source_sha256": "f7e47808a12c29a2468f4adfdb86d4fe4a9be09bc4cce1592dd0c102b3228694",
+      "reason": "原页为浅褐色封面，有装订线、圆形印记与淡痕，未见正文版框。无识别结果不是扫描漏页。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "bazhai-mingjing-saoye-nlc", "file_key": "book-8", "pdf_page": 61,
+      "source_sha256": "f7e47808a12c29a2468f4adfdb86d4fe4a9be09bc4cce1592dd0c102b3228694",
+      "reason": "原页为浅褐色封底，左侧装订线与中间圆形印记清晰可辨；没有独立的刻本正文列。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "xieji-wuyingdian-1741-v35", "file_key": "volume-35", "pdf_page": 60,
+      "source_sha256": "e8058dfffa92fc4daed7d628aa6fb862c0eb384c6030c9c2c224f085b35bfe0c",
+      "reason": "原页为黑色封底，能辨左侧装订线和中间圆形印记，未见时刻表或刻本正文列。此页无识别文字，已按原页码保留。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "bazhai-mingjing-saoye-nlc", "file_key": "book-7", "pdf_page": 7,
+      "source_sha256": "347281dba5998391b59138cbf45224e0df30f41d9eda2767f9d54f5ccb3f8315",
+      "reason": "原页右栏实题《八宅明鏡目錄》《卷上》，可据以定位合刊第七册。目录分上下栏；机器按横坐标排列会将不同行栏的条目交错。目录不是对应篇章正文。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "bazhai-mingjing-saoye-nlc", "file_key": "book-8", "pdf_page": 7,
+      "source_sha256": "f7e47808a12c29a2468f4adfdb86d4fe4a9be09bc4cce1592dd0c102b3228694",
+      "reason": "版心实题《八宅明鏡》《卷下》，右起首列原刻「生氣貪狼木星」，OCR 作「生氣貪很木星」。页中夹注、圈点与版心需另辨；此处记录异读，不静默替换整册的字。",
+      "witness_reading": "生氣貪狼木星",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "sanming-wanli-v2-upper", "file_key": "volume-2-upper", "pdf_page": 6,
+      "source_sha256": "112084f6f463038285d87c477a6f80527d44a3e3d4d16a5e0ecfb24159f320d2",
+      "reason": "双面竖排，原页右侧第三正文列作「天之雨露」，OCR 作「天之兩露」。中间水印横过书页，两侧还截入邻页版心；不要把版心碎字并入正文。",
+      "witness_reading": "天之雨露",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "xieji-wuyingdian-1741-v35", "file_key": "volume-35", "pdf_page": 5,
+      "source_sha256": "e8058dfffa92fc4daed7d628aa6fb862c0eb384c6030c9c2c224f085b35bfe0c",
+      "reason": "此页为《卷三十五·附錄推測時刻》表，含立夏、小滿、芒種等节气。右起首栏「立夏」下实有「十五度」，本次识别只剩「度」；时、刻、分须回对原栏，不能从行文本直接还原数表。",
+      "witness_reading": "十五度",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "bushi-zhengzong-1889", "file_key": "volume-6", "pdf_page": 3,
+      "source_sha256": "1668ace3dab6f4deaa3feed013cd4a1f26750c68a86357f2fea67865a4e8fd7a",
+      "reason": "十八问答与卦例混排。三传旁边的年月日小字、地支、世应、动爻和卦画未建立结构对应；透印与手写圈线干扰识别。仅保留转录初稿，不把零散字串用作卦例计算验证。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "ditiansui-ming-changgeng", "file_key": "complete-file", "pdf_page": 8,
+      "source_sha256": "af8cc3ae1e2d6de6e11c6d677c43c9c0519193f18dfba2e16690bfa131a7715d",
+      "reason": "《配合》《天干》同页，大小字与旁校字并存；“干”等字有误识，阴阳字样及主文、旁校字关系须逐字核对。保留此明末传本本身，不用后世任氏注文补写。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "yuanhai-ziping-1926", "file_key": "volume-1", "pdf_page": 2,
+      "source_sha256": "96bc14ccb8fd6f90fb5ec33784846a9067f2cad45ab9730f12bdf9846ea7c265",
+      "reason": "起页明确题《评注渊海子平卷四》。来源的文件编号“第1卷”不是原书卷号，不能据此称五卷全本；卷一至卷三目前尚无归档依据。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "yuanhai-ziping-1926", "file_key": "volume-1", "pdf_page": 20,
+      "source_sha256": "96bc14ccb8fd6f90fb5ec33784846a9067f2cad45ab9730f12bdf9846ea7c265",
+      "reason": "正文与眉批小字并存；当前推测列序把眉批插入正文，小字亦有错漏，尚未完成经注与眉批分层。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "ditian-qiongtong-1926", "file_key": "volume-2", "pdf_page": 10,
+      "source_sha256": "a64fa0d6ec4bfea80fafbcaa230bc65f476bf1efabca232934992bac4eb3f7f2",
+      "reason": "正文中间夹排命例，部分四柱与旁边小字解语的先后被颠倒。虽然文字已转出，命例和解语配对仍须逐组核对，不能自动拿来验证算法。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "yuanhai-ziping-1926", "file_key": "volume-2", "pdf_page": 14,
+      "source_sha256": "b1ac0a7dd4dc260647b65bd9338ad815fc0855d78e0ea01ed428237b28eb61c8",
+      "reason": "已再次对照整页：篇题“論干支”被识别为“ケ十支”；正文由右至左第四列（起“是五行”、止“即以木”）大部分漏识，仅剩一个“上”字框。首列“遂分四象”前多出“途”，左侧书口亦被误识。标题、书口与正文列不能混排；原 OCR 保留不覆盖。本页尚未完成逐字复核，不能凭高识别分数作为完整规则证据。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "zengshan-buyi-1925", "file_key": "complete-file", "pdf_page": 30,
+      "source_sha256": "caac111bc5c5b1c08fd27b3828e7cf6b5430503800f2427d8f2b28809022abaa",
+      "reason": "卦图页含多组上下排列的卦名、爻画、纳甲六亲及世应。纯文字列序交错，爻画误成标点或拉丁字符，尚未还原每卦结构；不得据此建立纳甲规则。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "zengshan-buyi-1925", "file_key": "complete-file", "pdf_page": 60,
+      "source_sha256": "caac111bc5c5b1c08fd27b3828e7cf6b5430503800f2427d8f2b28809022abaa",
+      "reason": "正文页抽查可见相似字误识，例如月建所用地支“戌”被误识为“成”，“囚”有被误识为“四”的情况；不能直接用机器文本推导旺相休囚规则。原 OCR 未被自动改写。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "yangzhai-sanyao-qianlong", "file_key": "volume-1", "pdf_page": 30,
+      "source_sha256": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+      "reason": "河图图式页；圆点、线条和数位关系没有转成结构化图。底部短列有错识，水印被检入文字；原图保留，不去水印，不将转录字符等同原图内容。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    },
+    {
+      "source_id": "yangzhai-sanyao-qianlong", "file_key": "volume-1", "pdf_page": 85,
+      "source_sha256": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+      "reason": "正文印迹浅、馆藏水印覆盖字列，部分正文被切为多个识别框且顺序交错。尤其三署安灶段落应逐列核查；未将绝对措辞删改或润色。",
+      "review_type": "visual_spot_check", "page_collation_complete": false
+    }
+  ]
+}

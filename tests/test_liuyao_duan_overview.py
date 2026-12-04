@@ -74,7 +74,7 @@ def test_build_overview_unavailable():
 
 def test_overview_in_divine():
     """端到端：/divine 输出含 duan_overview，且 overview 成段。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     r = c.post("/api/v1/liuyao/divine", json={
@@ -89,7 +89,7 @@ def test_overview_in_divine():
 
 def test_overview_polarity_reframes_yingqi():
     """同一卦不同性别（用神不同）→ 总览极性与应期措辞相应变化。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     r1 = c.post("/api/v1/liuyao/divine", json={

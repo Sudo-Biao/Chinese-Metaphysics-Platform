@@ -1,0 +1,72 @@
+{
+  "id": "xieji-juan14-wikisource-627109-candidate",
+  "work_ids": [
+    "xieji-bianfang"
+  ],
+  "title": "钦定协纪辨方书 · 卷十四年表一对读线索",
+  "kind": "electronic_transcription_candidate",
+  "source_url": "https://zh.wikisource.org/w/index.php?title=欽定協紀辨方書_(四庫全書本)/卷14&oldid=627109",
+  "revision_id": "627109",
+  "license": "CC-BY-SA-4.0",
+  "attribution": "维基文库贡献者；固定修订627109；原著公有领域，电子编排保留署名与相同方式共享。",
+  "license_evidence": "https://zh.wikisource.org/w/index.php?title=欽定協紀辨方書_(四庫全書本)/卷14&oldid=627109",
+  "observed": "2026-11-10已归档固定修订627109的完整网页及7491字符阅读文本，核对甲子至癸酉十个年表次序，建立分项目录。图片异体字以明确图字占位保留，不假称完成字形校勘。仅补证阅读，不替换Kanripo缺卷十四的底本，不进入AI正式引文；电子表内疑似错字及原表排布仍须影印逐项校对。",
+  "access_status": "fixed_revision_archived_with_glyph_markers_2026-11-10",
+  "next_actions": [
+    "核对该电子卷与文渊阁影印的页叶和表格次序",
+    "图字占位须对原图逐字校读",
+    "逐项核对年表方位与表格列次；不因页面下载完整而改为全书校勘完成"
+  ],
+  "eligible_for_rag": false,
+  "text_complete": false,
+  "collation_complete": false,
+  "acquired_at": "2026-11-10T14:20:12.722955+00:00",
+  "projection_version": 2,
+  "raw_sha256": "42ab4af28f3457e7038e8b614e1da67148dc40ae0f74843eae2cae8e6676163a",
+  "text_sha256": "da64d160c04a556ac992b7a83a8bf585b6cc4a9c9b67d9327061e05417e05dee",
+  "characters": 7491,
+  "headings": [
+    {
+      "level": 2,
+      "title": "太嵗甲子幹木枝水納音屬金"
+    },
+    {
+      "level": 2,
+      "title": "太嵗乙丑幹木枝土納音屬金"
+    },
+    {
+      "level": 2,
+      "title": "太嵗丙寅幹火枝木納音屬火"
+    },
+    {
+      "level": 2,
+      "title": "太嵗丁卯幹火枝木納音屬火"
+    },
+    {
+      "level": 2,
+      "title": "太嵗戊辰幹土枝土納音屬木"
+    },
+    {
+      "level": 2,
+      "title": "太嵗己巳幹土枝火納音屬木"
+    },
+    {
+      "level": 2,
+      "title": "太嵗庚午幹金枝火納音屬土"
+    },
+    {
+      "level": 2,
+      "title": "太嵗辛未幹金枝土納音屬土"
+    },
+    {
+      "level": 2,
+      "title": "太嵗壬申幹水枝金納音屬金"
+    },
+    {
+      "level": 2,
+      "title": "太嵗癸酉幹水枝金納音屬金"
+    }
+  ],
+  "page_extraction_complete": true,
+  "projection": "仅抽取 mw-parser-output 文本，去编辑按钮/目录导航/脚本/现代授权模板，添加段落换行与表格列制表符；不改字、不纠错。卷十四图片字以〔图字：原alt〕明确占位，不认作已校文字。原HTML、图片地址和授权声明保留。网页目录检查不等于原刊齐备。"
+}

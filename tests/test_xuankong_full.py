@@ -7,7 +7,7 @@ from core.fengshui.xuankong_audit import audit_consistency
 
 
 def _chart(sm="子"):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     return c.post("/api/v1/fengshui/xuankong", json={"sitting_mountain": sm, "year": 2026}).json()["data"]
@@ -26,13 +26,16 @@ def test_wuhuang_not_both_good_and_bad():
     s = synthesize_zhaiyun(_chart("子"))
     facs = [f["factor"] for f in s["factors"]]
     assert not any("吉格·五黄" in f for f in facs), "五黄误记为吉格"
-    assert any("凶象·五黄" in f for f in facs), "五黄应记为凶象"
+    assert any("五黄" in f for f in facs), "保留实际五黄结构"
+    assert s["decision"]["established"] is not True
 
 
 def test_shangshan_rescued_by_sanban():
     """艮山上山下水，逢父母三般卦救应，推理链应含救应因子。"""
     s = synthesize_zhaiyun(_chart("艮"))
-    assert any("救" in f["factor"] or "三般卦" in f["factor"] for f in s["factors"])
+    assert s["decision"]["established"] is not True
+    assert s["composite_score"] is None
+    assert "structure_not_remedy" in {f["id"] for f in audit_consistency(_chart("艮"))["findings"]}
 
 
 def test_perspectives_no_orphans():
@@ -47,7 +50,10 @@ def test_audit_detects_verdict_force_divergence():
     """艮山(verdict上山下水凶)推理链救为向上(吉) → 审核应捕捉分歧。"""
     a = audit_consistency(_chart("艮"))
     ids = {f["id"] for f in a["findings"]}
-    assert "verdict_vs_force" in ids or "shangshan_saved" in ids
+    assert "structure_not_remedy" in ids
+    chart = _chart("艮")
+    chart["zhaiyun_synthesis"]["decision"]["established"] = True
+    assert "site_evidence_missing" in {f["id"] for f in audit_consistency(chart)["findings"]}
 
 
 def test_in_api():

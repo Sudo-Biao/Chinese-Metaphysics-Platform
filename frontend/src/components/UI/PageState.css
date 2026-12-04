@@ -1,0 +1,7 @@
+.page-state { display:flex; align-items:flex-start; gap:14px; padding:24px; margin:16px 0; border:1px solid var(--border, #ddd); border-radius:12px; background:var(--surface, #fff); color:var(--text-primary, #292923); min-width:0; }
+.page-state > div { min-width:0; }
+.page-state-mark { flex:none; font:26px/1.3 var(--font-serif); color:var(--accent, #386a55); }
+.page-state h2 { margin:0 0 7px; font:600 18px/1.5 var(--font-serif); }
+.page-state-copy { font-size:13px; line-height:1.8; color:var(--text-muted, #706a62); overflow-wrap:anywhere; }
+.page-state .btn { margin-top:14px; min-height:40px; }
+@media(max-width:480px) { .page-state { padding:18px 14px; gap:10px; } }

@@ -1,0 +1,6 @@
+.source-reader-dialog {box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(73rem,calc(100% - 2rem));max-width:none;max-height:90dvh;padding:0 clamp(1rem,3vw,2rem) 1.5rem;border:1px solid var(--border);border-radius:.55rem;background:var(--surface);color:var(--text);overscroll-behavior:contain}
+.source-reader-dialog::backdrop {background:rgb(18 28 23 / .45)}
+.source-reader-dialog>header {position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 0;background:var(--surface);border-bottom:1px solid var(--border)}
+.source-reader-dialog .bl-reader {scroll-margin-block-start:4.5rem}
+.source-reader-dialog>header h2 {font-size:1.2rem;margin:0}
+@media(max-width:540px){.source-reader-dialog{width:100%;max-height:96dvh}}

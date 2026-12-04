@@ -1,0 +1,114 @@
+{
+  "id": "ziwei-quanshu-juan3-2268626",
+  "work_ids": [
+    "ziwei-quanshu"
+  ],
+  "title": "紫微斗数全书·卷三电子传本",
+  "kind": "electronic_transcription_candidate",
+  "source_url": "https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷三&oldid=2268626",
+  "revision_id": "2268626",
+  "license": "CC-BY-SA-4.0",
+  "attribution": "维基文库贡献者；固定修订2268626；保留署名及相同方式共享。",
+  "license_evidence": "https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷三&oldid=2268626",
+  "observed": "含谈星、限运和同垣各司条件；公开三卷电子传本之一，不等于影印校本。",
+  "next_actions": [
+    "核全页二十篇起讫",
+    "区分命宫、官禄及不同限运条件"
+  ],
+  "eligible_for_rag": false,
+  "text_complete": false,
+  "collation_complete": false,
+  "acquired_at": "2026-11-10T17:50:16.743940+00:00",
+  "projection_version": 2,
+  "raw_sha256": "dceec04e83e210e678cbe78cb6c7a77da94fa5bdd8aa5df6517a3cd5c3bac132",
+  "text_sha256": "bfdd7b0fb56eafad4e01dc3fc3b70bb35310c6fc7b6b1169c636224a40f1b804",
+  "characters": 12975,
+  "headings": [
+    {
+      "level": 2,
+      "title": "紫微斗数全书卷三"
+    },
+    {
+      "level": 3,
+      "title": "谈星要论"
+    },
+    {
+      "level": 3,
+      "title": "论人命入格"
+    },
+    {
+      "level": 3,
+      "title": "论格星数高下"
+    },
+    {
+      "level": 3,
+      "title": "论男女命同异"
+    },
+    {
+      "level": 3,
+      "title": "论小儿命"
+    },
+    {
+      "level": 3,
+      "title": "定小儿生时诀"
+    },
+    {
+      "level": 3,
+      "title": "论人生时安命吉凶"
+    },
+    {
+      "level": 3,
+      "title": "论人生时要审的确"
+    },
+    {
+      "level": 3,
+      "title": "论小儿克亲"
+    },
+    {
+      "level": 3,
+      "title": "论命先贫后富"
+    },
+    {
+      "level": 3,
+      "title": "论大限十年祸福何如"
+    },
+    {
+      "level": 3,
+      "title": "论二限太岁吉凶"
+    },
+    {
+      "level": 3,
+      "title": "论行限分南北斗"
+    },
+    {
+      "level": 3,
+      "title": "论流年太岁吉凶星杀"
+    },
+    {
+      "level": 3,
+      "title": "论阴骘延寿"
+    },
+    {
+      "level": 3,
+      "title": "论羊陀迭并"
+    },
+    {
+      "level": 3,
+      "title": "论七杀重逢"
+    },
+    {
+      "level": 3,
+      "title": "论大小限星辰过十二宫遇十二支所忌诀"
+    },
+    {
+      "level": 3,
+      "title": "论立命行限宫歌"
+    },
+    {
+      "level": 3,
+      "title": "论诸星同垣各司所宜分别富贵贫贱夭寿"
+    }
+  ],
+  "page_extraction_complete": true,
+  "projection": "仅抽取 mw-parser-output 文本，去编辑按钮/目录导航/脚本/现代授权模板，添加段落换行与表格列制表符；不改字、不纠错。卷十四图片字以〔图字：原alt〕明确占位，不认作已校文字。原HTML、图片地址和授权声明保留。网页目录检查不等于原刊齐备。"
+}

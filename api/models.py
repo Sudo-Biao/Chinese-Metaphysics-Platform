@@ -12,10 +12,17 @@ All providers that use OpenAI-compatible APIs work automatically.
 from __future__ import annotations
 
 import httpx
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query, Request
 from typing import Optional, List, Dict, Any
 
-router = APIRouter(prefix="/models", tags=["模型列表"])
+from core.outbound_security import (
+    UnsafeOutboundUrl,
+    is_loopback_client,
+    validate_outbound_base_url,
+)
+from models.common import ContractRouter
+
+router = ContractRouter(prefix="/models", tags=["模型列表"])
 
 # ─────────────────────────────────────────────────────────────
 # Known provider configurations
@@ -95,8 +102,8 @@ FALLBACK_MODELS: Dict[str, List[str]] = {
         "gpt-4-turbo",
     ],
     "deepseek": [
-        "deepseek-chat",
-        "deepseek-reasoner",
+        "deepseek-flash",
+        "deepseek-v4-pro",
     ],
     "moonshot": [
         "moonshot-v1-8k",
@@ -308,6 +315,7 @@ async def _fetch_custom(base_url: str, api_key: str) -> List[str]:
 
 @router.get("", summary="获取模型列表（内置供应商 + 任意自定义供应商）")
 async def list_models(
+    request: Request,
     provider: str = Query(...,
         description="供应商 id。内置: anthropic|openai|deepseek|moonshot|gemini。"
                     "自定义: 任意名称（需同时传 X-LLM-Base-Url）"),
@@ -326,6 +334,15 @@ async def list_models(
     api_key    = x_llm_key.strip()
     custom_base = x_llm_base_url.strip().rstrip("/")
     is_known   = provider in PROVIDER_CONFIG
+
+    if custom_base:
+        allow_loopback = provider == "ollama" and is_loopback_client(
+            request.client.host if request.client else None
+        )
+        try:
+            custom_base = validate_outbound_base_url(custom_base, allow_loopback=allow_loopback)
+        except UnsafeOutboundUrl as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     # Always have a fallback to return
     fallback = FALLBACK_MODELS.get(provider, [])

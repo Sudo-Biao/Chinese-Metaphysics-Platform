@@ -5,7 +5,8 @@ core/date_selection/synthesis.py
 
 仿八字/玄空 synthesis：择日诸子模块（建除十二神、黄道黑道、吉神、凶煞、
 二十八宿、岁破月破、老黄历宜忌）原各自成断，本引擎择「首选吉日」汇于一条
-可见推理链——每因子标【来源模块·利/害/中·权重】，合成「吉日力量评定」。
+可见推理链。权重保留为诊断信息；最终可用性服从 selector 的条件规则优先级，
+不允许通用吉神以加分抵消本事专忌或岁破。
 """
 from __future__ import annotations
 from typing import Dict, Any, List
@@ -40,7 +41,7 @@ def synthesize_zeri(result: Dict[str, Any]) -> Dict[str, Any]:
     if hd or "黄道" in str(dgt):
         score += 1
         factors.append({"module": "黄道吉日", "factor": f"黄道·{dg}", "polarity": "利", "weight": 1,
-                        "note": "黄道吉日，诸事可为、百无禁忌"})
+                        "note": "黄道为通用助力，仍须核对本事专宜专忌"})
     elif "黑道" in str(dgt):
         score -= 1
         factors.append({"module": "黑道凶日", "factor": f"黑道·{dg}", "polarity": "害", "weight": -1,
@@ -60,7 +61,7 @@ def synthesize_zeri(result: Dict[str, Any]) -> Dict[str, Any]:
         w = min(len(js), 3)
         score += w
         factors.append({"module": "吉神", "factor": "、".join(js[:4]), "polarity": "利", "weight": w,
-                        "note": "天德月德等吉神临值，能解众凶、增福助吉"})
+                        "note": "德神为条件性助力；克冲刑破与本事专忌仍须另核"})
 
     # ④ 凶煞
     xs = top.get("xiong_sha", []) or []
@@ -82,24 +83,19 @@ def synthesize_zeri(result: Dict[str, Any]) -> Dict[str, Any]:
     if top.get("is_year_breaker"):
         score -= 5
         factors.append({"module": "岁破", "factor": "犯岁破", "polarity": "害", "weight": -5,
-                        "note": "日支冲太岁，百事不宜，纵有吉神亦不可用"})
+                        "note": "日支冲太岁按项目保守策略过滤，不借山方原文冒称所有用事的日法"})
     elif top.get("is_month_breaker"):
         score -= 3
         factors.append({"module": "月破", "factor": "犯月破", "polarity": "害", "weight": -3,
-                        "note": "日支冲月建，大耗破败，举事不利"})
+                        "note": ((top.get("selection_decision") or {}).get("month_break_condition") or {}).get("note", "须核月破具体用事分支")})
 
     # ⑦ 老黄历宜忌与所择之事
     yi = top.get("yi", []) or []
     ji = top.get("ji", []) or []
-    _SYN = {
-        "结婚": ["嫁娶", "婚", "纳采", "订盟"], "婚嫁": ["嫁娶", "婚", "纳采"],
-        "搬家": ["移徙", "入宅", "搬"], "入宅": ["入宅", "移徙"],
-        "动土": ["动土", "破土"], "开业": ["开市", "开业"], "开市": ["开市", "开业"],
-        "安葬": ["安葬", "破土", "启钻"], "出行": ["出行", "远行"],
-    }
-    keys = [purpose] + _SYN.get(purpose, [])
-    yi_hit = purpose and any(any(k in str(y) for k in keys) for y in yi)
-    ji_hit = purpose and any(any(k in str(j) for k in keys) for j in ji)
+    from .selector import PURPOSE_ALIASES, PURPOSE_YI_KEYWORDS, PURPOSE_JI_KEYWORDS
+    key = PURPOSE_ALIASES.get(purpose, purpose)
+    yi_hit = any(k in yi for k in PURPOSE_YI_KEYWORDS.get(key, []))
+    ji_hit = any(k in ji for k in PURPOSE_JI_KEYWORDS.get(key, []))
     if yi_hit:
         score += 1
         factors.append({"module": "老黄历宜忌", "factor": f"宜「{purpose}」", "polarity": "利", "weight": 1,
@@ -109,23 +105,25 @@ def synthesize_zeri(result: Dict[str, Any]) -> Dict[str, Any]:
         factors.append({"module": "老黄历宜忌", "factor": f"忌「{purpose}」", "polarity": "害", "weight": -2,
                         "note": "老黄历此日忌所择之事，虽分数尚可亦须慎用"})
 
-    # ⑧ 吉日力量评定
-    if score >= 6:
-        label, desc = "上吉之日", "建除黄道俱吉、吉神拱照、宜事相符，乃举事之上选良辰。"
-    elif score >= 3:
-        label, desc = "吉日可用", "吉多于凶、堪为良辰，配本人八字择时则更稳妥。"
-    elif score >= 0:
-        label, desc = "平和之日", "吉凶相参，可用而不为上选，须细避冲煞、择吉时为之。"
-    elif score >= -3:
-        label, desc = "次日宜慎", "凶多于吉，非佳期，若无他选须重重化解、谨慎用之。"
+    # ⑧ 最终评定由条件规则决定，综合力只作解释性诊断。
+    decision = top.get("selection_decision", {}) or {}
+    eligibility = decision.get("eligibility", "mixed")
+    if eligibility == "preferred":
+        label, desc = "优先候选", "本事专宜规则同向，且未触发高优先级否决；实际用时与未决分支仍须核对。"
+    elif eligibility == "candidate":
+        label, desc = "条件候选", "至少一项本事专宜成立；其余通用吉凶与个人条件尚须合参。"
+    elif eligibility == "mixed":
+        label, desc = "条件相杂", "专属规则未形成同向结论，不应仅凭通用分数称为吉日。"
+    elif eligibility == "review":
+        label, desc = "有待复核", decision.get("reason", "须核具体用事与未决分支。")
     else:
-        label, desc = "凶日勿用", "犯岁破月破或凶煞重重，百事不宜，务另择吉日。"
+        label, desc = "未入候选", decision.get("reason", "触发本事专忌或项目过滤条件。")
 
     seg = []
     for f in factors:
         pol = {"利": "＋", "害": "－", "中": "·"}.get(f["polarity"], "·")
         seg.append(f"〔{f['module']}〕{pol}{f['factor']}")
-    chain_text = "　→　".join(seg) + f"　⟹　{label}（综合力{score:+d}）"
+    chain_text = "　→　".join(seg) + f"　⟹　{label}（规则：{decision.get('reason','待合参')}；诊断分{score:+d}）"
 
     return {
         "available": True,
@@ -133,6 +131,11 @@ def synthesize_zeri(result: Dict[str, Any]) -> Dict[str, Any]:
         "top_ganzhi": top.get("ganzhi", ""),
         "factors": factors,
         "composite_score": score,
+        "diagnostic_score": score,
+        "selection_decision": decision,
+        "diagnostic_only": True,
+        "decision_model": {"status_label": label, "reason": desc, "established": False, "score_decides": False},
+        "decision_basis": "条件规则优先；诊断分不得跨级抵消",
         "composite_label": label,
         "composite_desc": desc,
         "chain_text": chain_text,

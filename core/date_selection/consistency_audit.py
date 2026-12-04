@@ -23,44 +23,36 @@ def audit_consistency(result: Dict[str, Any]) -> Dict[str, Any]:
 
     purpose = result.get("purpose", "")
     syn = result.get("zeri_synthesis", {}) or {}
-    comp = syn.get("composite_label", "")
-    comp_q = "吉" if comp in ("上吉之日", "吉日可用") else ("凶" if comp in ("次日宜慎", "凶日勿用") else "中")
-    score = top.get("score", 0)
-
-    # ① 首选日分数 vs 力量推理链
-    sc_q = "吉" if score >= 6 else ("凶" if score <= 2 else "中")
-    if sc_q != "中" and comp_q != "中" and sc_q != comp_q:
+    decision = top.get("selection_decision") or {}
+    summarized = syn.get("selection_decision") or {}
+    # Compare the same engine decision, not two independently thresholded scores.
+    if decision and summarized and decision != summarized:
         findings.append({
-            "id": "score_vs_force", "severity": "注意",
-            "title": "首选日评分 · 与力量推理链相左",
+            "id": "score_vs_force", "severity": "矛盾",
+            "title": "候选条件 · 与综合卡不一致",
             "modules": ["首选吉日", "吉日力量推理链"],
-            "detail": f"该日老黄历评分 {score}（{sc_q}向），然力量推理链评「{comp}」（{comp_q}向）。",
-            "suggestion": "评分综合宜事多寡，推理链折入建除、黄道、凶煞、岁破之轻重；"
-                          "二者分歧时，岁破月破、重凶煞当以推理链为准从严，宁可另择。",
+            "detail": "综合卡与所选日期携带的条件对象不同。",
+            "suggestion": "回到同一日期的规则记录，不用分数阈值替换条件。",
         })
 
     # ② 建除宜事 vs 老黄历宜忌（建除忌而黄历宜，或反之）
     od = str(top.get("officer_detail", ""))
     yi = top.get("yi", []) or []
     ji = top.get("ji", []) or []
-    _SYN = {
-        "结婚": ["嫁娶", "婚", "纳采", "订盟"], "婚嫁": ["嫁娶", "婚", "纳采"],
-        "搬家": ["移徙", "入宅", "搬"], "入宅": ["入宅", "移徙"],
-        "动土": ["动土", "破土"], "开业": ["开市", "开业"], "开市": ["开市", "开业"],
-        "安葬": ["安葬", "破土", "启钻"], "出行": ["出行", "远行"],
-    }
-    keys = [purpose] + _SYN.get(purpose, [])
-    yi_hit = purpose and any(any(k in str(y) for k in keys) for y in yi)
-    ji_hit = purpose and any(any(k in str(j) for k in keys) for j in ji)
-    officer_avoids = purpose and ("忌" in od) and any(k in od for k in keys)
+    from .selector import PURPOSE_ALIASES, PURPOSE_YI_KEYWORDS, PURPOSE_JI_KEYWORDS
+    key = PURPOSE_ALIASES.get(purpose, purpose)
+    yi_hit = any(k in yi for k in PURPOSE_YI_KEYWORDS.get(key, []))
+    ji_hit = any(k in ji for k in PURPOSE_JI_KEYWORDS.get(key, []))
+    officer_avoids = bool((top.get('officer_condition') or {}).get('against_names'))
+    pending = {r['name'] for r in (top.get('shensha_purpose') or {}).get('against', []) if not r.get('resolved_by_grade')}
+    officer_avoids = officer_avoids and bool(pending & set((top.get('officer_condition') or {}).get('against_names', [])))
     if yi_hit and officer_avoids:
         findings.append({
             "id": "officer_vs_huangli", "severity": "注意",
             "title": "建除忌此事 · 老黄历却宜",
             "modules": ["建除十二神", "老黄历宜忌"],
-            "detail": f"{top.get('officer','')}日之性忌「{purpose}」，然老黄历列此日宜「{purpose}」。",
-            "suggestion": "建除与老黄历各有所本而偶相左；婚嫁尤重，建除「建破平收」等本忌嫁娶者，"
-                          "纵黄历列宜亦宜慎，可优先取「成、开、定」等日，或细配吉神化解。",
+            "detail": f"{top.get('officer','')}日对「{purpose}」的专条忌项尚未解决，而原历表列宜。",
+            "suggestion": "核同一用事的原文和现有规则来源；不得另选通用吉日标签或假定吉神已经化解。",
         })
     if ji_hit:
         findings.append({
@@ -76,20 +68,23 @@ def audit_consistency(result: Dict[str, Any]) -> Dict[str, Any]:
     if (top.get("huangdao") or "黄道" in str(top.get("day_god_type", ""))) and len(xs) >= 4:
         findings.append({
             "id": "huangdao_but_sha", "severity": "提示",
-            "title": "黄道吉日 · 然凶煞较重",
+            "title": "黄道与多个凶煞记录并存",
             "modules": ["黄道吉日", "凶煞"],
             "detail": f"该日虽属黄道吉日，然值{len(xs)}凶煞（{('、'.join(str(x) for x in xs[:3]))}等）。",
-            "suggestion": "黄道能解部分凶煞，然凶煞过重者仍须避其所忌、以吉神制之，或择凶煞较少之吉日。",
+            "suggestion": "黄道与凶煞分别记录；须核凶煞是否正忌本事及有无制化，不能预设黄道必能解煞。",
         })
 
-    # ④ 首选日犯岁破月破
-    if top.get("is_year_breaker") or top.get("is_month_breaker"):
+    # ④ 首选日犯岁破或月破；二者证据等级不可混同。
+    month_rule = decision.get("month_break_condition") or {}
+    if top.get("is_year_breaker") or (top.get("is_month_breaker") and month_rule.get("rejects_purpose") is not False):
+        is_year = bool(top.get("is_year_breaker"))
         findings.append({
-            "id": "top_is_breaker", "severity": "矛盾",
-            "title": "首选日竟犯" + ("岁破" if top.get("is_year_breaker") else "月破"),
+            "id": "top_is_breaker", "severity": "矛盾" if is_year else "注意",
+            "title": "首选日竟犯" + ("岁破" if is_year else "月破"),
             "modules": ["首选吉日", "岁破月破"],
-            "detail": "首选之日犯" + ("岁破（冲太岁）" if top.get("is_year_breaker") else "月破（冲月建）") + "，本应百事不宜。",
-            "suggestion": "岁破月破为择日第一大忌，任何吉神不能解；此日断不可用，须从吉日中重新遴选。",
+            "detail": ("首选日触发项目日支冲太岁保守过滤，候选池不应重新纳入。" if is_year
+                       else month_rule.get("note", "首选日月破的具体用事分支未提供。")),
+            "suggestion": "核原筛选条件，不以个人加分或展示层重算重新纳入。",
         })
 
     n_conflict = sum(1 for f in findings if f["severity"] == "矛盾")

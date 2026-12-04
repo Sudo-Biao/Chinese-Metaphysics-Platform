@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "source_id": "bushi-zhengzong-1889",
+  "file_key": "volume-5",
+  "run_id": "rapidocr-v6-20261105",
+  "title": "卜筮正宗十四卷",
+  "label": "第五册",
+  "edition_label": "清光绪十五年（1889）仁记埽叶山房重刻本，王洪绪辑，六册",
+  "source_sha256": "bb91fa5b55e254b90af377154c907a87a2c49a770b15900e892994d867f6da63",
+  "ocr_manifest_sha256": "44e10d763d7ac32010ae275fdb48402b03401f11e7c815e0ce71797441e3e74a",
+  "page_count": 65,
+  "characters": 22515,
+  "low_score_blocks": 323,
+  "empty_detection_pages": [
+    65
+  ],
+  "created_at": "2026-11-05T11:28:27.280357+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "57275abc55825c524f106635261e6e7f9296c130c24ef7d0c2129b2df9eef8b2",
+    "pages.json": "9dd9f0fe3f0fa25817d4264dc253013900e92a0dad7c8e947df693041d769988"
+  }
+}

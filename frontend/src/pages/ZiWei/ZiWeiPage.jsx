@@ -1,17 +1,27 @@
+import { calendarMonth, validBirthDate } from '../../utils/birthCalendar'
+import { useUiCopy } from '../../i18n/useUiCopy'
 import BirthFillBar from '../../components/UI/BirthFillBar'
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useMemo, useEffect, useRef } from 'react'
+import './ZiWeiPage.css'
 import { useNotifyStore } from '../../store/settingsStore'
-import { useSettingsStore } from '../../store/settingsStore'
 import AiInterpretPanel from '../../components/UI/AiInterpretPanel'
+import ResultReadingProvider from '../../components/UI/ResultReadingProvider'
+import { ResultLanguageTools } from '../../i18n/ResultLanguage'
+import SectionInterpretation from '../../components/UI/SectionInterpretation'
+import ResultNavigation from '../../components/UI/ResultNavigation'
+import SaveResultButton from '../../components/UI/SaveResultButton'
 import ShareImage from '../../components/UI/ShareImage'
 import { ZiweiVis } from '../../components/particles/Visualizations'
 import ZiweiInsightsBar from './ZiweiInsightsBar'
 import ZiweiOverview from './ZiweiOverview'
 import ZiweiMinggeSynthesis from './ZiweiMinggeSynthesis'
+import ZiweiCurrentFortune from './ZiweiCurrentFortune'
 import ZiweiPerspectives from './ZiweiPerspectives'
 import ZiweiConsistencyAudit from './ZiweiConsistencyAudit'
 import ZiweiClassical from './ZiweiClassical'
 import ZiweiPalaceDetailPanel from './ZiweiPalaceDetailPanel'
+import ZiweiFolio from './ZiweiFolio'
+import '../ChartPlates/Folio.css'
 import ZiweiCenterPanel from './ZiweiCenterPanel'
 import ZiweiTimePanel from './ZiweiTimePanel'
 import ZiweiDirections from './ZiweiDirections'
@@ -19,8 +29,9 @@ import ZiweiFamousCases from './ZiweiFamousCases'
 import ZiweiSanheOverlay from './ZiweiSanheOverlay'
 import ZiweiSchoolPanel from './ZiweiSchoolPanel'
 import { exportElementToPng } from './exportChartPng'
-import NarrationPanel from '../../components/NarrationPanel'
-import { baziApi } from '../../api/client'
+import EngineReading from '../../components/EngineReading'
+import { baziApi, ziweiApi } from '../../api/client'
+import CompletenessNotice from '../../components/UI/CompletenessNotice'
 
 const HOUR_OPTIONS = [
   { label: '子时 23:00–01:00', value: 23 },
@@ -122,7 +133,7 @@ function StarChip({ star, sizeClass = 'major' }) {
   )
 }
 
-function PalaceCell({ palace, isSoul, isBody, onSelect, selected, decadeLabel, annualLabel, school = 'feixing' }) {
+function PalaceCell({ palace, isSoul, isBody, onSelect, selected, decadeLabel, annualLabel }) {
   if (!palace) {
     return (
       <div style={{
@@ -168,7 +179,7 @@ function PalaceCell({ palace, isSoul, isBody, onSelect, selected, decadeLabel, a
   
   // 整理流年与小限数字（每 12 年循环）
   const ages = palace.ages || []
-  const annualYears = ages.slice(0, 5)  // 取前 5 个
+  const smallLimitAges = ages.slice(0, 5)  // 小限虚岁，不是流年年份
 
   return (
     <div
@@ -248,11 +259,11 @@ function PalaceCell({ palace, isSoul, isBody, onSelect, selected, decadeLabel, a
         </div>
       )}
 
-      {/* 流年/小限数字 */}
-      {annualYears.length > 0 && (
+      {/* 小限虚岁数字 */}
+      {smallLimitAges.length > 0 && (
         <div style={{ fontSize:'var(--text-2xs)', color: 'var(--text-faint)', lineHeight: 1.3, marginTop: '2px',
           fontFamily: 'var(--font-mono)' }}>
-          流年: {annualYears.join(',')}
+          小限: {smallLimitAges.join(',')}
         </div>
       )}
 
@@ -351,31 +362,58 @@ function PalaceCell({ palace, isSoul, isBody, onSelect, selected, decadeLabel, a
 }
 
 export default function ZiWeiPage() {
-  const { apiBaseUrl } = useSettingsStore()
-  const { notify } = useNotifyStore()
-  const now = new Date()
+  const ui=useUiCopy()
 
+  const { notify } = useNotifyStore()
   const [form, setForm] = useState({
     year: 1990, month: 5, day: 22, hour: 7, minute: 0, gender: '男', name: '',
     is_lunar: true, is_leap_month: false,
     longitude: null,  // 可选；如填则启用真太阳时校正
   })
+  const drafts = useRef({})
+  const monthInfo = calendarMonth(form)
+  const switchCalendar = next => {
+    if (form.is_lunar === next) return
+    const {year, month, day, is_leap_month} = form
+    drafts.current[form.is_lunar] = {year, month, day, is_leap_month}
+    setForm({...form, ...(drafts.current[next] || {year:'', month:1, day:'', is_leap_month:false}), is_lunar:next})
+  }
   const [result, setResult]   = useState(null)
+  const [resultBirth, setResultBirth] = useState(null)
+  const [resultRevision, setResultRevision] = useState(0)
+  const committedBirthRef = useRef(null)
+  const chartRequestRef = useRef(0)
+  const overlayRequestRef = useRef(0)
+  const pendingChartRef = useRef(false)
+  const [error, setError] = useState('')
+  const [editingBirth, setEditingBirth] = useState(false)
+  const chartSectionRef = useRef(null)
+  const detailRef = useRef(null)
+  const fullChartRef = useRef(null)
+  const readingRootRef = useRef(null)
+  const birthSectionRef = useRef(null)
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
   const [showShare, setShowShare] = useState(false)
   const [layer, setLayer]     = useState('natal')  // natal | decade | triple
   const [decadeData, setDecadeData] = useState(null)
   const [tripleData, setTripleData] = useState(null)
-  const [decadeAge, setDecadeAge]   = useState(35)
+  const [decadeAge, setDecadeAge]   = useState(null)
+  const [ageDraft, setAgeDraft] = useState('')
+  const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear())
   const [school, setSchool] = useState('feixing')  // 派别: feixing(飞星) / sanhe(三合) / sihua(四化)
   // Z-9: 溯源点击 — 记录当前高亮的 section，传给 InsightsBar 让对应卡片闪一下
   const [highlightedSection, setHighlightedSection] = useState(null)
 
+  useEffect(() => () => {
+    chartRequestRef.current += 1
+    overlayRequestRef.current += 1
+  }, [])
+
   // Z-9: 监听 StructuredAiOutput 派发的 ziwei:citation-click 事件
   useEffect(() => {
     const onCite = (ev) => {
-      const { section, item } = ev.detail || {}
+      const { section } = ev.detail || {}
       if (!section) return
       // 1. 滚动到 InsightsBar
       const insightsEl = document.querySelector('[data-ziwei-insights-bar]')
@@ -388,64 +426,85 @@ export default function ZiWeiPage() {
     return () => window.removeEventListener('ziwei:citation-click', onCite)
   }, [])
 
+  // Result order is also the DOM/keyboard order, not merely a CSS visual reorder.
+  useEffect(() => {
+    if (!result) return
+    chartSectionRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' })
+    chartSectionRef.current?.focus({ preventScroll: true })
+  }, [result])
+
+  useEffect(() => {
+    if (!editingBirth || !result) return
+    birthSectionRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' })
+    birthSectionRef.current?.querySelector('input')?.focus({ preventScroll: true })
+  }, [editingBirth, result])
+
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
 
   // 日↑↓ / 时↑↓ — 改变出生日期/时辰并重新排盘
   const shiftDay = async (delta) => {
-    // 用 lunar-python 风格的算法在前端简单处理农历日期变化
-    // 但简单方式：直接调后端，让后端处理（农历闰月等边界）
-    const newDay = form.day + delta
-    // 简单处理：不超过 1-30 区间，超过则不变（农历月最多 30 天）
-    if (newDay < 1 || newDay > 30) {
-      notify(`已到${delta > 0 ? '月末' : '月初'}，请手动改月份`, 'warning')
+    if (pendingChartRef.current) return
+    const birth = resultBirth || form
+    const newDay = Number(birth.day) + delta
+    const maxDay = calendarMonth(birth).days
+    if (newDay < 1 || newDay > maxDay) {
+      notify('跨月请在出生信息中明确选择月份及闰月，再重新排盘', 'warning')
       return
     }
-    setForm(f => ({ ...f, day: newDay }))
-    setTimeout(() => run(), 50)  // 异步触发重排
+    const next = { ...birth, day: newDay }
+    setForm(next)
+    await run(next)
   }
 
   const shiftHour = async (delta) => {
+    if (pendingChartRef.current) return
+    const birth = resultBirth || form
     // 时辰索引 0-11；hour 字段是钟表小时（23/1/3/5/.../21）
     const HOUR_VALUES = [23, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21]
-    const currIdx = HOUR_VALUES.indexOf(form.hour)
-    let newIdx = currIdx >= 0 ? currIdx + delta : 0
-    // 跨日处理
-    if (newIdx < 0) newIdx = 11
-    if (newIdx > 11) newIdx = 0
-    const newHour = HOUR_VALUES[newIdx]
-    setForm(f => ({ ...f, hour: newHour }))
-    setTimeout(() => run(), 50)
+    const currIdx = Math.floor(((Number(birth.hour) + 1) % 24) / 2)
+    const newIdx = currIdx + delta
+    if (newIdx < 0 || newIdx > 11) {
+      notify('跨日校时请手动设置日期；快捷切换不替您决定子时换日规则', 'warning')
+      return
+    }
+    const newHour = (HOUR_VALUES[newIdx] + (Number(birth.hour) + 1) % 2) % 24
+    const next = { ...birth, hour: newHour }
+    setForm(next)
+    await run(next)
   }
 
   // 从命例库导入
   const loadFamousCase = async (caseData) => {
-    setForm({
+    if (pendingChartRef.current) return
+    const next = {
       year: caseData.year,
       month: caseData.month,
       day: caseData.day,
       hour: caseData.hour,
+      minute: caseData.minute ?? 0,
       gender: caseData.gender,
       name: caseData.name,
       is_lunar: caseData.is_lunar !== false,
       is_leap_month: !!caseData.is_leap_month,
-      longitude: caseData.longitude,
-    })
+      longitude: caseData.longitude ?? null,
+    }
+    setForm(next)
     notify(`已导入命例：${caseData.name}`, 'success')
-    setTimeout(() => run(), 50)
+    await run(next)
   }
 
   // 导出命盘 PNG
   const [exporting, setExporting] = useState(false)
-  const exportChart = async () => {
-    if (!result) {
+  const exportChart = async (traditional = false) => {
+    if (!result || !resultBirth) {
       notify('请先排盘', 'warning')
       return
     }
     setExporting(true)
     try {
-      const el = document.querySelector('[data-ziwei-chart-export]')
+      const el = traditional === true ? fullChartRef.current : chartSectionRef.current?.querySelector('.cp-zi-board')
       if (!el) throw new Error('找不到命盘元素')
-      const filename = `紫微-${form.name || form.year + '_' + form.month + '_' + form.day}-${form.gender}`
+      const filename = `紫微-${resultBirth.name || resultBirth.year + '_' + resultBirth.month + '_' + resultBirth.day}-${resultBirth.gender}`
       await exportElementToPng(el, filename, { scale: 2, background: '#ffffff' })
       notify('命盘 PNG 已下载', 'success')
     } catch (e) {
@@ -455,67 +514,97 @@ export default function ZiWeiPage() {
     }
   }
 
-  const run = async () => {
+  const validClock = birth => birth.hour !== '' && birth.minute !== '' && Number.isInteger(+birth.hour) && +birth.hour>=0 && +birth.hour<=23 && Number.isInteger(+(birth.minute ?? 0)) && +(birth.minute ?? 0)>=0 && +(birth.minute ?? 0)<60
+  const run = async (input = form) => {
+    if (pendingChartRef.current) return
+    if (!validClock(input)) { setError(ui('请核对出生时刻与分钟。')); return }
+    if (!validBirthDate(input)) { setError(ui('出生日期无效，请核对历法、闰月及当月天数。')); return }
+    pendingChartRef.current = true
+    const requestId = ++chartRequestRef.current
+    overlayRequestRef.current += 1
+    const snapshot = Object.freeze({
+      ...input,
+      year: +input.year, month: +input.month, day: +input.day, hour: +input.hour,
+      minute: +(input.minute ?? 0),
+      is_lunar: input.is_lunar !== false,
+      is_leap_month: input.is_lunar !== false && input.is_leap_month === true,
+    })
+    setError('')
     setLoading(true)
-    setSelected(null); setLayer('natal'); setDecadeData(null); setTripleData(null)
     try {
-      const res  = await fetch(`${apiBaseUrl}/api/v1/ziwei/chart`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...form,
-          year: +form.year, month: +form.month, day: +form.day, hour: +form.hour,
-          is_lunar: form.is_lunar !== false,
-          is_leap_month: form.is_leap_month === true,
-        }),
-      })
-      const json = await res.json()
-      if (!json.success) throw new Error(json.message || '排盘失败')
-      setResult(json.data)
+      const data = await ziweiApi.chart(snapshot)
+      if (requestId !== chartRequestRef.current) return
+      committedBirthRef.current = snapshot
+      setResultBirth(snapshot)
+      setResultRevision(requestId)
+      setResult(data)
+      const age = data.year_basis?.virtual_age ?? data.current_fortune?.age
+      setDecadeAge(age ?? null); setAgeDraft(age == null ? '' : String(age))
+      setSelectedYear(data.year_basis?.reference_year ?? data.current_fortune?.current_year ?? new Date().getFullYear())
+      setSelected(data.palaces?.find(p => p.is_soul) || data.palaces?.[0] || null); setLayer('natal'); setDecadeData(null); setTripleData(null)
+      setEditingBirth(false)
       notify('紫微排盘完成', 'success')
     } catch (e) {
+      if (requestId !== chartRequestRef.current) return
+      setError(e.message || '排盘失败，请检查输入后重试')
       notify(e.message, 'error')
     } finally {
-      setLoading(false)
+      if (requestId === chartRequestRef.current) {
+        pendingChartRef.current = false
+        setLoading(false)
+      }
     }
   }
 
   // Layer 2.4: 大限四化
   const loadDecade = async (age) => {
     if (!result) return
-    setDecadeAge(age)
+    if (!resultBirth || pendingChartRef.current) return
+    if (!Number.isInteger(age) || age < 1 || age > 120) { notify('请选择 1 至 120 虚岁。','warning'); return }
+    if (!result.palaces?.some(p=>p.decadal_range?.[0]<=age && age<=p.decadal_range[1])) {
+      notify('此虚岁不在本盘十二大限内；可查看流年与小限。','warning'); return
+    }
+    const snapshot = resultBirth
+    const requestId = ++overlayRequestRef.current
     try {
-      const res = await fetch(`${apiBaseUrl}/api/v1/ziwei/decade`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, year:+form.year, month:+form.month, day:+form.day, hour:+form.hour, age }),
-      })
-      const json = await res.json()
-      if (json.success) {
-        // 后端返回 { decade: {...}, feihua: [...], overlay_insights: {...} }
-        // 扁平化让前端用 decadeData.palace_name 而非 decadeData.decade.palace_name
-        const d = json.data || {}
-        const flat = {
-          ...(d.decade || {}),                // palace_name / palace_idx / stem / age_range / palaces_layout
-          decade_feihua: d.feihua || [],
-          feihua: d.feihua || [],             // 兼容旧字段
-          overlay_insights: d.overlay_insights || null,
-        }
-        setDecadeData(flat); setLayer('decade')
+      const d = await ziweiApi.decade({ ...snapshot, reference_year: result.year_basis?.reference_year, age })
+      if (requestId !== overlayRequestRef.current || snapshot !== committedBirthRef.current) return
+      // 后端返回 { decade: {...}, feihua: [...], overlay_insights: {...} }
+      // 扁平化让前端用 decadeData.palace_name 而非 decadeData.decade.palace_name
+      const flat = {
+        ...(d.decade || {}),                // palace_name / palace_idx / stem / age_range / palaces_layout
+        decade_feihua: d.feihua || [],
+        feihua: d.feihua || [],             // 兼容旧字段
+        overlay_insights: d.overlay_insights || null,
+        selected_fortune: d.selected_fortune,
+        time_panel: d.time_panel,
+        calculation_input: d.calculation_input,
       }
-    } catch (e) { notify(e.message, 'error') }
+      setDecadeAge(age)
+      setAgeDraft(String(age))
+      if (result.year_basis) setSelectedYear(result.year_basis.birth_lunar_year + age - 1)
+      setTripleData(null)
+      setDecadeData(flat); setLayer('decade')
+    } catch (e) { if (requestId === overlayRequestRef.current) notify(e.message, 'error') }
   }
 
   // Layer 2.4: 三盘叠合
-  const loadTriple = async () => {
+  const loadTriple = async (year = selectedYear, observation = null) => {
     if (!result) return
+    if (!resultBirth || pendingChartRef.current) return
+    const age = year - result.year_basis?.birth_lunar_year + 1
+    if (!Number.isInteger(age) || age < 1 || age > 120 || year<1900 || year>2100) { notify('请选择出生后 1 至 120 虚岁且在 1900–2100 年的流年。','warning'); return }
+    const snapshot = resultBirth
+    const requestId = ++overlayRequestRef.current
     try {
-      const res = await fetch(`${apiBaseUrl}/api/v1/ziwei/triple`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, year:+form.year, month:+form.month, day:+form.day, hour:+form.hour, age: decadeAge, current_year: new Date().getFullYear() }),
-      })
-      const json = await res.json()
-      if (json.success) { setTripleData(json.data); setLayer('triple') }
-    } catch (e) { notify(e.message, 'error') }
+      const data = await ziweiApi.triple({ ...snapshot, reference_year: result.year_basis?.reference_year, age, current_year: year, ...(observation ? {observation} : {}) })
+      if (requestId !== overlayRequestRef.current || snapshot !== committedBirthRef.current) return
+      setSelectedYear(year)
+      setDecadeAge(age)
+      setAgeDraft(String(age))
+      setDecadeData(null)
+      setTripleData(data); setLayer('triple')
+    } catch (e) { if (requestId === overlayRequestRef.current) notify(e.message, 'error') }
   }
 
   const palaces = result?.palaces || []
@@ -531,7 +620,7 @@ export default function ZiWeiPage() {
   // 这样后端 context_builder 能识别 overlay 并用 Z-2 飞化引擎计算大限/流年飞化
   const enrichedResult = useMemo(() => {
     if (!result) return null
-    if (!decadeData && !tripleData) return result
+    if (layer === 'natal' || (!decadeData && !tripleData)) return result
     return {
       ...result,
       _overlay: {
@@ -543,27 +632,243 @@ export default function ZiWeiPage() {
   }, [result, decadeData, tripleData, layer])
 
   return (
-    <div className="page">
-      <div className="page-header">
+    <ResultReadingProvider module="ziwei" data={enrichedResult} disabled={loading} extraContext={`当前派别：${{feixing:'飞星派', sanhe:'三合派', sihua:'四化派'}[school]}；当前盘层：${{natal:'本命',decade:'大限',triple:'三盘叠合'}[layer]}`}>
+    <div className="page ziwei-page cp-folio cp-zi">
+      {!result && <div className="cp-mast">
         <div>
-          <div className="page-title">紫微斗数</div>
-          <div className="page-subtitle">十四主星 · 十二宫位 · 三方四正 · 大小限流年</div>
+          <h1>{ui("紫微斗数")}</h1>
+          <p>{ui("十二宫命盘")}</p>
         </div>
-      </div>
+      </div>}
 
-      <div className="page-body">
-        <div className="page-cols">
-          {/* ── LEFT ── */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div className="page-body" ref={readingRootRef}>
+        {error && <p className="ziwei-chart-updating" role="alert">{error}{result ? '；当前仍为上一次成功排出的命盘。' : ''}</p>}
+        {result && (
+          <section ref={chartSectionRef} className="ziwei-chart-first" aria-label="紫微命盘" aria-busy={loading} tabIndex={-1}>
+            <div className="ziwei-chart-heading cp-mast">
+              <div><h1>{ui("紫微斗数")}</h1><p>{ui("十二宫命盘")}</p></div>
+              <div className="ziwei-chart-actions">
+                <button className="btn btn-sm" disabled={loading} onClick={() => setEditingBirth(true)} aria-controls="ziwei-birth-settings" aria-expanded={editingBirth}>修改出生信息</button>
+                <button className="btn btn-sm" disabled={exporting || loading} onClick={() => exportChart()}>导出当前盘</button>
+                <SaveResultButton module="ziwei" data={enrichedResult} parameters={resultBirth} title="紫微十二宫命盘" disabled={loading} />
+              </div>
+            </div>
+            <ResultLanguageTools/>
+            {loading && <p className="ziwei-chart-updating" role="status">正在重新排盘，当前暂保留上一次命盘…</p>}
+                {/* ── Layer selector: 本命/大限/三盘 ── */}
+                <div className="ziwei-layer-toolbar">
+                  {[
+                    { id:'natal', label:'本命盘' },
+                    { id:'decade', label:'大限盘' },
+                    { id:'triple', label:'三盘叠合' },
+                  ].map(l => (
+                    <button key={l.id} className={`tab ${layer===l.id?'active':''}`} disabled={loading}
+                      onClick={() => {
+                        if (l.id==='natal') { overlayRequestRef.current += 1; setLayer('natal') }
+                        else if (l.id==='decade') loadDecade(decadeAge)
+                        else loadTriple()
+                      }}>{l.label}</button>
+                  ))}
+                  {layer !== 'natal' && (
+                    <form className="ziwei-layer-age" onSubmit={e=>{e.preventDefault();const n=Number(ageDraft); if(layer==='decade') loadDecade(n); else loadTriple(result.year_basis?.birth_lunar_year+n-1)}}>
+                      <label htmlFor="ziwei-layer-age">虚岁</label>
+                      <input id="ziwei-layer-age" type="number" min={1} max={120} required value={ageDraft} disabled={loading} onChange={e=>setAgeDraft(e.target.value)}/>
+                      <button className="btn btn-sm" disabled={loading}>应用</button><span>当前盘：{selectedYear} 年 · {decadeAge} 虚岁</span>
+                    </form>
+                  )}
+                </div>
+
+                {/* ── 12-palace grid 工具栏（独立行，不再绝对定位避免重叠） ── */}
+                <div className="cp-export" data-ziwei-chart-export data-result-plate>
+                  <ZiweiFolio data={result} layer={layer} selected={selected} onSelect={setSelected}
+                    decade={(layer==='triple' ? tripleData?.overlay_insights?.decade?.palaces_layout : null) || decadeData?.overlay_insights?.decade?.palaces_layout || decadeData?.palaces_layout || decadeData?.decade?.palaces_layout}
+                    annual={tripleData?.overlay_insights?.annual?.palaces_layout}
+                    overlay={layer==='triple' ? tripleData?.overlay_insights : decadeData?.overlay_insights}
+                    onDetails={() => { if (detailRef.current) { detailRef.current.open = true; detailRef.current.scrollIntoView({block:'start'}) } }} />
+                </div>
+                <CompletenessNotice data={result} />
+                <details className="cp-disclosure"><summary>运限推移 · 十二大限、流年与月日时盘</summary>
+                  <ZiweiTimePanel key={resultRevision} palaces={palaces}
+                    timePanel={(layer==='triple' ? tripleData?.time_panel : layer==='decade' ? decadeData?.time_panel : null) || result.time_panel}
+                    observation={layer==='triple' ? tripleData?.subperiods : null}
+                    birthYear={result.year_basis?.birth_lunar_year} selectedAge={decadeAge} selectedYear={selectedYear}
+                    onAgeChange={loadDecade} onYearChange={loadTriple}/>
+                </details>
+                <details className="cp-disclosure" ref={detailRef}><summary>详细星盘、导出、校时与宫位依据</summary>
+                <div style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  marginBottom: '0.5rem', padding: '0.4rem 0.6rem',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border)',
+                }}>
+                  <div style={{ display:'flex', gap:'0.85rem', fontSize:'var(--text-xs)', color:'var(--text-faint)' }}>
+                    <span><span style={{ color: 'var(--jade)', fontWeight: 700 }}>命</span> 命宫</span>
+                    <span><span style={{ color: 'var(--cyan-b, #3498db)', fontWeight: 700 }}>身</span> 身宫</span>
+                    <span style={{ color: 'var(--text-muted)' }}>· 点击宫位查看详情</span>
+                  </div>
+                  <button
+                    onClick={() => exportChart(true)}
+                    disabled={exporting}
+                    style={{
+                      padding: '4px 12px',
+                      fontSize:'var(--text-xs)',
+                      background: 'rgba(207,59,44,0.1)',
+                      color: 'var(--accent)',
+                      border: '1px solid var(--accent)',
+                      cursor: exporting ? 'wait' : 'pointer',
+                      fontFamily: 'var(--font-serif)',
+                      fontWeight: 600,
+                    }}
+                    title="导出高清命盘 PNG（2× 分辨率）"
+                  >
+                    {exporting ? '生成中…' : '⬇ 导出 PNG'}
+                  </button>
+                  <button className="btn btn-sm" onClick={() => setShowShare(true)} title={ui("生成分享图")} style={{ marginLeft:6 }}>🖼 分享图</button>
+                </div>
+
+                {/* ── 12-palace grid（用 ZiweiDirections 包裹，加 8 方位边缘标注） ── */}
+                <div className="card cp-zi-legacy" style={{ padding: '0.5rem' }} ref={fullChartRef}>
+                  <ZiweiDirections>
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(4, 1fr)',
+                      gridTemplateRows: 'repeat(4, auto)',
+                      gap: '2px',
+                      position: 'relative',  // 让 SanheOverlay 能 absolute 定位
+                    }}>
+                      {/* 三合派：三方四正连线（仅 sanhe 派显示） */}
+                      <ZiweiSanheOverlay
+                        palaces={result.palaces}
+                        soulIdx={result.metadata?.soul_palace_index ?? 1}
+                        visible={school === 'sanhe'}
+                      />
+                      {PALACE_LAYOUT.map((row, ri) =>
+                        row.map((pidx, ci) => {
+                          if (pidx === null) {
+                            // Center cells — 使用新的 ZiweiCenterPanel 组件
+                            if (ri === 1 && ci === 1) {
+                              return (
+                                <ZiweiCenterPanel
+                                  key={`c${ri}${ci}`}
+                                  meta={meta}
+                                  baziOverlay={result.bazi_overlay}
+                                  layer={layer}
+                                  decadeData={decadeData}
+                                  tripleData={tripleData}
+                                  onShiftDay={shiftDay}
+                                  onShiftHour={shiftHour}
+                                  busy={loading}
+                                  school={school}
+                                  onSchoolChange={setSchool}
+                                />
+                              )
+                            }
+                            return null
+                          }
+                          const p = palaceByIndex[pidx]
+                          if (!p) return <div key={`e${ri}${ci}`} style={{ minHeight: 80, border: '1px solid var(--border)' }} />
+                          // Z-7: 大限/流年宫名角标 — 仅在对应 layer 下显示
+                          const decadeLayout = (layer === 'decade' || layer === 'triple')
+                            ? (tripleData?.overlay_insights?.decade?.palaces_layout
+                               || decadeData?.overlay_insights?.decade?.palaces_layout
+                               || decadeData?.palaces_layout  // 扁平化后直接 .palaces_layout
+                               || decadeData?.decade?.palaces_layout  // 老兼容
+                               || null)
+                            : null
+                          const annualLayout = (layer === 'triple')
+                            ? (tripleData?.overlay_insights?.annual?.palaces_layout || null)
+                            : null
+                          const decadeLabel = decadeLayout ? decadeLayout[p.index] : null
+                          const annualLabel = annualLayout ? annualLayout[p.index] : null
+                          return (
+                            <PalaceCell
+                              key={p.index}
+                              palace={p}
+                              isSoul={p.is_soul}
+                              isBody={p.is_body}
+                              selected={selected?.index === p.index}
+                              onSelect={setSelected}
+                              decadeLabel={decadeLabel}
+                              annualLabel={annualLabel}
+                              school={school}
+                            />
+                          )
+                        })
+                      )}
+                    </div>
+                  </ZiweiDirections>
+                </div>
+
+                {/* ── 底栏时间盘 — 大限/流年/流月/流日/流时 ── */}
+
+                {/* ── Selected palace detail（完整宫位详情面板，layer-aware） ── */}
+                {selected && (
+                  <ZiweiPalaceDetailPanel
+                    palace={selected}
+                    allPalaces={palaces}
+                    feihuaByPalace={result?.insights?.feihua_by_palace}
+                    layer={layer}
+                    overlayInsights={
+                      layer === 'triple'
+                        ? tripleData?.overlay_insights
+                        : layer === 'decade'
+                          ? (decadeData?.overlay_insights || null)
+                          : null
+                    }
+                  />
+                )}
+
+                {/* ── Decade/Triple data display ── */}
+                </details>
+                {layer === 'decade' && decadeData && (
+                  <div className="card" style={{ marginBottom:'0.75rem' }}>
+                    <div className="card-title">大限四化 · {decadeData.palace_name || ''} ({decadeData.age_range?.[0]}–{decadeData.age_range?.[1]}岁)</div>
+                    <div style={{ display:'flex', gap:0, flexWrap:'wrap' }}>
+                      {(decadeData.decade_feihua || decadeData.feihua || []).map((f, i) => (
+                        <div key={i} style={{ flex:1, minWidth:100, padding:'6px 8px', borderRight:'1px solid var(--border)', textAlign:'center' }}>
+                          <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)' }}>{f.hua_type}</div>
+                          <div style={{ fontSize:'var(--text-sm)', fontWeight:600, color:'var(--accent)' }}>{f.star}</div>
+                          <div style={{ fontSize:'var(--text-xs)', color:'var(--text-secondary)' }}>→ {f.palace_name}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <SectionInterpretation title={<> 大限四化 · {decadeData.palace_name || ''} ({decadeData.age_range?.[0]}–{decadeData.age_range?.[1]}岁) </>} />
+                  </div>
+                )}
+
+                {layer === 'triple' && tripleData && (
+                  <div className="card" style={{ marginBottom:'0.75rem' }}>
+                    <div className="card-title">生年、大限与流年 · 化忌落宫</div>
+                    {tripleData.ji_layer_hosts?.length>0 && <dl className="zw-ledger">{tripleData.ji_layer_hosts.map(t=><React.Fragment key={t.layer}><dt>{t.layer}</dt><dd>{t.star}化忌入{t.palace}</dd></React.Fragment>)}</dl>}
+                    {(tripleData.combined_warnings || []).length > 0 ? (
+                      <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
+                        {tripleData.combined_warnings.map((w, i) => (
+                          <div key={i} style={{ fontSize:'var(--text-sm)', color:'var(--red)', padding:'4px 0',
+                            borderBottom:'1px solid var(--border)' }}>{w}</div>
+                        ))}
+                      </div>
+                    ) : <div style={{ fontSize:'var(--text-sm)', color:'var(--text-muted)' }}>{tripleData.ji_layer_hosts?.length ? '所列各层的化忌分落不同宫位。' : '此份存盘未列各层明细，重新排盘可查看。'}</div>}
+                    <SectionInterpretation title="生年、大限与流年化忌同宫对读" />
+                  </div>
+                )}
+
+          </section>
+        )}
+        <div className={result ? 'ziwei-result-content' : 'page-cols'}>
+          {result && <ResultNavigation rootRef={readingRootRef} revision={result} />}
+          <details ref={birthSectionRef} id="ziwei-birth-settings" className="ziwei-birth-settings" open={!result || editingBirth}
+            onToggle={event => { if (result) setEditingBirth(event.currentTarget.open) }}>
+            <summary>{result ? '出生信息与排盘设置' : '填写出生信息'}<span>{result ? '修改后重新排盘' : '完成后优先展示十二宫命盘'}</span></summary>
+          <div className="ziwei-input-content" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div className="card">
-              <div className="card-title">出生信息</div>
-              <BirthFillBar currentValues={{...form, gender:form.gender==='男'?'male':'female'}} onFill={b=>setForm(f=>({...f, year:b.year, month:b.month, day:b.day, hour:b.hour, gender:b.gender==='male'?'男':'女', is_lunar:b.is_lunar!==false, is_leap_month:!!b.is_leap_month}))} />
+              <div className="card-title">{ui("出生信息")}</div>
+              <BirthFillBar currentValues={{...form, gender:form.gender==='男'?'male':'female'}} onFill={b=>{drafts.current={}; setForm({year:b.year, month:b.month, day:b.day, hour:b.hour, minute:b.minute ?? 0, name:b.name ?? '', longitude:b.longitude ?? null, gender:b.gender==='male'?'男':'女', is_lunar:b.is_lunar!==false, is_leap_month:!!b.is_leap_month})}} />
               {/* ── 农历/公历切换 ── */}
               <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'0.65rem' }}>
-                <span style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', letterSpacing:'0.06em', textTransform:'uppercase', fontWeight:600 }}>历法</span>
+                <span style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', letterSpacing:'0.06em', textTransform:'uppercase', fontWeight:600 }}>{ui("历法")}</span>
                 <div style={{ display:'flex', gap:'3px', background:'var(--bg-subtle)', borderRadius:'var(--r-sm)', padding:'3px' }}>
                   {[{v:true,l:'农历'},{v:false,l:'公历'}].map(({v,l}) => (
-                    <button key={String(v)} onClick={() => set('is_lunar', v)} style={{
+                    <button key={String(v)} onClick={() => switchCalendar(v)} style={{
                       padding:'3px 9px', borderRadius:0, border:'none',
                       background: form.is_lunar===v ? 'var(--surface)' : 'transparent',
                       color:      form.is_lunar===v ? 'var(--accent)'  : 'var(--text-muted)',
@@ -578,11 +883,11 @@ export default function ZiWeiPage() {
 
               <div className="form-row-2">
                 <div className="form-group">
-                  <label>{form.is_lunar ? '农历年' : '公历年'}</label>
+                  <label>{form.is_lunar ? ui('农历年') : ui('公历年')}</label>
                   <input type="number" min="1800" max="2100" value={form.year} onChange={e => set('year', e.target.value)} />
                 </div>
                 <div className="form-group">
-                  <label>{form.is_lunar ? '农历月' : '公历月'}</label>
+                  <label>{form.is_lunar ? ui('农历月') : ui('公历月')}</label>
                   {form.is_lunar ? (
                     <select value={form.month} onChange={e => set('month', +e.target.value)}>
                       {[['正月',1],['二月',2],['三月',3],['四月',4],['五月',5],['六月',6],
@@ -591,38 +896,39 @@ export default function ZiWeiPage() {
                     </select>
                   ) : (
                     <select value={form.month} onChange={e => set('month', +e.target.value)}>
-                      {Array.from({length:12},(_,i) => <option key={i+1} value={i+1}>{i+1}月</option>)}
+                      {Array.from({length:12},(_,i) => <option key={i+1} value={i+1}>{i+1}{ui("月")}</option>)}
                     </select>
                   )}
                 </div>
               </div>
               <div className="form-row-2">
                 <div className="form-group">
-                  <label>{form.is_lunar ? '农历日' : '公历日'}</label>
-                  <input type="number" min="1" max={form.is_lunar ? 30 : 31} value={form.day} onChange={e => set('day', e.target.value)} />
+                  <label>{form.is_lunar ? ui('农历日') : ui('公历日')}</label>
+                  <input type="number" min="1" max={monthInfo.known ? monthInfo.days : (form.is_lunar ? 30 : 31)} aria-invalid={!!form.day && !validBirthDate(form)} value={form.day} onChange={e => set('day', e.target.value)} />
                 </div>
-                <div className="form-group"><label>性别</label>
+                <div className="form-group"><label>{ui("性别")}</label>
                   <select value={form.gender} onChange={e => set('gender', e.target.value)}>
-                    <option value="男">男</option>
-                    <option value="女">女</option>
+                    <option value="男">{ui("男")}</option>
+                    <option value="女">{ui("女")}</option>
                   </select>
                 </div>
               </div>
               {form.is_lunar && (
                 <label style={{ display:'flex', alignItems:'center', gap:'0.4rem', fontSize:'var(--text-xs)', color:'var(--text-muted)', cursor:'pointer', marginBottom:'0.35rem' }}>
-                  <input type="checkbox" checked={form.is_leap_month||false}
+                  <input type="checkbox" checked={form.is_leap_month||false} disabled={!form.is_leap_month && !monthInfo.canLeap}
                     onChange={e => set('is_leap_month', e.target.checked)}
                     style={{ accentColor:'var(--accent)', cursor:'pointer' }} />
-                  <span>闰月</span>
+                  <span>{ui("闰月")}</span>
                 </label>
               )}
-              <div className="form-group">
-                <label>出生时辰</label>
-                <select value={form.hour} onChange={e => set('hour', +e.target.value)}>
-                  {HOUR_OPTIONS.map(h => (
-                    <option key={h.value} value={h.value}>{h.label}</option>
-                  ))}
-                </select>
+              <div className="form-row-2">
+                <div className="form-group"><label htmlFor="ziwei-clock-hour">{ui('出生时刻')}</label>
+                  <select id="ziwei-clock-hour" value={form.hour} onChange={e => set('hour', +e.target.value)}>
+                    {Array.from({length:24}, (_, hour) => <option key={hour} value={hour}>{String(hour).padStart(2,'0')} · {HOUR_OPTIONS[Math.floor(((hour+1)%24)/2)].label}</option>)}
+                  </select></div>
+                <div className="form-group"><label htmlFor="ziwei-clock-minute">{ui('分钟')}</label>
+                  <input id="ziwei-clock-minute" type="number" min="0" max="59" required value={form.minute ?? 0}
+                    onChange={e=>set('minute',e.target.value===''?'':+e.target.value)} /></div>
               </div>
               <div className="form-group">
                 <label>出生地经度（可选，启用真太阳时）
@@ -644,12 +950,13 @@ export default function ZiWeiPage() {
               </div>
             </div>
 
-            <button className="btn btn-primary btn-full btn-lg" onClick={run} disabled={loading}>
-              {loading ? '起盘中…' : '起紫微斗数盘 ▶'}
+            {form.year && form.day && !validBirthDate(form) ? <p role="alert">{ui('出生日期无效，请核对历法、闰月及当月天数。')}</p> : null}
+            <button className="btn btn-primary btn-full btn-lg" onClick={() => run(form)} disabled={loading || !validBirthDate(form) || !validClock(form)}>
+              {loading ? ui('起盘中…') : ui('起紫微斗数盘 ▶')}
             </button>
 
             {/* 名人命例库 */}
-            <ZiweiFamousCases onSelect={loadFamousCase} />
+            {result && <ZiweiFamousCases onSelect={loadFamousCase} />}
 
             {/* Metadata card */}
             {meta.five_elements && (
@@ -691,22 +998,23 @@ export default function ZiWeiPage() {
               </div>
             )}
 
-            {/* 三方四正评级已由右栏 ZiweiInsightsBar 完整展示（含亮度评级/分数），此处不再重复 */}
+            {/* 基本信息放在命盘之后；洞察内容在下方解读区展示。 */}
           </div>
+          </details>
 
-          {/* ── RIGHT ── */}
-          <div>
+          {/* 解读区：始终位于十二宫命盘之后 */}
+          <div className="ziwei-analysis">
             {loading && (
               <div className="loading"><div className="spinner"/><p>排盘中…</p></div>
             )}
 
             {!loading && !result && (
-              <div className="card" style={{ textAlign: 'center', padding: '3.5rem 2rem' }}>
-                <div style={{ fontSize: '3rem', marginBottom: '1rem', opacity: 0.15 }}>☆</div>
-                <p style={{ fontFamily: 'var(--font-serif)', color: 'var(--text-muted)', lineHeight: 1.9 }}>
-                  紫微斗数，以北斗紫微星为主，<br/>统御十四主星布十二宫，<br/>论命运起伏，知人生格局
-                </p>
-              </div>
+              <aside className="cp-setup"><span className="cp-kicker">读盘次序</span><h2>由命宫，读到十二宫。</h2>
+                <ol><li>核对出生年月、历法与时辰；闰月和换日口径会影响盘面。</li>
+                  <li>先看命宫、身宫，再选择其他宫位，对照主星与三方四正。</li>
+                  <li>需要参看特定时期时，再切换大限或三盘叠合。</li></ol>
+                <div className="cp-setup-foot"><ZiweiFamousCases onSelect={loadFamousCase}/></div>
+              </aside>
             )}
 
             {!loading && result && (
@@ -816,11 +1124,7 @@ export default function ZiWeiPage() {
                           sanhe:   'rgba(243,156,18,0.06)',
                           sihua:   'rgba(231,76,60,0.06)',
                         }[school],
-                        borderLeft: `3px solid ${{
-                          feixing: '#9b59b6',
-                          sanhe:   '#f39c12',
-                          sihua:   '#e74c3c',
-                        }[school]}`,
+
                       }}>
                         <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                           {{
@@ -850,9 +1154,7 @@ export default function ZiWeiPage() {
                   )
                 })()}
 
-                {/* ── Z-3/Z-4/Z-2 polish: insights bar ──
-                    NOTE: 移到 12 宫盘之后，因为命盘本身是主体内容，
-                    InsightsBar 是辅助警示/评分，不应抢夺第一注意力 */}
+                {/* 以下均为命盘之后的辅助解读，不占据结果首屏。 */}
 
                 {/* 综合论断 · 总汇合参（全功能激活后的最终汇总，紧随命盘之后，早于细项分析）*/}
                 {result?.master_synthesis?.available && (() => {
@@ -860,15 +1162,15 @@ export default function ZiWeiPage() {
                   const ms = result.master_synthesis
                   const pc = QC[ms.overall_quality] || 'var(--accent)'
                   return (
-                    <div className="card card-glow" style={{ borderTop:`4px solid ${pc}`, marginBottom:'1rem' }}>
-                      <div className="card-title">综合论断 · 总汇合参</div>
+                    <EngineReading key={resultRevision} title="命盘解读" ms={ms} fullData={result} module="ziwei"
+                      companions={resultBirth ? [{ module:'bazi', label:'八字', fetch: () => baziApi.chart({ year:resultBirth.year, month:resultBirth.month, day:resultBirth.day, hour:resultBirth.hour, minute:resultBirth.minute, gender:resultBirth.gender==='男'?'male':'female', is_lunar:resultBirth.is_lunar, is_leap_month:resultBirth.is_leap_month }) }] : []}>
                       <div style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-md)', fontWeight:600,
                         color:pc, marginBottom:'0.6rem' }}>
                         {ms.ming_label} · 综评<span style={{ color:pc }}>{ms.overall_quality}</span>
                       </div>
                       <div style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-base)', lineHeight:1.7,
                         color:'var(--text-secondary)', padding:'0.5rem 0.7rem', background:`${pc}10`,
-                        borderLeft:`4px solid ${pc}`, marginBottom:'0.7rem' }}>
+                         marginBottom:'0.7rem' }}>
                         {ms.headline}
                       </div>
                       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:'6px', marginBottom:'0.7rem' }}>
@@ -876,7 +1178,7 @@ export default function ZiWeiPage() {
                           const c = QC[dv.quality] || '#888'
                           return (
                             <div key={i} style={{ padding:'0.4rem 0.6rem', background:'var(--bg-subtle)',
-                              borderRadius:'var(--r-sm)', borderLeft:`3px solid ${c}` }}>
+                              borderRadius:'var(--r-sm)' }}>
                               <span style={{ fontWeight:700, fontSize:'var(--text-sm)' }}>{dv.domain}</span>
                               <span style={{ color:c, fontSize:'var(--text-xs)', marginLeft:6 }}>{dv.quality}</span>
                               <div style={{ fontSize:'var(--text-xs)', color:'var(--text-faint)', marginTop:2,
@@ -896,212 +1198,30 @@ export default function ZiWeiPage() {
                           <b style={{ color:pc }}>总建议 · </b>{ms.master_advice}
                         </div>
                       )}
-                      <NarrationPanel ms={ms} fullData={result} module="ziwei" companions={[{ module:'bazi', label:'八字', fetch: async () => (await baziApi.chart({ year:+form.year, month:+form.month, day:+form.day, hour:+form.hour, gender:form.gender==='男'?'male':'female', is_lunar:form.is_lunar!==false })).data }]} />
-                    </div>
+                    </EngineReading>
                   )
                 })()}
 
                 {/* 命盘总论 · 定盘（综合总论 hero） */}
                 <ZiweiOverview data={result} />
+                <SectionInterpretation title="命盘总论与主要结论" />
+
+                <ZiweiCurrentFortune data={result} selectedFortune={layer==='triple' ? tripleData?.selected_fortune : layer==='decade' ? decadeData?.selected_fortune : null} />
+                <SectionInterpretation title="当前大限、流年与小限" />
 
                 {/* 命格力量综合 · 推理链 */}
                 <ZiweiMinggeSynthesis data={result} />
 
                 {/* 多视角整合解读 */}
                 <ZiweiPerspectives data={result} />
+                <SectionInterpretation title="多视角分析的联系与分歧" />
 
                 {/* 命盘一致性审核 + AI 审定 */}
                 <ZiweiConsistencyAudit data={result} />
 
                 {/* 传统断语 · 古籍精要 */}
                 <ZiweiClassical data={result} />
-
-                {/* ── Layer selector: 本命/大限/三盘 ── */}
-                <div style={{ display:'flex', gap:0, borderBottom:'1px solid var(--border)', marginBottom:'0.75rem' }}>
-                  {[
-                    { id:'natal', label:'本命盘' },
-                    { id:'decade', label:'大限盘' },
-                    { id:'triple', label:'三盘叠合' },
-                  ].map(l => (
-                    <button key={l.id} className={`tab ${layer===l.id?'active':''}`}
-                      onClick={() => {
-                        if (l.id==='natal') setLayer('natal')
-                        else if (l.id==='decade') loadDecade(decadeAge)
-                        else loadTriple()
-                      }}>{l.label}</button>
-                  ))}
-                  {layer !== 'natal' && (
-                    <div style={{ marginLeft:'auto', display:'flex', alignItems:'center', gap:6, padding:'0 8px' }}>
-                      <label style={{ margin:0, fontSize:'var(--text-xs)' }}>岁数</label>
-                      <input type="number" min={1} max={120} value={decadeAge}
-                        onChange={e => { setDecadeAge(+e.target.value); if (layer==='decade') loadDecade(+e.target.value) }}
-                        style={{ width:56, padding:'2px 6px', fontSize:'var(--text-xs)' }}/>
-                    </div>
-                  )}
-                </div>
-
-                {/* ── Decade/Triple data display ── */}
-                {layer === 'decade' && decadeData && (
-                  <div className="card" style={{ marginBottom:'0.75rem' }}>
-                    <div className="card-title">大限四化 · {decadeData.palace_name || ''} ({decadeData.age_range?.[0]}–{decadeData.age_range?.[1]}岁)</div>
-                    <div style={{ display:'flex', gap:0, flexWrap:'wrap' }}>
-                      {(decadeData.decade_feihua || decadeData.feihua || []).map((f, i) => (
-                        <div key={i} style={{ flex:1, minWidth:100, padding:'6px 8px', borderRight:'1px solid var(--border)', textAlign:'center' }}>
-                          <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)' }}>{f.hua_type}</div>
-                          <div style={{ fontSize:'var(--text-sm)', fontWeight:600, color:'var(--accent)' }}>{f.star}</div>
-                          <div style={{ fontSize:'var(--text-xs)', color:'var(--text-secondary)' }}>→ {f.palace_name}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {layer === 'triple' && tripleData && (
-                  <div className="card" style={{ marginBottom:'0.75rem' }}>
-                    <div className="card-title">三盘叠合警示</div>
-                    {(tripleData.combined_warnings || []).length > 0 ? (
-                      <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
-                        {tripleData.combined_warnings.map((w, i) => (
-                          <div key={i} style={{ fontSize:'var(--text-sm)', color:'var(--red)', padding:'4px 0',
-                            borderBottom:'1px solid var(--border)' }}>⚠ {w}</div>
-                        ))}
-                      </div>
-                    ) : <div style={{ fontSize:'var(--text-sm)', color:'var(--text-muted)' }}>无叠忌冲突</div>}
-                  </div>
-                )}
-
-                {/* ── 12-palace grid 工具栏（独立行，不再绝对定位避免重叠） ── */}
-                <div style={{
-                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  marginBottom: '0.5rem', padding: '0.4rem 0.6rem',
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border)',
-                }}>
-                  <div style={{ display:'flex', gap:'0.85rem', fontSize:'var(--text-xs)', color:'var(--text-faint)' }}>
-                    <span><span style={{ color: 'var(--jade)', fontWeight: 700 }}>命</span> 命宫</span>
-                    <span><span style={{ color: 'var(--cyan-b, #3498db)', fontWeight: 700 }}>身</span> 身宫</span>
-                    <span style={{ color: 'var(--text-muted)' }}>· 点击宫位查看详情</span>
-                  </div>
-                  <button
-                    onClick={exportChart}
-                    disabled={exporting}
-                    style={{
-                      padding: '4px 12px',
-                      fontSize:'var(--text-xs)',
-                      background: 'rgba(207,59,44,0.1)',
-                      color: 'var(--accent)',
-                      border: '1px solid var(--accent)',
-                      cursor: exporting ? 'wait' : 'pointer',
-                      fontFamily: 'var(--font-serif)',
-                      fontWeight: 600,
-                    }}
-                    title="导出高清命盘 PNG（2× 分辨率）"
-                  >
-                    {exporting ? '生成中…' : '⬇ 导出 PNG'}
-                  </button>
-                  <button className="btn btn-sm" onClick={() => setShowShare(true)} title="生成分享图" style={{ marginLeft:6 }}>🖼 分享图</button>
-                </div>
-
-                {/* ── 12-palace grid（用 ZiweiDirections 包裹，加 8 方位边缘标注） ── */}
-                <div className="card" style={{ padding: '0.5rem' }} data-ziwei-chart-export>
-                  <ZiweiDirections>
-                    <div style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(4, 1fr)',
-                      gridTemplateRows: 'repeat(4, auto)',
-                      gap: '2px',
-                      position: 'relative',  // 让 SanheOverlay 能 absolute 定位
-                    }}>
-                      {/* 三合派：三方四正连线（仅 sanhe 派显示） */}
-                      <ZiweiSanheOverlay
-                        palaces={result.palaces}
-                        soulIdx={result.metadata?.soul_palace_index ?? 1}
-                        visible={school === 'sanhe'}
-                      />
-                      {PALACE_LAYOUT.map((row, ri) =>
-                        row.map((pidx, ci) => {
-                          if (pidx === null) {
-                            // Center cells — 使用新的 ZiweiCenterPanel 组件
-                            if (ri === 1 && ci === 1) {
-                              return (
-                                <ZiweiCenterPanel
-                                  key={`c${ri}${ci}`}
-                                  meta={meta}
-                                  baziOverlay={result.bazi_overlay}
-                                  layer={layer}
-                                  decadeData={decadeData}
-                                  tripleData={tripleData}
-                                  onShiftDay={shiftDay}
-                                  onShiftHour={shiftHour}
-                                  school={school}
-                                  onSchoolChange={setSchool}
-                                />
-                              )
-                            }
-                            return null
-                          }
-                          const p = palaceByIndex[pidx]
-                          if (!p) return <div key={`e${ri}${ci}`} style={{ minHeight: 80, border: '1px solid var(--border)' }} />
-                          // Z-7: 大限/流年宫名角标 — 仅在对应 layer 下显示
-                          const decadeLayout = (layer === 'decade' || layer === 'triple')
-                            ? (tripleData?.overlay_insights?.decade?.palaces_layout
-                               || decadeData?.overlay_insights?.decade?.palaces_layout
-                               || decadeData?.palaces_layout  // 扁平化后直接 .palaces_layout
-                               || decadeData?.decade?.palaces_layout  // 老兼容
-                               || null)
-                            : null
-                          const annualLayout = (layer === 'triple')
-                            ? (tripleData?.overlay_insights?.annual?.palaces_layout || null)
-                            : null
-                          const decadeLabel = decadeLayout ? decadeLayout[p.index] : null
-                          const annualLabel = annualLayout ? annualLayout[p.index] : null
-                          return (
-                            <PalaceCell
-                              key={p.index}
-                              palace={p}
-                              isSoul={p.is_soul}
-                              isBody={p.is_body}
-                              selected={selected?.index === p.index}
-                              onSelect={setSelected}
-                              decadeLabel={decadeLabel}
-                              annualLabel={annualLabel}
-                              school={school}
-                            />
-                          )
-                        })
-                      )}
-                    </div>
-                  </ZiweiDirections>
-                </div>
-
-                {/* ── 底栏时间盘 — 大限/流年/流月/流日/流时 ── */}
-                {result.bazi_overlay && (
-                  <ZiweiTimePanel
-                    bazi={result.bazi_overlay}
-                    timePanel={result.time_panel}
-                    selectedAge={decadeAge}
-                    selectedYear={new Date().getFullYear()}
-                    onAgeChange={(age) => { setDecadeAge(age); loadDecade(age) }}
-                    onYearChange={(y) => { /* 流年切换 — 触发 triple 加载 */ loadTriple() }}
-                  />
-                )}
-
-                {/* ── Selected palace detail（完整宫位详情面板，layer-aware） ── */}
-                {selected && (
-                  <ZiweiPalaceDetailPanel
-                    palace={selected}
-                    allPalaces={palaces}
-                    feihuaByPalace={result?.insights?.feihua_by_palace}
-                    layer={layer}
-                    overlayInsights={
-                      layer === 'triple'
-                        ? tripleData?.overlay_insights
-                        : layer === 'decade'
-                          ? (decadeData?.overlay_insights || null)
-                          : null
-                    }
-                  />
-                )}
+                <SectionInterpretation title="传统文献线索与本盘的关系" />
 
                 {/* ── 派别专属解读面板（三派各自的命理学方法论）── */}
                 <div style={{ marginTop: '1rem' }}>
@@ -1117,6 +1237,7 @@ export default function ZiWeiPage() {
                     birthSihua={result.birth_sihua}
                     feihuaChains={result.feihua_chains}
                   />
+                  <SectionInterpretation title={`${{feixing:'飞星派',sanhe:'三合派',sihua:'四化派'}[school]}分析`} />
                 </div>
 
                 {/* ── 命格洞察栏（共通信息：评分、格局、飞化、冲宫、三方四正）── */}
@@ -1134,14 +1255,16 @@ export default function ZiWeiPage() {
                     highlightedSection={highlightedSection}
                     school={school}
                   />
+                  <SectionInterpretation title="命格洞察与四化关系" />
                 </div>
 
                 {/* ── AI Interpret ── */}
                 <div style={{ marginTop: '1rem' }}>
                   <AiInterpretPanel
+                    key={`${resultRevision}:${layer}:${decadeAge}:${selectedYear}:${school}`}
                     module="ziwei"
                     data={enrichedResult}
-                    extraContext={`${form.year}年${form.month}月${form.day}日 ${HOUR_OPTIONS.find(h=>h.value===+form.hour)?.label||''} ${form.gender}${
+                    extraContext={`按本次排盘结果，先据盘简述，再分段白话解读命身、主要宫位、四化及运限。${
                       layer !== 'natal' ? ` · 当前视图: ${layer === 'decade' ? '大限' : '三盘叠合'}` : ''
                     } · 分析派别: ${
                       { feixing: '飞星派（重四化飞化网络与自化质能变）',
@@ -1158,5 +1281,6 @@ export default function ZiWeiPage() {
       </div>
       {showShare && <ShareImage data={result} module="ziwei" onClose={() => setShowShare(false)} />}
     </div>
+    </ResultReadingProvider>
   )
 }

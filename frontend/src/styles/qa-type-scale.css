@@ -1,0 +1,18 @@
+/* The Q&A page is the visual reference. The unbundled admin console ships the same tokens. */
+:root {
+  --qa-serif: var(--font-serif, "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif);
+  --qa-sans: var(--font-sans, "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --qa-page-size: 1.5625rem;
+  --qa-feature-size: 1.8125rem;
+  --qa-type-page: 700 var(--qa-page-size)/1.2 var(--qa-serif);
+  --qa-type-feature: 600 var(--qa-feature-size)/1.4 var(--qa-serif);
+  --qa-type-section: 600 1.125rem/normal var(--qa-serif);
+  --qa-type-card: 600 .875rem/1.75 var(--qa-sans);
+  --qa-type-lead: 400 .8125rem/1.82 var(--qa-sans);
+  --qa-type-caption: 400 .75rem/1.65 var(--qa-sans);
+  --qa-page-tracking: .08em;
+  --qa-feature-tracking: .04em;
+}
+@media (max-width: 720px) {
+  :root { --qa-page-size: 1.4375rem; --qa-feature-size: 1.5625rem; }
+}

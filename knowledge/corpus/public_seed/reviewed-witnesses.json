@@ -1,0 +1,135 @@
+{
+  "qiongtong-xin-si-1926": {
+    "manifest": "8809543239bcaeb6f75f7cf61ad7eb962a5abb984647b466c416e50e40f6a427",
+    "source": "a64fa0d6ec4bfea80fafbcaa230bc65f476bf1efabca232934992bac4eb3f7f2",
+    "text": "d1cd8fc3c7acb137e23aaf8a6bf38a0fed4b945387f0c3f0a79ba52ef8ff13cb",
+    "source_id": "ditian-qiongtong-1926",
+    "file_key": "volume-2"
+  },
+  "qiongtong-xin-wu-1926": {
+    "manifest": "8809543239bcaeb6f75f7cf61ad7eb962a5abb984647b466c416e50e40f6a427",
+    "source": "a64fa0d6ec4bfea80fafbcaa230bc65f476bf1efabca232934992bac4eb3f7f2",
+    "text": "9841282be65744fc50611d0ba5ccd8e9c1070cdd0c827c2016e18ba0fa6d914d",
+    "source_id": "ditian-qiongtong-1926",
+    "file_key": "volume-2"
+  },
+  "qiongtong-xin-wei-1926": {
+    "manifest": "8809543239bcaeb6f75f7cf61ad7eb962a5abb984647b466c416e50e40f6a427",
+    "source": "a64fa0d6ec4bfea80fafbcaa230bc65f476bf1efabca232934992bac4eb3f7f2",
+    "text": "490a835d85354cb49a6ca86dd9e2acdd645256a9a86757235afcba6cc5a27bde",
+    "source_id": "ditian-qiongtong-1926",
+    "file_key": "volume-2"
+  },
+  "ziping-yongshen-1926": {
+    "manifest": "8809543239bcaeb6f75f7cf61ad7eb962a5abb984647b466c416e50e40f6a427",
+    "source": "b1ac0a7dd4dc260647b65bd9338ad815fc0855d78e0ea01ed428237b28eb61c8",
+    "text": "4bf0605b822965624c5ed0b88de02ab5a0073e613c7cb046b4dc4c6507678cfc",
+    "source_id": "yuanhai-ziping-1926",
+    "file_key": "volume-2"
+  },
+  "ziping-chengbai-1926": {
+    "manifest": "8809543239bcaeb6f75f7cf61ad7eb962a5abb984647b466c416e50e40f6a427",
+    "source": "b1ac0a7dd4dc260647b65bd9338ad815fc0855d78e0ea01ed428237b28eb61c8",
+    "text": "5fa0888f98641e522a7082e40727c2c2bd0e072c400ee7d240972148d5662a34",
+    "source_id": "yuanhai-ziping-1926",
+    "file_key": "volume-2"
+  },
+  "yangzhai-sanyao-dayounian": {
+    "manifest": "1444eab98ceb5a03782c1b86a2c298a7907c5624d1db2108453f0b4e1c96fd37",
+    "source": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+    "text": "5d1a833aee7f92f3b464173c3a0292bc4d66ac92c40bbd8b4ffe985fc516fcd7",
+    "source_id": "yangzhai-sanyao-qianlong",
+    "file_key": "volume-1"
+  },
+  "yangzhai-sanyao-lun": {
+    "manifest": "c6ebffb3e2076f240efca57afb9a0ea93fa130cbe4b27670f97a90fae2dbde9e",
+    "source": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+    "text": "511d71ce6c8821fa1168100ae747a4083d8c6784faa30426d461c0f2f4f14791",
+    "source_id": "yangzhai-sanyao-qianlong",
+    "file_key": "volume-1"
+  },
+  "yangzhai-kanmen-lizhu-eight-stoves": {
+    "manifest": "c6ebffb3e2076f240efca57afb9a0ea93fa130cbe4b27670f97a90fae2dbde9e",
+    "source": "d06628904ad0d474257b9f86b3b34d4169cb843fce60bcb3a21033367450ce17",
+    "text": "f8aae508b691251450f8545c92c8693ded1a2d1b696997a74e7bace3ec4a6716",
+    "source_id": "yangzhai-sanyao-qianlong",
+    "file_key": "volume-2"
+  },
+  "bushi-yueguashen-1889": {
+    "manifest": "8a5b9ef1e2e063f87d71afc5ca66fa67fa667aacd11316ad6702aa0927d0a61b",
+    "source": "5518def55101183f7abadcd178016b86cf400f81cc4ef7913677a110272cd1bf",
+    "text": "c73e18348db2de8beb4c065989d572989c8c43b5ad1c5690a55f5d8fb76361fc",
+    "source_id": "bushi-zhengzong-1889",
+    "file_key": "volume-1"
+  },
+  "bushi-shishen-refutation-1889": {
+    "manifest": "8a5b9ef1e2e063f87d71afc5ca66fa67fa667aacd11316ad6702aa0927d0a61b",
+    "source": "194f081b02a5f2cc84c7f5c7c02550b5cb13fa525abd4aa392319df283a3a3af",
+    "text": "810f7a2c59fba312565359aa3969bb4ffd0ec5f57c53ae7dfffe2fd3bc55a32f",
+    "source_id": "bushi-zhengzong-1889",
+    "file_key": "volume-2"
+  },
+  "zengshan-method-headnotes-1925": {
+    "manifest": "8a5b9ef1e2e063f87d71afc5ca66fa67fa667aacd11316ad6702aa0927d0a61b",
+    "source": "caac111bc5c5b1c08fd27b3828e7cf6b5430503800f2427d8f2b28809022abaa",
+    "text": "eb0f6fcf982bb8beafba48fb7baab07ad1c8d36d0ea10e4763a3318697b14dc3",
+    "source_id": "zengshan-buyi-1925",
+    "file_key": "complete-file"
+  },
+  "yangzhai-dongzhai-zhengwuxing": {
+    "manifest": "a68a40d2dc8023ba478b01dfde75b623174b4146132821a1b44fd90b9d88b783",
+    "source": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+    "text": "d850db225f140a79d240a3af2488f60a5da14a7dbf211a002e2c1a4143bea0ce",
+    "source_id": "yangzhai-sanyao-qianlong",
+    "file_key": "volume-1"
+  },
+  "yangzhai-bianzhai-shuangxing": {
+    "manifest": "a68a40d2dc8023ba478b01dfde75b623174b4146132821a1b44fd90b9d88b783",
+    "source": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+    "text": "bb1a09bb943abdd341a2df7ab774f26c5e7fe93ce38301c492b88ef314f315a7",
+    "source_id": "yangzhai-sanyao-qianlong",
+    "file_key": "volume-1"
+  },
+  "yangzhai-layer-scope": {
+    "manifest": "a68a40d2dc8023ba478b01dfde75b623174b4146132821a1b44fd90b9d88b783",
+    "source": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+    "text": "7a724a905509df08eff117c2ae45589568af8f88df6102cdcc9066ba625afb0c",
+    "source_id": "yangzhai-sanyao-qianlong",
+    "file_key": "volume-1"
+  },
+  "xieji-qimen-commentary-1741": {
+    "manifest": "43e863b2b27f5109b2b7b4fc36ae53559ca4e6891d4f682eb99afa1c3c951856",
+    "source": "e8058dfffa92fc4daed7d628aa6fb862c0eb384c6030c9c2c224f085b35bfe0c",
+    "text": "4ebb6e8365252da266f68e131a286c16bbc0b0413d8ef418da278c2eb59d83e4",
+    "source_id": "xieji-wuyingdian-1741-v35",
+    "file_key": "volume-35"
+  },
+  "sanming-renyuan-wanli": {
+    "manifest": "47170cce78a7791e53e1c69660ded96f1787b6b44958a8f8faf04ad09067cca7",
+    "source": "112084f6f463038285d87c477a6f80527d44a3e3d4d16a5e0ecfb24159f320d2",
+    "text": "eca4b1881b788c15f7e85603919f573c7c858a44e1e0b4badb0aaaa818094951",
+    "source_id": "sanming-wanli-v2-upper",
+    "file_key": "volume-2-upper"
+  },
+  "ziping-pianguan-1926": {
+    "manifest": "987823e32256945bbf81458ca687105bf1b871482aed5d98c2a0ab5097dcc525",
+    "source": "b1ac0a7dd4dc260647b65bd9338ad815fc0855d78e0ea01ed428237b28eb61c8",
+    "text": "5e62c9b0b9c8d95a0c801f14ce9af6c3d792767f10ad2d9324196654590ee69c",
+    "source_id": "yuanhai-ziping-1926",
+    "file_key": "volume-2"
+  },
+  "bazhai-ming-shan-dialogue": {
+    "manifest": "a0f6d5b5dd674fb67699154749a4b1f7a6397601e6c18d5a6d3118a57ab6eae4",
+    "source": "f7e47808a12c29a2468f4adfdb86d4fe4a9be09bc4cce1592dd0c102b3228694",
+    "text": "970fe2979274f85f53f1e597439fb8114debdd6ce30b9b2b518caa8fb152824f",
+    "source_id": "bazhai-mingjing-saoye-nlc",
+    "file_key": "book-8"
+  },
+  "bazhai-four-star-headwords": {
+    "manifest": "a0f6d5b5dd674fb67699154749a4b1f7a6397601e6c18d5a6d3118a57ab6eae4",
+    "source": "347281dba5998391b59138cbf45224e0df30f41d9eda2767f9d54f5ccb3f8315",
+    "text": "a77e254282dcddd8c5bae35a209c38fb7b15c4aac05a711a49b2d2a665d14105",
+    "source_id": "bazhai-mingjing-saoye-nlc",
+    "file_key": "book-7"
+  }
+}

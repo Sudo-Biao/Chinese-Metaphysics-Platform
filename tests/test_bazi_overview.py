@@ -5,7 +5,7 @@ from core.bazi.overview import synthesize_overview
 
 
 def _chart():
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     return c.post("/api/v1/bazi/chart", json={
@@ -19,10 +19,11 @@ def test_overview_available_and_structured():
     assert ov["available"]
     assert ov["headline"]
     titles = [p["title"] for p in ov["paragraphs"]]
-    # 必含日主立命 + 用神趋避 + 一生大局
+    # 必含实际日主、用神路径与格局条件，不要求模板式一生命运
     assert "日主立命" in titles
     assert "用神趋避" in titles
-    assert "一生大局" in titles
+    assert "格局成破" in titles
+    assert ov["diagnostic_only"] and ov["decision_model"]
 
 
 def test_overview_weaves_facts():

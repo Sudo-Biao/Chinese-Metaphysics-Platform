@@ -6,7 +6,7 @@ from core.bazi.consistency_audit import audit_consistency
 
 
 def _chart(year=1990):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     return c.post("/api/v1/bazi/chart",
@@ -20,6 +20,29 @@ def test_current_fortune_in_chart():
     assert cf and cf["available"]
     assert cf["current_dayun"]["ganzhi"]
     assert cf["current_liunian"]["year"] == 2026
+    assert cf["current_dayun"]["transit_decision"]["model"] == "conditional_transit_rule_graph"
+    assert cf["current_liunian"]["transit_decision"]["exceptions"]
+
+
+def test_generic_five_role_mapping_distinguishes_resource_and_officer():
+    from core.bazi.forecaster import _assess_quality
+    # 甲木：水为印生扶，金为官杀克身；旧公式曾错误漏掉水印。
+    assert _assess_quality("木", "水", "身弱") == "吉"
+    assert _assess_quality("木", "金", "身弱") == "凶"
+    assert _assess_quality("木", "金", "身强") == "吉"
+
+
+def test_zhengguan_transit_requires_pattern_conditions_not_single_label():
+    from core.bazi.forecaster import _assess_transit_quality
+    chart = {
+        "day_master": "甲", "strength": "身强", "pattern": "正官格",
+        "yong_shen": {}, "geju_cheng_bai": {"status": "待核"},
+    }
+    decision = _assess_transit_quality(chart, "金")
+    assert decision["quality"] == "平"
+    assert decision["status"] == "requires_pattern_capacity_check"
+    assert "官多" in decision["reason"]
+    assert "bazi-sanming-official-count-conditioned-by-capacity" in decision["evidence_rule_ids"]
 
 
 def test_dayun_matches_age():
@@ -40,7 +63,13 @@ def test_synthesis_separates_innate_and_temporal():
     d = _chart()
     s = d["mingju_synthesis"]
     assert "后天" in s["chain_text"]
-    assert s["composite_label"].startswith("命局")  # 标签仍是先天命局
+    assert s["decision_model"]["score_decides"] is False
+    assert s["composite_score"] is None
+    from copy import deepcopy
+    from core.bazi.synthesis import synthesize_mingju
+    without = deepcopy(d)
+    without.pop("current_fortune", None)
+    assert synthesize_mingju(without)["decision_model"] == s["decision_model"]
 
 
 def test_perspectives_has_temporal_lens():

@@ -27,7 +27,7 @@ _CASES = [
 
 
 def _ms(ep, body):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     d = TestClient(app).post(ep, json=body).json().get("data", {})
     return d.get("master_synthesis", {})

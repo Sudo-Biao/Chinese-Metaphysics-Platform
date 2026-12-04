@@ -1,10 +1,15 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useSettingsStore, useNotifyStore } from '../../store/settingsStore'
-import { systemApi } from '../../api/client'
+import { apiFetch, apiErrorMessage, systemApi } from '../../api/client'
 import ApiTestPanel from './ApiTestPanel'
+import { displayCopy } from '../../i18n/displayCopy'
+import ServerModelStatus from '../../components/UI/ServerModelStatus'
+import { modelDraft, sameModel, confirmedModel } from '../../utils/modelSettings'
+import { SUPPORTED_LOCALES, useI18n } from '../../i18n'
 import './SettingsPage.css'
 
 const BUILTIN_PROVIDERS = [
+  { id: 'server', name: '使用服务端模型', color: '#397458', icon: '服', defaultModel: '', style: '' },
   { id: 'anthropic', name: 'Anthropic Claude', color: '#c8a04a', icon: '✦',
     placeholder: 'sk-ant-api03-…', hint: 'console.anthropic.com',
     defaultModel: 'claude-sonnet-4-6', style: 'anthropic' },
@@ -13,7 +18,7 @@ const BUILTIN_PROVIDERS = [
     defaultModel: 'gpt-4o',          style: 'openai' },
   { id: 'deepseek',  name: 'DeepSeek',           color: '#3498db', icon: '◈',
     placeholder: 'sk-…',            hint: 'platform.deepseek.com',
-    defaultModel: 'deepseek-chat',   style: 'openai' },
+    defaultModel: 'deepseek-flash',   style: 'openai' },
   { id: 'moonshot',  name: 'Moonshot Kimi',       color: '#9b59b6', icon: '☽',
     placeholder: 'sk-…',            hint: 'platform.moonshot.cn',
     defaultModel: 'moonshot-v1-8k',  style: 'openai' },
@@ -59,10 +64,11 @@ const ACCENT_OPTIONS = [
 ]
 
 const SETTING_TABS = [
-  { id: 'api',   label: 'API 连接', icon: '🔗' },
-  { id: 'model', label: 'AI 模型',  icon: '🧠' },
-  { id: 'theme', label: '外观主题', icon: '🎨' },
-  { id: 'test',  label: '接口测试', icon: '🧪' },
+  { id: 'language', label: '多语言', icon: '文' },
+  { id: 'api',   label: 'API 连接', icon: '接' },
+  { id: 'model', label: 'AI 模型',  icon: '智' },
+  { id: 'theme', label: '外观主题', icon: '色' },
+  { id: 'test',  label: '接口测试', icon: '验' },
 ]
 
 function useModelList(provider, apiKey, baseUrl, apiStyle, apiBaseUrl) {
@@ -71,33 +77,46 @@ function useModelList(provider, apiKey, baseUrl, apiStyle, apiBaseUrl) {
   const [source,    setSource]    = useState('')
   const [message,   setMessage]   = useState('')
   const [lastFetch, setLastFetch] = useState(null)
+  const version = useRef(0)
+  const controller = useRef(null)
 
   useEffect(() => {
-    if (!provider) return
+    const current = ++version.current
+    const request = new AbortController()
+    controller.current?.abort()
+    controller.current = request
+    setModels([]); setSource(''); setMessage(''); setLastFetch(null); setLoading(false)
+    if (!provider || provider === 'server') return
     ;(async () => {
       try {
-        const res  = await window.fetch(
-          apiBaseUrl + '/api/v1/models/fallback?provider=' + encodeURIComponent(provider)
-        )
+        const res  = await apiFetch('/api/v1/models/fallback?provider=' + encodeURIComponent(provider), { signal: request.signal })
         const json = await res.json()
+        if (!res.ok || json.success === false) throw new Error(apiErrorMessage(json, res.status))
+        if (current !== version.current) return
         const list = (json.data && json.data[provider]) || []
         if (list.length) {
           setModels(list)
           setSource('fallback')
           setMessage('预置列表（点击「拉取最新」获取官方列表）')
         }
-      } catch (_) {}
+      } catch (error) { if (current === version.current && error.name !== 'AbortError') setMessage('预置列表暂不可用，可手动填写模型名称。') }
     })()
-    setLastFetch(null)
-  }, [provider, apiBaseUrl])
+    const requestVersion = version
+    return () => { requestVersion.current++; request.abort(); controller.current?.abort() }
+  }, [provider, apiBaseUrl, apiKey, baseUrl, apiStyle])
 
   const refresh = useCallback(async () => {
-    if (!provider) return
+    if (!provider || provider === 'server') return
+    const current = ++version.current
+    controller.current?.abort()
+    const request = new AbortController()
+    controller.current = request
     setLoading(true)
     try {
-      const res  = await window.fetch(
-        apiBaseUrl + '/api/v1/models?provider=' + encodeURIComponent(provider),
+      const res  = await apiFetch(
+        '/api/v1/models?provider=' + encodeURIComponent(provider),
         {
+          signal: request.signal,
           headers: {
             'X-LLM-Key':      apiKey  || '',
             'X-LLM-Base-Url': baseUrl || '',
@@ -106,6 +125,8 @@ function useModelList(provider, apiKey, baseUrl, apiStyle, apiBaseUrl) {
         }
       )
       const json = await res.json()
+      if (!res.ok || json.success === false) throw new Error(apiErrorMessage(json, res.status))
+      if (current !== version.current) return
       if (json.success && json.data && json.data.models && json.data.models.length) {
         setModels(json.data.models)
         setSource(json.data.source || 'live')
@@ -115,11 +136,11 @@ function useModelList(provider, apiKey, baseUrl, apiStyle, apiBaseUrl) {
         setMessage((json.data && json.data.message) || '未获取到模型列表')
       }
     } catch (e) {
-      setMessage('无法连接后端：' + e.message)
+      if (current === version.current && e.name !== 'AbortError') setMessage('模型列表未更新：' + e.message)
     } finally {
-      setLoading(false)
+      if (current === version.current) setLoading(false)
     }
-  }, [provider, apiKey, baseUrl, apiStyle, apiBaseUrl])
+  }, [provider, apiKey, baseUrl, apiStyle])
 
   return { models, loading, source, message, lastFetch, refresh }
 }
@@ -127,12 +148,24 @@ function useModelList(provider, apiKey, baseUrl, apiStyle, apiBaseUrl) {
 export default function SettingsPage() {
   const s = useSettingsStore()
   const { notify } = useNotifyStore()
+  const { t } = useI18n()
+  const [draft, setDraft] = useState(() => modelDraft(s))
+  const [modelSaved, setModelSaved] = useState(false)
+  const changeModel = patch => { setDraft(value => ({ ...value, ...patch })); setModelSaved(false) }
+  const modelState = { ...draft,
+    setLlmKey: value => changeModel({ llmKey: value }),
+    setLlmBaseUrl: value => changeModel({ llmBaseUrl: value }),
+  }
 
   const [apiStatus, setApiStatus] = useState(null)
   const [urlDraft,  setUrlDraft]  = useState(s.apiBaseUrl)
   const [showKey,   setShowKey]   = useState(false)
   const [tab,       setTab]       = useState('api')
   const [providerPane, setProviderPane] = useState('builtin')
+  const apiTesting = useRef(false)
+  const apiVersion = useRef(0)
+  useEffect(() => { apiVersion.current++; apiTesting.current = false; setApiStatus(null) }, [s.apiBaseUrl])
+  useEffect(() => () => { apiVersion.current++ }, [])
 
   const [customForm, setCustomForm] = useState({
     name:    s.llmCustomName || '',
@@ -142,30 +175,24 @@ export default function SettingsPage() {
   })
   const [customModelInput, setCustomModelInput] = useState('')
 
-  const builtinMeta = BUILTIN_PROVIDERS.find(function(p) { return p.id === s.llmProvider })
-  const quickMeta   = QUICK_CUSTOM.find(function(p) { return p.id === s.llmProvider })
+  const builtinMeta = BUILTIN_PROVIDERS.find(function(p) { return p.id === draft.llmProvider })
+  const quickMeta   = QUICK_CUSTOM.find(function(p) { return p.id === draft.llmProvider })
   const isBuiltin   = !!builtinMeta
-  const effectiveStyle = s.llmStyle || (builtinMeta && builtinMeta.style) || (quickMeta && quickMeta.style) || 'openai'
+  const effectiveStyle = draft.llmStyle || (builtinMeta && builtinMeta.style) || (quickMeta && quickMeta.style) || 'openai'
 
   const { models, loading: modelLoading, source, message: modelMsg, lastFetch, refresh } =
-    useModelList(s.llmProvider, s.llmKey, s.llmBaseUrl, effectiveStyle, s.apiBaseUrl)
+    useModelList(draft.llmProvider, draft.llmKey, draft.llmBaseUrl, effectiveStyle, s.apiBaseUrl)
 
   function applyBuiltin(p) {
-    s.setLlmProvider(p.id)
-    s.setLlmModel(p.defaultModel)
-    s.setLlmBaseUrl('')
-    s.setLlmStyle(p.style)
-    s.setLlmCustomName('')
+    changeModel({ llmProvider: p.id, llmModel: p.defaultModel, llmBaseUrl: '',
+      llmStyle: p.style, llmCustomName: '', llmKey: p.id === draft.llmProvider ? draft.llmKey : '' })
     setCustomModelInput('')
     setProviderPane('builtin')
   }
 
   function applyQuick(p) {
-    s.setLlmProvider(p.id)
-    s.setLlmModel(p.defaultModel)
-    s.setLlmBaseUrl(p.baseUrl)
-    s.setLlmStyle(p.style)
-    s.setLlmCustomName(p.name)
+    changeModel({ llmProvider: p.id, llmModel: p.defaultModel, llmBaseUrl: p.baseUrl,
+      llmStyle: p.style, llmCustomName: p.name, llmKey: p.id === draft.llmProvider ? draft.llmKey : '' })
     setCustomModelInput('')
     setCustomForm({ name: p.name, baseUrl: p.baseUrl, style: p.style, model: p.defaultModel })
     setProviderPane('quick')
@@ -177,71 +204,91 @@ export default function SettingsPage() {
     if (!baseUrl.trim()) { notify('请填写 Base URL', 'error'); return }
     if (!model.trim())   { notify('请填写模型名称', 'error'); return }
     var id = (name.toLowerCase().replace(/\s+/g, '-')) || 'custom'
-    s.setLlmProvider(id)
-    s.setLlmModel(model.trim())
-    s.setLlmBaseUrl(baseUrl.trim())
-    s.setLlmStyle(style)
-    s.setLlmCustomName(name.trim() || '自定义供应商')
+    changeModel({ llmProvider: id, llmModel: model.trim(), llmBaseUrl: baseUrl.trim(),
+      llmStyle: style, llmCustomName: name.trim() || '自定义供应商',
+      llmKey: id === draft.llmProvider ? draft.llmKey : '' })
     setCustomModelInput('')
-    notify('已应用自定义供应商：' + (name || baseUrl), 'success')
+    notify('已填写供应商草稿，请填写密钥并点击「确认并保存」。', 'info')
   }
 
   function selectModel(m) {
-    s.setLlmModel(m)
+    changeModel({ llmModel: m })
     setCustomModelInput('')
   }
 
   function applyCustomModel() {
     var m = customModelInput.trim()
     if (!m) return
-    s.setLlmModel(m)
+    changeModel({ llmModel: m })
     setCustomModelInput('')
-    notify('模型已设为 ' + m, 'success')
+    notify('模型草稿已更新，确认保存后生效。', 'info')
+  }
+
+  function saveModel() {
+    try {
+      const value = confirmedModel({ ...draft, ...(customModelInput.trim() ? { llmModel: customModelInput.trim() } : {}) })
+      s.confirmLlmSettings(value)
+      setDraft(value); setCustomModelInput(''); setModelSaved(true)
+      notify('AI 配置已确认保存，之后的解读将使用此配置。', 'success')
+    } catch (error) { notify(error.message, 'error') }
+  }
+
+  function discardModel() {
+    setDraft(modelDraft(s)); setCustomModelInput(''); setModelSaved(false); setShowKey(false)
+    setCustomForm({ name: s.llmCustomName || '', baseUrl: s.llmBaseUrl || '', style: s.llmStyle || 'openai', model: s.llmModel || '' })
   }
 
   async function testApi() {
+    if (apiTesting.current) return
+    apiTesting.current = true
+    const current = ++apiVersion.current
+    setApiStatus('testing')
     try {
       var r = await systemApi.health()
+      if (current !== apiVersion.current) return
       setApiStatus(r.status === 'ok' ? 'ok' : 'fail')
       notify(r.status === 'ok' ? '后端连接正常 ✓' : '后端异常', r.status === 'ok' ? 'success' : 'error')
-    } catch (_) {
+    } catch {
+      if (current !== apiVersion.current) return
       setApiStatus('fail'); notify('无法连接后端', 'error')
-    }
+    } finally { if (current === apiVersion.current) apiTesting.current = false }
   }
 
   var currentLabel = (builtinMeta && builtinMeta.name)
     || (quickMeta && quickMeta.name)
-    || s.llmCustomName || s.llmProvider || '未选择'
+    || draft.llmCustomName || draft.llmProvider || '未选择'
 
   var keyHint = (builtinMeta && builtinMeta.hint)
     || (quickMeta && quickMeta.hint)
-    || (s.llmBaseUrl ? s.llmBaseUrl.replace(/https?:\/\//, '').split('/')[0] : '')
+    || (draft.llmBaseUrl ? draft.llmBaseUrl.replace(/https?:\/\//, '').split('/')[0] : '')
 
   return (
     React.createElement('div', { className: 'page sp-page' },
       React.createElement('div', { className: 'page-header' },
         React.createElement('div', null,
-          React.createElement('div', { className: 'page-title' }, '系统设置'),
-          React.createElement('div', { className: 'page-subtitle' }, 'Settings — 后端连接 · AI模型 · 外观主题')
+          React.createElement('h1', { className: 'page-title' }, t('common.settings')),
+          React.createElement('div', { className: 'page-subtitle' }, '连接与模型 · 语言 · 外观')
         )
       ),
       React.createElement('div', { className: 'sp-body' },
-        React.createElement('aside', { className: 'sp-tabs' },
+        React.createElement('nav', { className: 'sp-tabs', 'aria-label': '设置分类' },
           SETTING_TABS.map(function(t) {
             return React.createElement('button', {
               key: t.id,
               className: 'sp-tab-btn' + (tab === t.id ? ' active' : ''),
+              'aria-current': tab === t.id ? 'page' : undefined,
               onClick: function() { setTab(t.id) }
             },
               React.createElement('span', null, t.icon),
-              React.createElement('span', null, t.label)
+              React.createElement('span', null, displayCopy(t.label))
             )
           })
         ),
         React.createElement('div', { className: 'sp-content' },
+          tab === 'language' && LanguageSection({ s, t }),
           tab === 'api' && ApiSection({ urlDraft, setUrlDraft, s, notify, testApi, apiStatus }),
           tab === 'model' && ModelSection({
-            s, notify, providerPane, setProviderPane,
+            s: modelState, notify, providerPane, setProviderPane,
             customForm, setCustomForm,
             customModelInput, setCustomModelInput,
             builtinMeta, quickMeta, isBuiltin,
@@ -249,6 +296,9 @@ export default function SettingsPage() {
             showKey, setShowKey,
             applyBuiltin, applyQuick, applyManual, selectModel, applyCustomModel,
             currentLabel, keyHint,
+            saveModel, discardModel, modelSaved,
+            modelUnsaved: !sameModel(draft, s) || !!customModelInput.trim(),
+            activeLabel: s.llmCustomName || BUILTIN_PROVIDERS.find(p => p.id === s.llmProvider)?.name || s.llmProvider,
           }),
           tab === 'theme' && ThemeSection({ s }),
           tab === 'test'  && React.createElement('div', { className: 'sp-section' },
@@ -262,29 +312,117 @@ export default function SettingsPage() {
   )
 }
 
+function LanguageSection({ s, t }) {
+  const detection = s.localeDetection
+  const sourceLabel = !detection ? t('settings.detectingLocale')
+    : detection.is_ip_based ? t('settings.sourceIp')
+    : detection.source === 'browser' ? t('settings.sourceBrowser')
+    : detection.source === 'accept-language' ? t('settings.sourceHeader')
+    : detection.source === 'timezone' ? t('settings.sourceTimezone')
+    : detection.source === 'manual' ? t('settings.sourceManual')
+    : t('settings.sourceDefault')
+  return React.createElement('div', { className: 'sp-section' },
+    React.createElement('div', { className: 'sp-section-title' }, t('settings.languageTitle')),
+    React.createElement('div', { className: 'sp-section-desc' }, t('settings.languageDesc')),
+    React.createElement('div', { className: 'sp-field-group' },
+      React.createElement('div', { className: 'sp-auto-locale' },
+        React.createElement('div', null,
+          React.createElement('strong', null, t('settings.autoLocale')),
+          React.createElement('small', null, t('settings.autoLocaleDesc'))
+        ),
+        React.createElement('button', {
+          type: 'button', className: 'sp-inline-toggle' + (s.autoDetectLocale ? ' active' : ''),
+          onClick: function() { s.setAutoDetectLocale(!s.autoDetectLocale) },
+          'aria-pressed': s.autoDetectLocale,
+        }, s.autoDetectLocale ? 'AUTO' : 'OFF')
+      ),
+      React.createElement('div', { className: 'sp-detection-result' },
+        React.createElement('span', null, t('settings.detectedLocale')),
+        React.createElement('strong', null, sourceLabel),
+        detection?.country_code && React.createElement('code', null, detection.country_code),
+        detection?.confidence != null && React.createElement('small', null, Math.round(detection.confidence * 100) + '%')
+      )
+    ),
+    React.createElement('div', { className: 'sp-field-group' },
+      React.createElement('label', null, t('settings.interfaceLanguage')),
+      React.createElement('div', { className: 'sp-language-grid' },
+        SUPPORTED_LOCALES.map(function(locale) {
+          return React.createElement('button', {
+            type: 'button', key: locale.code,
+            className: 'sp-language-card' + (s.locale === locale.code ? ' active' : ''),
+            onClick: function() { s.setLocale(locale.code) },
+          },
+            React.createElement('strong', null, locale.nativeName),
+            React.createElement('small', null, locale.englishName),
+            s.locale === locale.code && React.createElement('span', null, '✓')
+          )
+        })
+      )
+    ),
+    React.createElement('div', { className: 'sp-config-preview' },
+      React.createElement('div', { className: 'sp-cfg-row' },
+        React.createElement('span', null, t('settings.canonicalCore')),
+        React.createElement('code', null, t('settings.canonicalValue'))
+      ),
+      React.createElement('div', { className: 'sp-cfg-row' },
+        React.createElement('span', null, t('settings.translationAgent')),
+        React.createElement('button', {
+          type: 'button', className: 'sp-inline-toggle' + (s.translationEnabled ? ' active' : ''),
+          onClick: function() { s.setTranslationEnabled(!s.translationEnabled) },
+          'aria-pressed': s.translationEnabled,
+        }, s.translationEnabled ? 'ON' : 'OFF')
+      ),
+      React.createElement('div', { className: 'sp-cfg-row' },
+        React.createElement('span', null, t('settings.classicalOriginal')),
+        React.createElement('button', {
+          type: 'button', className: 'sp-inline-toggle' + (s.showOriginalClassics ? ' active' : ''),
+          onClick: function() { s.setShowOriginalClassics(!s.showOriginalClassics) },
+          'aria-pressed': s.showOriginalClassics,
+        }, s.showOriginalClassics ? 'ON' : 'OFF')
+      )
+    ),
+    React.createElement('p', { className: 'sp-architecture-note' }, t('settings.translationAgentDesc')),
+    React.createElement('p', { className: 'sp-architecture-note' }, t('settings.classicalOriginalDesc')),
+    React.createElement('p', { className: 'sp-hint' }, t('settings.modelRequired'))
+  )
+}
+
 function ApiSection({ urlDraft, setUrlDraft, s, notify, testApi, apiStatus }) {
+  const unsaved = urlDraft.trim().replace(/\/+$/, '') !== (s.apiBaseUrl || '').replace(/\/+$/, '')
+  const save = () => {
+    const value = urlDraft.trim().replace(/\/+$/, '')
+    if (value) {
+      try {
+        const url = new URL(value)
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error()
+      } catch { notify('请填写完整的 HTTP / HTTPS 地址，不含账号、查询参数或片段；留空使用当前站点。', 'error'); return }
+    }
+    s.setApiBaseUrl(value); setUrlDraft(value); notify('连接地址已保存', 'success')
+  }
   return React.createElement('div', { className: 'sp-section' },
     React.createElement('div', { className: 'sp-section-title' }, '后端 API 连接'),
-    React.createElement('div', { className: 'sp-section-desc' }, '留空 = 自动使用当前网页所在域名/端口（推荐，云端部署也无需改动）。仅当后端与前端不在同一域名/端口时才需要手动填写。'),
+    React.createElement('div', { className: 'sp-section-desc' }, '先保存地址，再测试已保存的连接。留空使用当前站点。'),
     React.createElement('div', { className: 'sp-field-group' },
-      React.createElement('label', null, 'API 地址'),
+      React.createElement('label', { htmlFor: 'settings-api-url' }, 'API 地址'),
       React.createElement('div', { className: 'sp-input-row' },
         React.createElement('input', {
           value: urlDraft,
+          id: 'settings-api-url', autoComplete: 'url', spellCheck: false,
           onChange: function(e) { setUrlDraft(e.target.value) },
-          placeholder: '留空即可（同源）；如需自定义，如 http://localhost:8888'
+          placeholder: 'http://localhost:8888'
         }),
         React.createElement('button', {
           className: 'btn btn-primary',
-          onClick: function() { s.setApiBaseUrl(urlDraft); notify('已保存', 'success') }
-        }, '保存'),
-        React.createElement('button', { className: 'btn', onClick: testApi }, '测试连接')
+          onClick: save, disabled: !unsaved || apiStatus === 'testing',
+        }, '确认并保存'),
+        React.createElement('button', { className: 'btn', onClick: testApi, disabled: unsaved || apiStatus === 'testing' }, apiStatus === 'testing' ? '连接中…' : '测试连接')
       ),
-      apiStatus && React.createElement('div', { className: 'sp-status ' + apiStatus },
-        apiStatus === 'ok' ? '✓ 连接正常' : '✕ 连接失败，请检查后端服务'
+      unsaved && React.createElement('p', { className: 'sp-hint', role: 'status' }, '地址尚未保存，测试连接暂不可用。'),
+      apiStatus && !unsaved && React.createElement('div', { className: 'sp-status ' + apiStatus, role: 'status' },
+        apiStatus === 'testing' ? '正在测试已保存的连接…' : apiStatus === 'ok' ? '✓ 连接正常' : '✕ 连接失败，请检查后端服务'
       ),
       React.createElement('div', { className: 'sp-hint' },
-        React.createElement('code', null, s.apiBaseUrl), ' 当前地址'
+        React.createElement('code', null, s.apiBaseUrl || '当前站点（同源）'), ' 当前地址'
       )
     )
   )
@@ -292,25 +430,26 @@ function ApiSection({ urlDraft, setUrlDraft, s, notify, testApi, apiStatus }) {
 
 function ModelSection(props) {
   var {
-    s, notify, providerPane, setProviderPane,
+    s, providerPane, setProviderPane,
     customForm, setCustomForm, customModelInput, setCustomModelInput,
-    builtinMeta, quickMeta, isBuiltin, effectiveStyle,
+    builtinMeta, isBuiltin, effectiveStyle,
     models, modelLoading, source, modelMsg, lastFetch, refresh,
     showKey, setShowKey,
     applyBuiltin, applyQuick, applyManual, selectModel, applyCustomModel,
     currentLabel, keyHint,
+    saveModel, discardModel, modelSaved, modelUnsaved, activeLabel,
   } = props
 
   return React.createElement('div', { className: 'sp-section' },
     React.createElement('div', { className: 'sp-section-title' }, 'AI 模型配置'),
     React.createElement('div', { className: 'sp-section-desc' },
-      '选择内置供应商或添加任意自定义供应商（GLM、Qwen、Yi、Ollama 等）'
+      '选择供应商、填写密钥和模型后，点击「确认并保存」才生效。编辑期间仍使用已确认的配置。'
     ),
 
     // Provider pane selector
     React.createElement('div', { className: 'sp-field-group' },
       React.createElement('label', null, '供应商来源'),
-      React.createElement('div', { style: { display: 'flex', gap: '0.4rem', marginBottom: '0.75rem' } },
+      React.createElement('div', { className:'sp-provider-mode', style: { display: 'flex', gap: '0.4rem', marginBottom: '0.75rem' } },
         [
           { id: 'builtin', label: '内置供应商' },
           { id: 'quick',   label: '国内/常用' },
@@ -319,6 +458,7 @@ function ModelSection(props) {
           return React.createElement('button', {
             key: p.id,
             className: 'btn btn-sm' + (providerPane === p.id ? ' btn-primary' : ''),
+            'aria-pressed': providerPane === p.id,
             onClick: function() { setProviderPane(p.id) }
           }, p.label)
         })
@@ -330,6 +470,7 @@ function ModelSection(props) {
           return React.createElement('button', {
             key: p.id,
             className: 'sp-provider-card' + (s.llmProvider === p.id ? ' active' : ''),
+            'aria-pressed': s.llmProvider === p.id,
             style: { '--pc': p.color },
             onClick: function() { applyBuiltin(p) }
           },
@@ -342,13 +483,13 @@ function ModelSection(props) {
 
       // Quick custom grid
       providerPane === 'quick' && React.createElement('div', {
-        className: 'sp-provider-grid',
-        style: { gridTemplateColumns: 'repeat(3, 1fr)' }
+        className: 'sp-provider-grid sp-provider-quick',
       },
         QUICK_CUSTOM.map(function(p) {
           return React.createElement('button', {
             key: p.id,
             className: 'sp-provider-card' + (s.llmProvider === p.id ? ' active' : ''),
+            'aria-pressed': s.llmProvider === p.id,
             style: { '--pc': p.color },
             onClick: function() { applyQuick(p) }
           },
@@ -378,6 +519,7 @@ function ModelSection(props) {
             React.createElement('label', null, '供应商名称（展示用）'),
             React.createElement('input', {
               value: customForm.name,
+              'aria-label': '供应商名称',
               onChange: function(e) { setCustomForm(function(f) { return Object.assign({}, f, { name: e.target.value }) }) },
               placeholder: '如：My LLM'
             })
@@ -386,6 +528,7 @@ function ModelSection(props) {
             React.createElement('label', null, 'API 风格'),
             React.createElement('select', {
               value: customForm.style,
+              'aria-label': 'API 风格',
               onChange: function(e) { setCustomForm(function(f) { return Object.assign({}, f, { style: e.target.value }) }) }
             },
               React.createElement('option', { value: 'openai' }, 'OpenAI 兼容（绝大多数）'),
@@ -401,6 +544,7 @@ function ModelSection(props) {
           ),
           React.createElement('input', {
             value: customForm.baseUrl,
+            'aria-label': '自定义服务 Base URL',
             onChange: function(e) { setCustomForm(function(f) { return Object.assign({}, f, { baseUrl: e.target.value }) }) },
             placeholder: 'https://open.bigmodel.cn/api/paas/v4'
           }),
@@ -415,6 +559,7 @@ function ModelSection(props) {
           ),
           React.createElement('input', {
             value: customForm.model,
+            'aria-label': '默认模型名称',
             onChange: function(e) { setCustomForm(function(f) { return Object.assign({}, f, { model: e.target.value }) }) },
             placeholder: '如：glm-4-plus'
           })
@@ -423,12 +568,13 @@ function ModelSection(props) {
           className: 'btn btn-primary',
           onClick: applyManual,
           style: { alignSelf: 'flex-start' }
-        }, '✓ 应用配置')
+        }, '填入下方配置草稿')
       )
     ),
 
-    // API Key
-    React.createElement('div', { className: 'sp-field-group' },
+    s.llmProvider === 'server' && React.createElement(ServerModelStatus),
+    // Server credentials and endpoint are never exposed as editable browser fields.
+    s.llmProvider !== 'server' && React.createElement('div', { className: 'sp-field-group' },
       React.createElement('label', null,
         'API Key',
         keyHint && React.createElement('span', {
@@ -439,6 +585,7 @@ function ModelSection(props) {
         React.createElement('input', {
           type: showKey ? 'text' : 'password',
           value: s.llmKey,
+          'aria-label': 'AI 服务 API Key',
           onChange: function(e) { s.setLlmKey(e.target.value) },
           placeholder: (builtinMeta && builtinMeta.placeholder)
             || (QUICK_CUSTOM.find(function(p) { return p.id === s.llmProvider }) || {}).placeholder
@@ -461,21 +608,23 @@ function ModelSection(props) {
     ),
 
     // Proxy URL (built-in only)
-    isBuiltin && React.createElement('div', { className: 'sp-field-group' },
+    isBuiltin && s.llmProvider !== 'server' && React.createElement('div', { className: 'sp-field-group' },
       React.createElement('label', null, '代理 / 镜像地址（可选）'),
       React.createElement('input', {
         value: s.llmBaseUrl,
+        'aria-label': 'AI 服务代理地址',
         onChange: function(e) { s.setLlmBaseUrl(e.target.value) },
         placeholder: '留空使用官方地址；填写可用于国内代理或自建镜像'
       })
     ),
 
     // Model selector
-    React.createElement('div', { className: 'sp-field-group' },
+    s.llmProvider !== 'server' && React.createElement('div', { className: 'sp-field-group' },
       React.createElement('div', {
+        className:'sp-model-toolbar',
         style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }
       },
-        React.createElement('label', { style: { margin: 0 } }, '模型版本'),
+        React.createElement('label', { htmlFor:'settings-model-version', style: { margin: 0 } }, '模型版本'),
         React.createElement('button', {
           className: 'btn btn-sm',
           onClick: refresh,
@@ -506,15 +655,18 @@ function ModelSection(props) {
       ),
 
       models.length > 0 && React.createElement('select', {
+        id:'settings-model-version',
         value: s.llmModel,
         onChange: function(e) { selectModel(e.target.value) },
         style: { marginBottom: '0.5rem' }
       },
+        s.llmModel && !models.includes(s.llmModel) && React.createElement('option', { value:s.llmModel }, '当前配置 · ' + s.llmModel),
         models.map(function(m) { return React.createElement('option', { key: m, value: m }, m) })
       ),
 
       // Free-text override
       React.createElement('div', {
+        className:'sp-model-override',
         style: {
           display: 'flex', gap: '0.5rem', alignItems: 'center',
           padding: '0.55rem 0.75rem',
@@ -525,10 +677,11 @@ function ModelSection(props) {
       },
         React.createElement('input', {
           value: customModelInput,
+          'aria-label':'自定义模型 ID',
           onChange: function(e) { setCustomModelInput(e.target.value) },
           placeholder: '直接输入任意模型 ID（优先级最高）',
           style: {
-            flex: 1, background: 'transparent', border: 'none',
+            flex: 1, minWidth:0, background: 'transparent', border: 'none',
             outline: 'none', fontSize: 'var(--text-sm)', color: 'var(--text-primary)'
           },
           onKeyDown: function(e) { if (e.key === 'Enter') applyCustomModel() }
@@ -544,11 +697,11 @@ function ModelSection(props) {
     ),
 
     // Config summary
-    React.createElement('div', { className: 'sp-config-preview' },
+    s.llmProvider !== 'server' && React.createElement('div', { className: 'sp-config-preview' },
       ...[
         ['供应商', currentLabel, null],
-        ['当前模型', s.llmModel || '未设置', 'var(--accent)'],
-        ['API Key', s.llmKey ? s.llmKey.slice(0, 8) + '…' + s.llmKey.slice(-4) : '未配置', null],
+        ['待确认模型', s.llmModel || '未设置', 'var(--accent)'],
+        ['API Key', s.llmKey ? '已填写（不显示密钥）' : '未配置', null],
         ['Base URL', s.llmBaseUrl || (isBuiltin ? '官方默认' : '未填写'), null],
         ['API 风格', effectiveStyle, null],
         ['模型来源', source === 'live' ? '官方 API 实时' : '预置列表',
@@ -561,6 +714,17 @@ function ModelSection(props) {
           }, row[1])
         )
       })
+    ),
+    React.createElement('div', { className: 'sp-model-confirm', role: 'region', 'aria-label': '确认 AI 配置' },
+      React.createElement('div', null,
+        React.createElement('strong', { role: 'status' }, modelUnsaved ? '有未保存的配置' : modelSaved ? '配置已确认保存' : '当前配置已生效'),
+        React.createElement('p', null, '当前生效：' + activeLabel + '。密钥仅保留在本次页面会话内，刷新后需重新填写；服务端配置不受影响。'),
+        React.createElement('small', null, '保存不等于连接测试成功，也不会自动发起付费解读。')
+      ),
+      React.createElement('div', { className: 'sp-confirm-actions' },
+        React.createElement('button', { type: 'button', className: 'btn', onClick: discardModel, disabled: !modelUnsaved }, '放弃修改'),
+        React.createElement('button', { type: 'button', className: 'btn btn-primary', onClick: saveModel }, '确认并保存')
+      )
     )
   )
 }

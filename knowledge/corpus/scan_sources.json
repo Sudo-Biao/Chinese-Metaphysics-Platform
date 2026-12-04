@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-05",
+  "policy": "影印候选、文件归档齐备、逐页核验、文字转录及规则验证是不同状态；目录页或 PDF 页数不能证明无缺叶。",
+  "sources": [
+    {
+      "id": "bazhai-mingjing-saoye-nlc",
+      "title": "八宅明镜·埽叶山房本（乾隆法窍合刊第七、八册）",
+      "works": ["bazhai-mingjing"],
+      "domains": ["fengshui"],
+      "edition_label": "清上海埽叶山房刻本，天津图书馆藏，国图合刊登记附八宅明镜二卷",
+      "rights_verified": true,
+      "rights": "Commons固定来源页1220043759、754073245登记PD-scan / PD-old-100-expired / Public Domain Mark 1.0。仅原刊机械扫描，保留原水印，不收现代注译。",
+      "inventory_basis": "合刊目录总题乾隆法窍三卷并附八宅明镜二卷，原套八册；第七册58页、第八册61页。册号不当卷号，须逐页核对卷端、叶码及篇界。",
+      "known_gaps": ["目录与文件齐备不等于原书无缺叶；尚未逐字校勘，不自动作为可引用规则证据。"],
+      "files": [
+        {"key":"book-7","label":"合刊第七册（卷次待原页核验）","pages":58,"bytes":27056088,
+         "sha1":"e055cbe6e7dde4198f13e5154722c712fe41f43c",
+         "source_page":"https://commons.wikimedia.org/w/index.php?oldid=1220043759",
+         "url":"https://upload.wikimedia.org/wikipedia/commons/1/1e/NLC892-GBZX0301012368-287543_%E4%B9%BE%E9%9A%86%E6%B3%95%E7%AB%85_%E4%B8%89%E5%8D%B7_%E7%AC%AC7%E5%86%8A.pdf"},
+        {"key":"book-8","label":"合刊第八册（卷次待原页核验）","pages":61,"bytes":28785332,
+         "sha1":"a7785b2fa3cf05dbab0cb219c70e82bcad201a51",
+         "source_page":"https://commons.wikimedia.org/w/index.php?oldid=754073245",
+         "url":"https://upload.wikimedia.org/wikipedia/commons/8/87/NLC892-GBZX0301012368-287544_%E4%B9%BE%E9%9A%86%E6%B3%95%E7%AB%85_%E4%B8%89%E5%8D%B7_%E7%AC%AC8%E5%86%8A.pdf"}
+      ]
+    },
+    {
+      "id":"xieji-wuyingdian-1741-book9","title":"协纪辨方书·武英殿本第九册","works":["xieji-bianfang"],"domains":["date"],
+      "edition_label":"清乾隆六年（1741）武英殿刻本，第9册，天津图书馆藏",
+      "rights_verified":true,
+      "rights":"固定来源页754060656登记PD-scan / PD-old-100-expired / Public Domain Mark 1.0；保留扫描水印，不收现代注译。",
+      "inventory_basis":"原套24册，来源登记第9册53个PDF页面；2026-11-11目视PDF第2页，卷端为卷十四·年表一，甲子至癸酉；第52页为癸酉末叶（叶码五一），第53页为封底。全53页已机器转录，封底零识别字不作缺正文；册号不等于卷号，首尾目视不等于全表校勘。",
+      "known_gaps":["非全套，卷端、年表列次及逐字校勘分别核验；不补签其他底本的缺卷。"],
+      "files":[{"key":"book-9","label":"第9册","pages":53,
+        "source_page":"https://commons.wikimedia.org/w/index.php?oldid=754060656",
+        "url":"https://upload.wikimedia.org/wikipedia/commons/d/d9/NLC892-GBZX0301011955-284832_%E6%AC%BD%E5%AE%9A%E5%8D%94%E7%B4%80%E8%BE%A8%E6%96%B9%E6%9B%B8_%E4%B8%89%E5%8D%81%E5%85%AD%E5%8D%B7_%E7%AC%AC9%E5%86%8A.pdf"}]
+    },
+    {
+      "id":"xieji-wuyingdian-1741-book7","title":"协纪辨方书·武英殿本第七册","works":["xieji-bianfang"],"domains":["date"],
+      "edition_label":"清乾隆六年（1741）武英殿刻本，第7册，天津图书馆藏","rights_verified":true,
+      "rights":"固定来源页1064876735登记PD-scan / PD-old-100-expired / Public Domain Mark 1.0；保留扫描水印。",
+      "inventory_basis":"原套24册，本文件95个PDF页面；PDF第2页卷端核为卷十，PDF第67—68页为宜忌等第表。不把册号当卷号。",
+      "known_gaps":["非全套，尚未逐字校勘。"],
+      "files":[{"key":"book-7","label":"第7册","pages":95,
+        "source_page":"https://commons.wikimedia.org/w/index.php?oldid=1064876735",
+        "url":"https://upload.wikimedia.org/wikipedia/commons/9/9e/NLC892-GBZX0301011955-284830_%E6%AC%BD%E5%AE%9A%E5%8D%94%E7%B4%80%E8%BE%A8%E6%96%B9%E6%9B%B8_%E4%B8%89%E5%8D%81%E5%85%AD%E5%8D%B7_%E7%AC%AC7%E5%86%8A.pdf"}]
+    },
+    {
+      "id":"xieji-wuyingdian-1741-book8","title":"协纪辨方书·武英殿本第八册","works":["xieji-bianfang"],"domains":["date"],
+      "edition_label":"清乾隆六年（1741）武英殿刻本，第8册，天津图书馆藏","rights_verified":true,
+      "rights":"固定来源页754060652登记PD-scan / PD-old-100-expired / Public Domain Mark 1.0；保留扫描水印。",
+      "inventory_basis":"原套24册，仅登记第八册77个PDF页面；PDF第2页卷端核为卷十二·公规一，不以册号冒充卷号。",
+      "known_gaps":["非全套，尚未逐字校勘。"],
+      "files":[{"key":"book-8","label":"第8册","pages":77,
+        "source_page":"https://commons.wikimedia.org/w/index.php?oldid=754060652",
+        "url":"https://upload.wikimedia.org/wikipedia/commons/8/84/NLC892-GBZX0301011955-284831_%E6%AC%BD%E5%AE%9A%E5%8D%94%E7%B4%80%E8%BE%A8%E6%96%B9%E6%9B%B8_%E4%B8%89%E5%8D%81%E5%85%AD%E5%8D%B7_%E7%AC%AC8%E5%86%8A.pdf"}]
+    },
+{
+  "id": "yinyang-erzhai-1926",
+  "title": "阴阳二宅全书（阳宅集成·阴宅集要）",
+  "works": [
+    "yangzhai-jicheng",
+    "yinzhai-jiyao"
+  ],
+  "domains": [
+    "fengshui"
+  ],
+  "edition_label": "1926年文明书局发行，秦慎安校勘，国图藏五个扫描文件",
+  "rights_verified": true,
+  "rights": "来源登记PD-scan / PD-China；1926年原刊机械扫描，Commons民国图书PD2022.1批次。不收现代注译，保留扫描水印。",
+  "inventory_basis": "来源目录列阳宅集成八卷、阴宅集要四卷；五个扫描文件共644个PDF页面。来源又记四册606页，页数口径不一致，须核对卷端和叶码；文件序号不当作著作卷号。",
+  "review_note": "先归档整套、逐页转出机器文本；机器转录不自动用于规则证据，紫白诀、贯井和形势各篇须回查影像。",
+  "known_gaps": [
+    "文件结构齐备不等于无缺叶；原书各卷起讫及夹注逐字校勘尚未完成。"
+  ],
+  "files": [
+    {
+      "key": "file-1",
+      "label": "扫描文件1（非原书卷号）",
+      "pages": 447,
+      "source_page": "https://commons.wikimedia.org/w/index.php?oldid=1142997768",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b0/NLC416-07jh011683-5165_%E9%99%B0%E9%99%BD%E4%BA%8C%E5%AE%85%E5%85%A8%E6%9B%B8_%E7%AC%AC1%E5%8D%B7.pdf",
+      "sha1": "5dc3c7146352b86d02e8e58ab4312349f8a45dfa"
+    },
+    {
+      "key": "file-2",
+      "label": "扫描文件2（非原书卷号）",
+      "pages": 55,
+      "source_page": "https://commons.wikimedia.org/w/index.php?oldid=1007402010",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/81/NLC416-07jh011683-5166_%E9%99%B0%E9%99%BD%E4%BA%8C%E5%AE%85%E5%85%A8%E6%9B%B8_%E7%AC%AC2%E5%8D%B7.pdf",
+      "sha1": "4f5361ffc8b74982f56db520b83871536deccb13"
+    },
+    {
+      "key": "file-3",
+      "label": "扫描文件3（非原书卷号）",
+      "pages": 50,
+      "source_page": "https://commons.wikimedia.org/w/index.php?oldid=810230927",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/NLC416-07jh011683-5167_%E9%99%B0%E9%99%BD%E4%BA%8C%E5%AE%85%E5%85%A8%E6%9B%B8_%E7%AC%AC3%E5%8D%B7.pdf"
+    },
+    {
+      "key": "file-4",
+      "label": "扫描文件4（非原书卷号）",
+      "pages": 42,
+      "source_page": "https://commons.wikimedia.org/w/index.php?oldid=1156579963",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/NLC416-07jh011683-5168_%E9%99%B0%E9%99%BD%E4%BA%8C%E5%AE%85%E5%85%A8%E6%9B%B8_%E7%AC%AC4%E5%8D%B7.pdf",
+      "sha1": "db8c14f5f2e8d1043753bf3eba3f6ca8c20a0d72"
+    },
+    {
+      "key": "file-5",
+      "label": "扫描文件5（非原书卷号）",
+      "pages": 50,
+      "source_page": "https://commons.wikimedia.org/w/index.php?oldid=899744467",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b3/NLC416-07jh011683-5169_%E9%99%B0%E9%99%BD%E4%BA%8C%E5%AE%85%E5%85%A8%E6%9B%B8_%E7%AC%AC5%E5%8D%B7.pdf",
+      "sha1": "3c8b5bca7bc9084c9d3df3868fbda38199617269"
+    }
+  ]
+},
+    {
+      "id": "xieji-wuyingdian-1741-book4", "title": "协纪辨方书·武英殿本第四册", "works": ["xieji-bianfang"], "domains": ["date"],
+      "edition_label": "清乾隆六年（1741）武英殿刻本，第4册，天津图书馆藏", "rights_verified": true,
+      "rights": "固定来源页754060643登记PD-scan / PD-old-100-expired / Public Domain Mark 1.0；保留原始扫描和水印。",
+      "inventory_basis": "原套24册，本登记仅第四册60个PDF页面；第2页卷端题卷五义例三。册号不等于卷号，不把第四册标为卷四。",
+      "review_note": "本册四德相关连续页PDF4—13已目视对读。第11页天德合六月为己，第13页月德合二六十月为己，与电子本巳字独立记录，不静默篡改电子原字。其余全册尚非逐字校勘。",
+      "spot_checks": [{"file_key":"book-4","pdf_pages_1_based":[2,4,5,6,7,8,9,10,11,12,13],"note":"卷五题名及四德相关连续正文、按语、异说与表图；不是全册校勘。"}],
+      "known_gaps": ["此登记不代表全套归档或全卷逐字校勘。"],
+      "files": [{"key":"book-4","label":"第4册","pages":60,"source_page":"https://commons.wikimedia.org/w/index.php?oldid=754060643","url":"https://upload.wikimedia.org/wikipedia/commons/c/c1/NLC892-GBZX0301011955-284765_%E6%AC%BD%E5%AE%9A%E5%8D%94%E7%B4%80%E8%BE%A8%E6%96%B9%E6%9B%B8_%E4%B8%89%E5%8D%81%E5%85%AD%E5%8D%B7_%E7%AC%AC4%E5%86%8A.pdf"}]
+    },
+    {
+      "id": "xieji-wuyingdian-1741-book5", "title": "协纪辨方书·武英殿本第五册", "works": ["xieji-bianfang"], "domains": ["date"],
+      "edition_label": "清乾隆六年（1741）武英殿刻本，第5册，天津图书馆藏", "rights_verified": true,
+      "rights": "固定来源页754060644登记PD-scan / PD-old-100-expired / Public Domain Mark 1.0；保留原始扫描和水印。",
+      "inventory_basis": "原套24册，本登记仅第五册108个PDF页面。已目视第2页卷端题卷六义例四，第55页版心卷六；不能用第5册冒称卷五。",
+      "spot_checks": [{"file_key":"book-5","pdf_pages_1_based":[2,55],"note":"确认卷六题名与归忌条所在版心；不代表全册校勘或转录。"}],
+      "known_gaps": ["此登记不代表全套归档或全卷逐字校勘。"],
+      "files": [{"key":"book-5","label":"第5册","pages":108,"source_page":"https://commons.wikimedia.org/w/index.php?oldid=754060644","url":"https://upload.wikimedia.org/wikipedia/commons/0/07/NLC892-GBZX0301011955-284828_%E6%AC%BD%E5%AE%9A%E5%8D%94%E7%B4%80%E8%BE%A8%E6%96%B9%E6%9B%B8_%E4%B8%89%E5%8D%81%E5%85%AD%E5%8D%B7_%E7%AC%AC5%E5%86%8A.pdf"}]
+    },
+    {
+      "id": "sanming-wanli-v2-upper", "title": "三命通会·明万历本卷二上", "works": ["sanming-tonghui"], "domains": ["bazi"],
+      "edition_label": "国图藏明万历刻本（1573—1620），善本书号17605，第3册·卷二上", "rights_verified": true,
+      "rights": "Commons来源登记PD-scan / PD-old-100-expired / Public Domain Mark 1.0；原扫描及水印不改动。",
+      "inventory_basis": "原套24册，本次仅归档第3册卷二上，PDF38页；第2页可见三命通会卷之二及育吾山人著。不能称全十二卷齐备。",
+      "known_gaps": ["本版本仅卷二上在此归档，不代表全套收齐或本册逐页校勘。"],
+      "review_note": "PDF26—29页论人元司事从题头至厥有旨哉连续目视转录，包含首段分日表、玉井异表及醉醒子批评。27页未丑两处本见证录己土，独立于四库电子录文巳土，不静默回改旧文件；28页玉井酉丁三日、子月合计26日原样保存，不凑数。",
+      "spot_checks": [{"file_key":"volume-2-upper","pdf_pages_1_based":[2,26,27,28,29],"note":"卷名及完整论人元司事篇界、表格和批评段；PDF29页随后为论四时节气。版心叶码未作准确认定，按PDF页号定位。"}],
+      "files": [{"key":"volume-2-upper","label":"第3册·卷二上（非全十二卷）","pages":38,"reading_start_page":26,"sha1":"d340e84e9aa4c788f004e3c63781327148edca4b","source_page":"https://commons.wikimedia.org/w/index.php?oldid=1207461157","url":"https://upload.wikimedia.org/wikipedia/commons/8/8d/NLC892-411999029701-67186_%E4%B8%89%E5%91%BD%E9%80%9A%E6%9C%83_%E7%AC%AC3%E5%86%8A.pdf"}]
+    },
+    {
+      "id": "xieji-wuyingdian-1741-v35", "title": "协纪辨方书·武英殿本卷三十五", "works": ["xieji-bianfang"], "domains": ["qimen", "date"],
+      "edition_label": "清乾隆六年（1741）武英殿刻本，第23册所收卷三十五，天津图书馆藏", "rights_verified": true,
+      "rights": "来源登记 PD-scan / PD-old-100-expired / Public Domain Mark 1.0；保留原扫描水印。",
+      "inventory_basis": "来源全套二十四册三十六卷；本次仅归档第23册（PDF 60页），第2页题卷三十五，不能将文件编号23当作卷号。",
+      "known_gaps": ["这里只归档武英殿本卷三十五，其他三十五卷未按此版本归档；不替代现有四库电子本，也不标成全套齐备。"],
+      "review_note": "已逐列核对第54—59页八门九星歌及按语文字，含连续三元、定气远近、置闰、拆局补局及两局文字例。57、58页四幅圆图已按外圈、九宫逐格独立转录于reviewed_qimen_diagrams.json；保留阳一甲子震宫柱字与外圈、歌诀的冲突，非全书校勘或专家审定。第55页明确作甲己日，与既存四库电子转录甲巳日分开记录，不覆盖旧本。",
+      "spot_checks": [{"file_key":"volume-35","pdf_pages_1_based":[2,3,53,54,55,56,57,58,59,60],"note":"卷名、目录和末篇连续页核对；正文叶码五三至五八，附图另保留。仅本篇文字目视复核，非全卷全书校勘。"}],
+      "files": [{"key":"volume-35","label":"第23册·卷三十五（非全三十六卷）","pages":60,"reading_start_page":54,"sha1":"528421e2c1dded1f27b2b79507492fb76c3e87ea","source_page":"https://commons.wikimedia.org/w/index.php?oldid=1108678048","url":"https://upload.wikimedia.org/wikipedia/commons/7/7a/NLC892-GBZX0301011955-285037_%E6%AC%BD%E5%AE%9A%E5%8D%94%E7%B4%80%E8%BE%A8%E6%96%B9%E6%9B%B8_%E4%B8%89%E5%8D%81%E5%85%AD%E5%8D%B7_%E7%AC%AC23%E5%86%8A.pdf"}]
+    },
+    {
+      "id": "qimen-tongzong-1925", "title": "奇门遁甲统宗十二卷", "works": ["qimen-tongzong"], "domains": ["qimen"],
+      "edition_label": "1925 年文明书局发行，秦慎安校勘，国图藏四册合扫", "rights_verified": true,
+      "rights": "来源页标记 PD-scan / PD-China，1925 年刊本机械扫描；保留原扫描水印，不纳入现代注译。",
+      "inventory_basis": "国图藏号 MG/B992.2/27/:1-4，来源目录列卷一至十二，四册合为一个 408 页 PDF；来源页固定修订 808972455。文件页数不等于已经证明中间无缺叶。",
+      "review_note": "408 页已归档并逐页转出机器文本，独立保留版本。已目视核对第 25 页置闰法、第 105 页阳二局图及第 38/64/88/130 页卷一至四终标记。全书叶码、十八局完整图式、夹注及逐字文本仍未校勘；不能把本次抽查写成全书准确性通过。",
+      "spot_checks": [
+        {"file_key":"complete","pdf_pages_1_based":[25,38,64,88,105,130],"note":"第25页可见芒种、大雪置闰范围及其他节气超十日不可置闰的文字；第105页为阳二局圆盘，外圈为南上北下的后天宫位。38/64/88/130页分别可见卷一至四终；抽查不代表中间无缺叶。"}
+      ],
+      "files": [
+        {"key": "complete", "label": "四册合扫（十二卷）", "pages": 408, "reading_start_page":25,
+         "source_page": "https://commons.wikimedia.org/w/index.php?oldid=808972455",
+         "url": "https://upload.wikimedia.org/wikipedia/commons/e/e6/NLC416-12jh003951-48665_%E5%A5%87%E9%96%80%E9%81%81%E7%94%B2%E7%B5%B1%E5%AE%97.pdf"}
+      ]
+    },
+    {
+      "id": "bushi-zhengzong-1889", "title": "卜筮正宗十四卷", "works": ["bushi-zhengzong"], "domains": ["liuyao"],
+      "edition_label": "清光绪十五年（1889）仁记埽叶山房重刻本，王洪绪辑，六册", "rights_verified": true,
+      "rights": "各册来源标记 PD-old / Public Domain Mark 1.0；采用 1889 年刻本机械扫描，不纳入现代注译。",
+      "inventory_basis": "国家哲学社会科学文献中心登记同一索书号子560/1034，条码70017386至70017391，对应第一至第六册，十四卷；册与卷分开登记。",
+      "review_note": "六册共 357 个 PDF 页面，已全部归档并校验。第一册第 3 页有光绪己丑重镌题记，第 7–13 页为全书目录；已抽查各册正文边界及卦图。中间叶码、十四卷内部起讫、夹注和末卷终标记仍待逐页核验，不将文件收齐认定为无缺叶。",
+      "spot_checks": [
+        {"file_key": "volume-1", "pdf_pages_1_based": [1, 2, 3, 5, 7, 8, 9, 10, 11, 12, 13, 14, 59, 60, 61], "note": "封面、刊刻题记、序文、目录、凡例及尾部抽查。目录列十四卷；第 60 页有卷之二终，原扫描水印保留。"},
+        {"file_key": "volume-2", "pdf_pages_1_based": [3, 49, 50], "note": "第 3 页有卷之三题名，第 49 页有卷之四终；第 50 页为透印及条码。"},
+        {"file_key": "volume-3", "pdf_pages_1_based": [3, 48], "note": "第 3 页可见卷五正文，第 48 页有卷之六终。大小字注并存，现有整册机器转录，仍未完成夹注分层及逐字校勘。"},
+        {"file_key": "volume-4", "pdf_pages_1_based": [3, 62], "note": "第 3 页可见卷七正文，第 62 页有卷之九终。首尾抽查不证明中间各卷无缺。"},
+        {"file_key": "volume-5", "pdf_pages_1_based": [3, 63], "note": "第 3 页可见卷十正文，第 63 页有卷之十二终。"},
+        {"file_key": "volume-6", "pdf_pages_1_based": [3, 64, 65, 66], "note": "第 3 页可见卷十三十八问答及卦例，第 64 页为卷十四末部；第 65 页透印和条码，第 66 页封底。未确认明确终标记，不推断缺文或无缺文。"}
+      ],
+      "files": [
+        {"key": "volume-1", "label": "第一册", "pages": 61, "source_page": "https://commons.wikimedia.org/w/index.php?oldid=657812833", "url": "https://upload.wikimedia.org/wikipedia/commons/2/2c/NCPSSD-70017386_%E5%8D%9C%E7%AD%AE%E6%AD%A3%E5%AE%97%E5%8D%81%E5%9B%9B%E5%8D%B7_%E7%AC%AC%E4%B8%80%E5%86%8C.pdf"},
+        {"key": "volume-2", "label": "第二册", "pages": 51, "source_page": "https://commons.wikimedia.org/w/index.php?oldid=657812951", "url": "https://upload.wikimedia.org/wikipedia/commons/2/20/NCPSSD-70017387_%E5%8D%9C%E7%AD%AE%E6%AD%A3%E5%AE%97%E5%8D%81%E5%9B%9B%E5%8D%B7_%E7%AC%AC%E4%BA%8C%E5%86%8C.pdf"},
+        {"key": "volume-3", "label": "第三册", "pages": 50, "source_page": "https://commons.wikimedia.org/w/index.php?oldid=655531528", "url": "https://upload.wikimedia.org/wikipedia/commons/0/0f/NCPSSD-70017388_%E5%8D%9C%E7%AD%AE%E6%AD%A3%E5%AE%97%E5%8D%81%E5%9B%9B%E5%8D%B7_%E7%AC%AC%E4%B8%89%E5%86%8C.pdf"},
+        {"key": "volume-4", "label": "第四册", "pages": 64, "source_page": "https://commons.wikimedia.org/w/index.php?oldid=657810079", "url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/NCPSSD-70017389_%E5%8D%9C%E7%AD%AE%E6%AD%A3%E5%AE%97%E5%8D%81%E5%9B%9B%E5%8D%B7_%E7%AC%AC%E5%9B%9B%E5%86%8C.pdf"},
+        {"key": "volume-5", "label": "第五册", "pages": 65, "sha1": "cd60651c1d9251df20d14a42ee6f745e2f061604", "source_page": "https://commons.wikimedia.org/w/index.php?oldid=1187047450", "url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/NCPSSD-70017390_%E5%8D%9C%E7%AD%AE%E6%AD%A3%E5%AE%97%E5%8D%81%E5%9B%9B%E5%8D%B7_%E7%AC%AC%E4%BA%94%E5%86%8C.pdf"},
+        {"key": "volume-6", "label": "第六册", "pages": 66, "sha1": "9040b123650eb726359febeab713420faaa45dab", "source_page": "https://commons.wikimedia.org/w/index.php?oldid=1146529139", "url": "https://upload.wikimedia.org/wikipedia/commons/5/52/NCPSSD-70017391_%E5%8D%9C%E7%AD%AE%E6%AD%A3%E5%AE%97%E5%8D%81%E5%9B%9B%E5%8D%B7_%E7%AC%AC%E5%85%AD%E5%86%8C.pdf"}
+      ]
+    },
+    {
+      "id": "yuanhai-ziping-1926", "title": "渊海子平·子平真诠", "works": ["yuanhai-ziping", "ziping-zhenquan"], "domains": ["bazi"],
+      "edition_label": "1926 年文明书局，秦慎安校勘，国图藏合刊两册", "rights_verified": true, "rights": "来源标记 PD-scan / PD-China；1926 年原刊机械扫描。",
+      "inventory_basis": "来源文件分别标为 1/2、2/2，但这是文件编号，不是原书卷号。第一文件 PDF 第 2 页为《评注渊海子平》卷四起页，末页有卷五终；第二文件为《子平真诠》。不能据两个文件齐备推定《渊海子平》五卷齐备。",
+      "known_gaps": ["《渊海子平》卷一至卷三尚无归档依据；现有第一文件从卷四起，不可标成全五卷。"],
+      "review_note": "两个已登记文件共 162 个 PDF 页面。补查第一文件第 2、3、20 页可见卷四题名，末页有卷五终。第二文件目录第 10–13 页、正文起页 14 和终页 71 已抽查，广告不算正文；全文逐字校勘、夹注分层及缺卷补全仍待进行。",
+      "spot_checks": [
+        {"file_key": "volume-1", "pdf_pages_1_based": [1, 2, 3, 20, 84, 87], "note": "第 1 页为花纹页；第 2 页题《评注渊海子平卷四》，第 3、20 页版心亦标卷四。第 84 页为卷五正文，第 87 页有卷五终。卷一至三未有归档依据，不把文件编号当作卷号。"},
+        {"file_key": "volume-2", "pdf_pages_1_based": [1, 3, 4, 6, 8, 10, 11, 12, 13, 14, 15, 70, 71, 73, 75], "note": "题名、部分序跋、四页目录、正文起讫及广告/封底抽查。中间正文尚未逐字校勘。"}
+      ],
+      "files": [
+        {"key": "volume-1", "label": "第一文件（渊海子平卷四起，非全五卷）", "reading_start_page": 2, "pages": 87, "sha1": "c912171e2fa98a685b33de59126d46f1cc076c66", "source_page": "https://commons.wikimedia.org/w/index.php?oldid=1217130207", "url": "https://upload.wikimedia.org/wikipedia/commons/f/f4/NLC416-13jh002326-46442_%E6%B7%B5%E6%B5%B7%E5%AD%90%E5%B9%B3_%E5%AD%90%E5%B9%B3%E7%9C%9F%E8%A9%AE_%E7%AC%AC1%E5%8D%B7.pdf"},
+        {"key": "volume-2", "label": "合刊第二册（子平真诠，正文从 PDF 第14页起）", "pages": 75, "reading_start_page": 14, "source_page": "https://commons.wikimedia.org/w/index.php?oldid=752877821", "url": "https://upload.wikimedia.org/wikipedia/commons/d/d5/NLC416-13jh002326-46443_%E6%B7%B5%E6%B5%B7%E5%AD%90%E5%B9%B3_%E5%AD%90%E5%B9%B3%E7%9C%9F%E8%A9%AE_%E7%AC%AC2%E5%8D%B7.pdf"}
+      ]
+    },
+    {
+      "id": "ditian-qiongtong-1926", "title": "滴天髓·穷通宝鉴", "works": ["ditiansui", "qiongtong-baojian"], "domains": ["bazi"],
+      "edition_label": "1926 年文明书局，秦慎安校勘，国图藏合刊两册", "rights_verified": true, "rights": "来源标记 PD-scan / PD-China；1926 年原刊机械扫描。",
+      "inventory_basis": "来源登记两册；《穷通宝鉴》为上下卷。册与卷不等同。",
+      "review_note": "两册共 161 个 PDF 页面。已抽查首册第 54 页《滴天髓》终标记、次册第 2 页《穷通宝鉴》卷上起页及第 103 页卷下终标记；仍须逐叶核对。不把这个传本自动等同《滴天髓》任注。",
+      "spot_checks": [
+        {"file_key": "volume-1", "pdf_pages_1_based": [1, 2, 51, 54], "note": "合刊封面、题名和尾页抽查；末页标滴天髓终。"},
+        {"file_key": "volume-2", "pdf_pages_1_based": [1, 2, 103], "note": "题名、卷上起页与卷下终页抽查。未完成中间页序核验。"}
+      ],
+      "files": [
+        {"key": "volume-1", "label": "合刊第一册", "pages": 54, "sha1": "9db374256916fd4af5cac85af58c3c4eeeab63b5", "source_page": "https://commons.wikimedia.org/w/index.php?oldid=976313412", "url": "https://upload.wikimedia.org/wikipedia/commons/d/d9/NLC416-07jh011206-4921_%E6%BB%B4%E5%A4%A9%E9%AB%93%C2%B7%E7%AA%AE%E9%80%9A%E5%AF%B6%E9%91%91_%E7%AC%AC1%E5%8D%B7.pdf"},
+        {"key": "volume-2", "label": "合刊第二册", "pages": 107, "sha1": "f9857758d31cbafb34c5d7470e06e3b444f7aabd", "source_page": "https://commons.wikimedia.org/w/index.php?oldid=1183781062", "url": "https://upload.wikimedia.org/wikipedia/commons/2/2b/NLC416-07jh011206-4922_%E6%BB%B4%E5%A4%A9%E9%AB%93%C2%B7%E7%AA%AE%E9%80%9A%E5%AF%B6%E9%91%91_%E7%AC%AC2%E5%8D%B7.pdf"}
+      ]
+    },
+    {
+      "id": "ditiansui-ming-changgeng", "title": "新锲诚意伯秘授玄彻通旨滴天髓", "works": ["ditiansui"], "domains": ["bazi"],
+      "edition_label": "台湾国家图书馆藏明末长庚馆刊本，两卷一册，NCL-06619", "rights_verified": true, "rights": "来源标记 PD-scan / Public Domain Mark 1.0。",
+      "inventory_basis": "馆藏书目注明两卷一册，69 个 PDF 页面。",
+      "review_note": "作为早期传本独立比勘；书目题刘基不视为作者已考定，更不能替代后来的任氏注文。逐页与字形校勘未完成。",
+      "spot_checks": [{"file_key": "complete-file", "pdf_pages_1_based": [1, 68, 69], "note": "卷首序页及卷下尾页抽查；末页有卷之下终标记，原扫描水印和污损保留。"}],
+      "files": [{"key": "complete-file", "label": "两卷合册影印", "pages": 69, "source_page": "https://commons.wikimedia.org/w/index.php?oldid=804559440", "url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/NCL-06619_%E6%96%B0%E9%8D%A5%E8%AA%A0%E6%84%8F%E4%BC%AF%E7%A7%98%E6%8E%88%E7%8E%84%E5%BE%B9%E9%80%9A%E6%97%A8%E6%BB%B4%E5%A4%A9%E9%AB%93.pdf"}]
+    },
+    {
+      "id": "zengshan-buyi-1925", "title": "增删卜易", "works": ["zengshan-buyi"], "domains": ["liuyao"],
+      "edition_label": "1925 年文明书局，秦慎安校勘，国图藏本", "rights_verified": true, "rights": "来源标记 PD-scan / PD-China；1925 年原刊机械扫描。",
+      "inventory_basis": "来源目录列卷一至卷六，从八卦章至新亡附葬祖茔章。馆藏载体三册合为一个 PDF。",
+      "review_note": "394 个 PDF 页面。已抽查题名页及第 390 页的卷六终标记；保留此本六卷目录，不混入其他四卷或十二卷本的章号。原题头、又第章号及卦图仍待逐页核验。",
+      "spot_checks": [{"file_key": "complete-file", "pdf_pages_1_based": [1, 390], "note": "上册题名及卷六末页抽查；未以首尾齐备推断中间无缺叶。"}],
+      "files": [{"key": "complete-file", "label": "六卷合册影印", "pages": 394, "source_page": "https://commons.wikimedia.org/w/index.php?oldid=808899674", "url": "https://upload.wikimedia.org/wikipedia/commons/4/42/NLC416-12jh005345-45344_%E5%A2%9E%E5%88%AA%E5%8D%9C%E6%98%93.pdf"}]
+    },
+    {
+      "id": "yangzhai-sanyao-qianlong", "title": "阳宅三要四卷", "works": ["yangzhai-sanyao"], "domains": ["fengshui"],
+      "edition_label": "诸暨图书馆藏清乾隆刻本，两册", "rights_verified": true, "rights": "来源标记 PD-scan / PD-old-100-expired / Public Domain Mark 1.0。",
+      "inventory_basis": "第一册 176 页、第二册 140 页；按两册四卷登记，不将一册当作全本。",
+      "review_note": "共 316 个 PDF 页面；门主灶图式与文字须一并核验，不能只 OCR 正文而遗漏图表。",
+      "spot_checks": [
+        {"file_key": "volume-1", "pdf_pages_1_based": [1, 3, 12, 14], "note": "封面、题签及序页抽查。第 12 页透印明显，不可把自动 OCR 直接标成已核原文。"},
+        {"file_key": "volume-2", "pdf_pages_1_based": [1, 6, 134, 135, 138, 140], "note": "封面、卷三/卷四正文和封底抽查；图式、正文起讫及连续叶码仍待完整核验。"}
+      ],
+      "files": [
+        {"key": "volume-1", "label": "第一册", "pages": 176, "source_page": "https://commons.wikimedia.org/w/index.php?oldid=973482778", "url": "https://upload.wikimedia.org/wikipedia/commons/3/35/ZJSLib-FLDB-2459-1_%E9%99%BD%E5%AE%85%E4%B8%89%E8%A6%81%E5%9B%9B%E5%8D%B7_%E7%AC%AC%E4%B8%80%E5%86%8A.pdf"},
+        {"key": "volume-2", "label": "第二册", "pages": 140, "source_page": "https://commons.wikimedia.org/w/index.php?oldid=973482871", "url": "https://upload.wikimedia.org/wikipedia/commons/d/d4/ZJSLib-FLDB-2459-2_%E9%99%BD%E5%AE%85%E4%B8%89%E8%A6%81%E5%9B%9B%E5%8D%B7_%E7%AC%AC%E4%BA%8C%E5%86%8A.pdf"}
+      ]
+    }
+  ]
+}

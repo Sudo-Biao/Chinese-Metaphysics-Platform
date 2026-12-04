@@ -1,0 +1,9 @@
+.archive-reading { margin: 24px 0; min-width: 0; }
+.archive-reading > h3 { font: 600 20px/1.5 var(--font-serif); margin: 0 0 8px; }
+.archive-reading-section { margin-top: 10px; border: 1px solid var(--border); background: var(--bg-card); border-radius: 6px; }
+.archive-reading-section > summary { cursor: pointer; padding: 13px 16px; font: 600 14px/1.7 var(--font-sans); }
+.archive-reading-section > summary small { font-weight: 400; color: var(--text-muted); overflow-wrap: anywhere; }
+.archive-reading-body { padding: 0 16px 16px; }
+.archive-reading-extra { margin-top: 18px; }
+.archive-reading-extra > summary { cursor: pointer; font: 14px/1.8 var(--font-sans); }
+@media(max-width:540px){.archive-reading-body{padding:0 12px 12px}.archive-reading-section>summary{padding:12px}}

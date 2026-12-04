@@ -89,7 +89,7 @@ def test_canggan_traditional():
 
 
 def test_strict_wangxiang():
-    """严格《子平真诠》四时旺相休囚死"""
+    """四时背景查表；不构成季土、司令或完整旺衰的认证。"""
     print("=" * 70)
     print("TEST 3: 严格四时旺相休囚死")
     print("=" * 70)

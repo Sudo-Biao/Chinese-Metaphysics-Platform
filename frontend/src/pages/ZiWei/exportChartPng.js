@@ -1,110 +1,56 @@
-/**
- * exportChartPng.js — 紫微命盘导出 PNG 工具
- *
- * 用浏览器原生 SVG foreignObject 把 DOM 元素截图为 PNG，
- * 无需引入第三方库。
- *
- * 关键技巧：
- *   1. 把目标 DOM 序列化成 outerHTML
- *   2. 包在 SVG <foreignObject> 中
- *   3. 用 Blob URL 加载到 Image
- *   4. 在 Canvas 上画 Image，导出 dataURL
- */
-
-/**
- * 把 DOM 元素导出为 PNG
- * @param {HTMLElement} element 要截图的 DOM 元素
- * @param {string} filename 下载文件名（不含 .png）
- * @param {object} options { scale: 2 (高清), background: '#fff' }
- */
+// Paint this local, text-only chart from its actual layout. No screenshot
+// service, external fonts/images, or SVG foreignObject is involved.
 export async function exportElementToPng(element, filename = 'ziwei-chart', options = {}) {
-  if (!element) throw new Error('元素不存在')
-  
-  const { scale = 2, background = '#ffffff' } = options
-  
-  const rect = element.getBoundingClientRect()
-  const width = Math.ceil(rect.width)
-  const height = Math.ceil(rect.height)
-  
-  // 1. 复制 DOM 并内联所有 computed 样式
-  const cloned = element.cloneNode(true)
-  inlineStyles(element, cloned)
-  
-  // 2. 构造 SVG（用 foreignObject 包 DOM）
-  const xmlSerializer = new XMLSerializer()
-  const html = xmlSerializer.serializeToString(cloned)
-  
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-      <rect width="100%" height="100%" fill="${background}"/>
-      <foreignObject width="100%" height="100%">
-        <div xmlns="http://www.w3.org/1999/xhtml" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
-          ${html}
-        </div>
-      </foreignObject>
-    </svg>
-  `.trim()
-  
-  // 3. SVG → Blob → Object URL
-  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => {
-      const canvas = document.createElement('canvas')
-      canvas.width = width * scale
-      canvas.height = height * scale
-      const ctx = canvas.getContext('2d')
-      ctx.scale(scale, scale)
-      ctx.fillStyle = background
-      ctx.fillRect(0, 0, width, height)
-      ctx.drawImage(img, 0, 0)
-      
-      canvas.toBlob(blob => {
-        if (!blob) {
-          reject(new Error('Canvas 转 Blob 失败'))
-          URL.revokeObjectURL(url)
-          return
+  if (!element) throw new Error('找不到命盘')
+  await document.fonts?.ready
+  const frame = element.getBoundingClientRect(), {scale=2, background='#fff'} = options
+  if (frame.width < 1 || frame.height < 1) throw new Error('请先展开要导出的命盘')
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.ceil(frame.width*scale); canvas.height = Math.ceil(frame.height*scale)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('浏览器不支持图像导出')
+  ctx.scale(scale,scale); ctx.fillStyle=background; ctx.fillRect(0,0,frame.width,frame.height)
+  const selection = document.createRange()
+  function paint(node) {
+    const style=getComputedStyle(node), box=node.getBoundingClientRect()
+    if (!box.width || !box.height || style.visibility==='hidden' || style.display==='none') return
+    const x=box.left-frame.left, y=box.top-frame.top
+    ctx.save(); ctx.globalAlpha*=Number(style.opacity)
+    ctx.fillStyle=style.backgroundColor; ctx.fillRect(x,y,box.width,box.height)
+    for (const [side,dx,dy,w,h] of [
+      ['Top',0,0,box.width,parseFloat(style.borderTopWidth)],
+      ['Bottom',0,box.height-parseFloat(style.borderBottomWidth),box.width,parseFloat(style.borderBottomWidth)],
+      ['Left',0,0,parseFloat(style.borderLeftWidth),box.height],
+      ['Right',box.width-parseFloat(style.borderRightWidth),0,parseFloat(style.borderRightWidth),box.height],
+    ]) {
+      if (w>0 && h>0 && style['border'+side+'Style']!=='none') {
+        ctx.fillStyle=style['border'+side+'Color'];ctx.fillRect(x+dx,y+dy,w,h)
+      }
+    }
+    ctx.font=[style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(' ')
+    ctx.fillStyle=style.color;ctx.textBaseline='alphabetic'
+    const metrics=ctx.measureText('国Mg')
+    const ascent=metrics.fontBoundingBoxAscent ?? metrics.actualBoundingBoxAscent
+    const descent=metrics.fontBoundingBoxDescent ?? metrics.actualBoundingBoxDescent
+    for(const child of node.childNodes) {
+      if(child.nodeType===Node.ELEMENT_NODE) {paint(child);continue}
+      if(child.nodeType!==Node.TEXT_NODE || !child.textContent.trim()) continue
+      let offset=0
+      for(const glyph of child.textContent) {
+        const next=offset+glyph.length
+        if(glyph.trim()) {
+          selection.setStart(child,offset); selection.setEnd(child,next)
+          const r=selection.getBoundingClientRect()
+          if(r.width>0 && r.height>0) ctx.fillText(glyph,r.left-frame.left,r.top-frame.top+(r.height+ascent-descent)/2)
         }
-        // 触发下载
-        const a = document.createElement('a')
-        a.href = URL.createObjectURL(blob)
-        a.download = `${filename}.png`
-        document.body.appendChild(a)
-        a.click()
-        document.body.removeChild(a)
-        URL.revokeObjectURL(a.href)
-        URL.revokeObjectURL(url)
-        resolve()
-      }, 'image/png')
+        offset=next
+      }
     }
-    img.onerror = (e) => {
-      URL.revokeObjectURL(url)
-      reject(new Error('SVG 加载失败：' + (e?.message || '可能是 DOM 中有跨域资源')))
-    }
-    img.src = url
-  })
-}
-
-/**
- * 把源元素的 computed style 内联到目标元素（递归）
- * 这是 foreignObject 渲染的关键 — SVG 不识别外部 CSS
- */
-function inlineStyles(source, target) {
-  const computed = window.getComputedStyle(source)
-  let cssText = ''
-  for (let i = 0; i < computed.length; i++) {
-    const prop = computed[i]
-    const val = computed.getPropertyValue(prop)
-    if (val) cssText += `${prop}: ${val}; `
+    ctx.restore()
   }
-  target.setAttribute('style', cssText)
-  
-  // 递归处理子元素
-  const srcChildren = source.children
-  const tgtChildren = target.children
-  for (let i = 0; i < srcChildren.length && i < tgtChildren.length; i++) {
-    inlineStyles(srcChildren[i], tgtChildren[i])
-  }
+  paint(element)
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(data=>data?resolve(data):reject(new Error('未生成 PNG')),'image/png'))
+  const url=URL.createObjectURL(blob), a=document.createElement('a')
+  try {a.href=url;a.download=filename+'.png';document.body.appendChild(a);a.click()}
+  finally {a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 }

@@ -41,7 +41,7 @@ export default function LiuyaoDingShiPanel() {
     try {
       const r = await liuyaoApi.guaStatic(n, g)
       setData(r.data || r)
-    } catch (e) {
+    } catch {
       setErr('加载失败，请稍后重试')
     } finally {
       setLoading(false)
@@ -125,7 +125,7 @@ export default function LiuyaoDingShiPanel() {
 
       {/* ② 持世断 */}
       {cs && cs.world_liu_qin && (
-        <div className="card" style={{ borderLeft: `4px solid ${QIN_COLOR[cs.world_liu_qin] || 'var(--accent)'}` }}>
+        <div className="card" style={{  }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.5rem' }}>
             <div className="card-title" style={{ marginBottom: 0 }}>世爻持世断</div>
             <span style={{ fontSize:'var(--text-xs)', fontWeight: 700, color: QIN_COLOR[cs.world_liu_qin],
@@ -156,7 +156,7 @@ export default function LiuyaoDingShiPanel() {
               const col = QIN_COLOR[ln.liu_qin] || '#888'
               return (
                 <div key={ln.position} style={{ padding: '0.5rem 0.6rem', borderRadius: 'var(--r-sm)',
-                  background: `${col}0d`, borderLeft: `3px solid ${col}` }}>
+                  background: `${col}0d` }}>
                   <div style={{ fontSize:'var(--text-xs)', fontWeight: 700, color: 'var(--text-secondary)',
                     fontFamily: 'var(--font-serif)', marginBottom: '0.3rem' }}>
                     {ln.name}　<span style={{ color: col }}>{ln.liu_qin}</span> {ln.zhi}{ln.wuxing}

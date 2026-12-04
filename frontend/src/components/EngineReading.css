@@ -1,0 +1,9 @@
+.engine-reading { margin-bottom: 16px; min-width: 0; overflow-wrap: anywhere; }
+.engine-reading-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.engine-reading-heading .card-title { margin: 0; border: 0; padding: 0; }
+.engine-reading-heading > span { color: var(--text-muted); font-size: 12px; }
+.engine-reading .structured-answer { border-top: 0; padding-top: 0; }
+.engine-reading-details { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 8px; }
+.engine-reading-details > summary { cursor: pointer; padding: 6px 0; color: var(--text-secondary); font: 500 13px/1.6 var(--font-sans); }
+.engine-reading-full { padding-top: 16px; }
+@media print { .engine-reading-details > .engine-reading-full { display: block; } }

@@ -5,13 +5,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _support(purpose):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     r = TestClient(app).post("/api/v1/date-selection/select",
         json={"purpose": purpose, "year": 2026, "month": 3}).json()["data"]
     ss = next((d for d in r["master_synthesis"]["dimension_verdicts"] if d["dim"] == "神煞总论"), {})
-    m = re.search(r"常助此事之吉神为([^；。]+)", ss.get("verdict", ""))
-    return m.group(1) if m else ""
+    return ss.get("positive_terms", [])
 
 
 def test_aliases_match_canonical():

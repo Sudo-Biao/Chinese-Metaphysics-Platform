@@ -1,168 +1,107 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useSettingsStore } from '../../store/settingsStore'
+import { apiErrorMessage, apiFetch, readJsonResponse } from '../../api/client'
+import { readAgentStream } from '../../api/agentStream'
 
+const BIRTH = { year:1990, month:6, day:15, hour:8, minute:0, gender:'male', is_lunar:false }
 const TESTS = [
-  { id: 'health',   label: '后端健康',     method: 'GET',  path: '/health' },
-  { id: 'bazi',     label: '八字推算',     method: 'POST', path: '/api/v1/bazi/chart',
-    body: { year:1990, month:6, day:15, hour:8, minute:0, gender:'male' } },
-  { id: 'qimen',    label: '奇门起局',     method: 'GET',  path: '/api/v1/qimen/now' },
-  { id: 'liuyao',   label: '六爻起卦',     method: 'POST', path: '/api/v1/liuyao/divine',
-    body: { method:'coin', question:'测试' } },
-  { id: 'fengshui', label: '风水分析',     method: 'POST', path: '/api/v1/fengshui/analysis',
-    body: { birth_year:1990, gender:'male', house_facing:'南' } },
-  { id: 'datesel',  label: '择日选时',     method: 'POST', path: '/api/v1/date-selection/select',
-    body: { purpose:'婚嫁', year:2026, month:3 } },
-  { id: 'knowledge',label: '知识库',       method: 'GET',  path: '/api/v1/knowledge/classical/shishen' },
-  { id: 'agent',    label: 'AI顾问（流式）', method: 'STREAM', path: '/api/v1/agent/consult',
-    body: { question:'你好，简单介绍一下八字命理。' } },
+  { id:'health', label:'后端健康', method:'GET', path:'/health' },
+  { id:'bazi', label:'八字', method:'POST', path:'/api/v1/bazi/chart', body:BIRTH },
+  { id:'ziwei', label:'紫微', method:'POST', path:'/api/v1/ziwei/chart', body:BIRTH },
+  { id:'qimen', label:'奇门', method:'GET', path:'/api/v1/qimen/now' },
+  { id:'liuyao', label:'六爻', method:'POST', path:'/api/v1/liuyao/divine', body:{ method:'manual', yao_values:[7,9,8,7,8,6], question:'接口连通性测试' } },
+  { id:'fengshui', label:'八宅', method:'POST', path:'/api/v1/fengshui/analysis', body:{ birth_year:1990, gender:'male', house_facing:'南' } },
+  { id:'datesel', label:'择日', method:'POST', path:'/api/v1/date-selection/select', body:{ purpose:'婚嫁', year:2026, month:11 } },
+  { id:'knowledge', label:'知识资料', method:'GET', path:'/api/v1/knowledge/classical/shishen' },
+  { id:'books', label:'全本书库', method:'GET', path:'/api/v1/knowledge/corpus/books' },
+  { id:'agent', label:'AI 问答', method:'STREAM', path:'/api/v1/agent/consult', body:{ question:'简要说明卦辞与爻辞的区别。', evidence_mode:true, evidence_module:'yijing' } },
 ]
 
 export default function ApiTestPanel() {
-  const { apiBaseUrl, llmKey, llmProvider, llmModel } = useSettingsStore()
+  const { apiBaseUrl, llmKey, llmProvider, llmModel, llmBaseUrl, llmStyle } = useSettingsStore()
   const [results, setResults] = useState({})
-  const [running, setRunning] = useState({})
+  const [batch, setBatch] = useState(false)
+  const controllers = useRef(new Map())
+  const generation = useRef(0)
+  const batchLock = useRef(false)
+  useEffect(() => {
+    const requests = controllers.current
+    const requestGeneration = generation
+    return () => { requestGeneration.current++; requests.forEach(c => c.abort()); requests.clear(); batchLock.current = false }
+  }, [apiBaseUrl, llmKey, llmProvider, llmModel, llmBaseUrl, llmStyle])
 
-  const PROVIDER_DEFAULTS = { anthropic:'claude-sonnet-4-6', deepseek:'deepseek-chat', openai:'gpt-4o', moonshot:'moonshot-v1-8k' }
-  const effectiveModel = llmModel || PROVIDER_DEFAULTS[llmProvider] || 'claude-sonnet-4-6'
-
-  const runTest = async (test) => {
-    setRunning(r => ({ ...r, [test.id]: true }))
-    setResults(r => ({ ...r, [test.id]: { status: 'running', msg: '测试中…' } }))
-    const start = Date.now()
-
+  async function runTest(test) {
+    if (controllers.current.has(test.id)) return
+    const controller = new AbortController()
+    const current = generation.current
+    controllers.current.set(test.id, controller)
+    setResults(r => ({ ...r, [test.id]: { status:'running', msg:'测试中…' } }))
+    const started = Date.now()
+    const timer = setTimeout(() => controller.abort('timeout'), 45000)
+    const update = value => { if (current === generation.current) setResults(r => ({ ...r, [test.id]: value })) }
     try {
-      if (test.method === 'STREAM') {
-        // Test streaming agent
-        if (!llmKey) {
-          setResults(r => ({ ...r, [test.id]: { status: 'skip', msg: '未配置 API Key — 跳过 AI 测试' } }))
-          setRunning(r => ({ ...r, [test.id]: false }))
-          return
-        }
-        const resp = await fetch(`${apiBaseUrl}${test.path}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-LLM-Key': llmKey,
-            'X-LLM-Provider': llmProvider || 'anthropic',
-            'X-LLM-Model': effectiveModel,
-            'X-LLM-Base-Url': '',
-          },
-          body: JSON.stringify(test.body),
-        })
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
-        const reader = resp.body.getReader()
-        const decoder = new TextDecoder()
-        let chunks = 0, text = ''
-        while (chunks < 5) {  // read first 5 SSE chunks
-          const { done, value } = await reader.read()
-          if (done) break
-          const raw = decoder.decode(value, { stream: true })
-          for (const line of raw.split('\n')) {
-            if (!line.startsWith('data:')) continue
-            const d = line.slice(5).trim()
-            if (d === '[DONE]') break
-            try { text += JSON.parse(d).text || '' } catch {}
-            chunks++
-          }
-        }
-        reader.cancel()
-        const ms = Date.now() - start
-        if (text) {
-          setResults(r => ({ ...r, [test.id]: {
-            status: 'ok',
-            msg: `✓ 流式响应正常 (${ms}ms) — AI回复前缀: "${text.slice(0,40)}…"`,
-          }}))
-        } else {
-          throw new Error('收到空响应 — 检查 API Key 和模型名称')
-        }
-      } else {
-        const resp = await fetch(`${apiBaseUrl}${test.path}`, {
-          method: test.method,
-          headers: { 'Content-Type': 'application/json' },
-          body: test.method === 'POST' ? JSON.stringify(test.body) : undefined,
-        })
-        const ms = Date.now() - start
-        const json = await resp.json()
-        if (!resp.ok || json.success === false) {
-          throw new Error(`HTTP ${resp.status}: ${json.detail || json.message || '未知错误'}`)
-        }
-        // Spot-check key fields
-        const d = json.data || json
-        let detail = ''
-        if (test.id === 'health')    detail = `v${d.version} · ${d.modules?.length} 模块`
-        if (test.id === 'bazi')      detail = `日主: ${d.day_master} · 格局: ${d.pattern}`
-        if (test.id === 'qimen')     detail = `${d.ju_type} ${d.ju_number}局`
-        if (test.id === 'liuyao')    detail = `第${d.original?.number}卦 ${d.original?.name}`
-        if (test.id === 'fengshui')  detail = `命卦${d.ming_gua} · ${d.compatibility}`
-        if (test.id === 'datesel')   detail = `吉日 ${d.auspicious_days?.length} 天`
-        if (test.id === 'knowledge') detail = `共 ${Object.keys(d).length} 个十神`
-        setResults(r => ({ ...r, [test.id]: {
-          status: 'ok', msg: `✓ ${ms}ms — ${detail}`
-        }}))
+      if (test.method === 'STREAM' && !llmKey?.trim()) {
+        update({ status:'skip', msg:'未配置 API Key；未发送 AI 请求。' }); return
       }
-    } catch (e) {
-      setResults(r => ({ ...r, [test.id]: { status: 'err', msg: `✗ ${e.message}` } }))
-    }
-    setRunning(r => ({ ...r, [test.id]: false }))
+      const streaming = test.method === 'STREAM'
+      const response = await apiFetch(test.path, {
+        method:streaming ? 'POST' : test.method, signal:controller.signal,
+        headers:{ 'Content-Type':'application/json', ...(streaming ? {
+          'X-LLM-Key':llmKey.trim(), 'X-LLM-Provider':llmProvider || 'anthropic',
+          'X-LLM-Model':llmModel || '', 'X-LLM-Base-Url':llmBaseUrl?.trim() || '',
+          'X-LLM-Style':llmStyle || (llmProvider === 'anthropic' ? 'anthropic' : llmProvider === 'gemini' ? 'gemini' : 'openai'),
+        } : {}) },
+        body:test.body ? JSON.stringify(test.body) : undefined,
+      }, test.id === 'health' ? { auth:false, locale:false } : undefined)
+      if (streaming) {
+        if (!response.ok) throw new Error(apiErrorMessage(await readJsonResponse(response).catch(() => ({})), response.status))
+        let text = ''
+        await readAgentStream(response, event => { if (event.text) text += event.text })
+        if (!text.trim()) throw new Error('流已结束，但没有返回回答正文')
+        update({ status:'ok', msg:`流式回答完整接收 · ${Date.now() - started} ms；未评定内容的专业正确性。` })
+      } else {
+        const json = await readJsonResponse(response)
+        if (!response.ok || json.success === false) throw new Error(apiErrorMessage(json, response.status))
+        if (json.data == null && test.id !== 'health') throw new Error('接口未返回数据')
+        update({ status:'ok', msg:`接口返回正常 · ${Date.now() - started} ms` })
+      }
+    } catch (error) {
+      update({ status:controller.signal.aborted ? 'skip' : 'error', msg:controller.signal.aborted
+        ? (controller.signal.reason === 'timeout' ? '45 秒内未完成，已中止；可单独重试。' : '测试已停止。') : error.message })
+    } finally { clearTimeout(timer); if (controllers.current.get(test.id) === controller) controllers.current.delete(test.id) }
   }
 
-  const runAll = async () => {
-    for (const t of TESTS) await runTest(t)
+  async function runLocal() {
+    if (batchLock.current || controllers.current.size) return
+    batchLock.current = true; setBatch(true)
+    const current = generation.current
+    try {
+      for (const test of TESTS.filter(item => item.method !== 'STREAM')) {
+        if (current !== generation.current) break
+        await runTest(test)
+      }
+    } finally { if (current === generation.current) { batchLock.current = false; setBatch(false) } }
   }
-
-  const STATUS_COLOR = { ok:'#3de088', err:'var(--red-light)', running:'var(--accent)', skip:'var(--text-muted)' }
-
-  return (
-    <div className="card">
-      <div className="card-title">🧪 API 连通性测试</div>
-      <div style={{ fontSize:'var(--text-sm)', color:'var(--text-muted)', marginBottom:'0.75rem' }}>
-        直接从浏览器测试每个后端接口和 AI 顾问 · 当前后端: <code style={{ color:'var(--accent)' }}>{apiBaseUrl}</code>
-      </div>
-
-      <button className="btn btn-primary btn-sm" onClick={runAll} style={{ marginBottom:'0.75rem' }}>
-        ▶ 全部测试
-      </button>
-
-      <div style={{ display:'flex', flexDirection:'column', gap:'0.35rem' }}>
-        {TESTS.map(t => {
-          const r = results[t.id]
-          const isRunning = running[t.id]
-          return (
-            <div key={t.id} style={{
-              display:'flex', alignItems:'center', gap:'0.6rem',
-              padding:'0.5rem 0.75rem',
-              background:'var(--bg-raised)', borderRadius:'var(--r-sm)',
-              border:`1px solid ${r?.status==='ok' ? 'rgba(61,224,136,0.25)' : r?.status==='err' ? 'rgba(200,64,42,0.3)' : 'var(--border)'}`,
-            }}>
-              <button className="btn btn-sm" onClick={() => runTest(t)}
-                disabled={isRunning}
-                style={{ padding:'0.2rem 0.6rem', fontSize:'var(--text-xs)', minWidth:'44px' }}>
-                {isRunning ? '…' : '测试'}
-              </button>
-              <span style={{ width:'80px', fontSize:'var(--text-sm)', fontWeight:500, color:'var(--text-primary)', flexShrink:0 }}>
-                {t.label}
-              </span>
-              <span style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', width:'30px', flexShrink:0 }}>
-                {t.method === 'STREAM' ? 'SSE' : t.method}
-              </span>
-              <span style={{ flex:1, fontSize:'var(--text-sm)', fontFamily:'var(--font-mono)',
-                color: r ? STATUS_COLOR[r.status] : 'var(--text-muted)',
-                overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
-                {r ? r.msg : '点击测试'}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-
-      {Object.values(results).some(r => r.status === 'err') && (
-        <div style={{ marginTop:'0.75rem', padding:'0.6rem 0.8rem',
-          background:'var(--red-glow)', border:'1px solid rgba(200,64,42,0.3)',
-          borderRadius:'var(--r-sm)', fontSize:'var(--text-sm)', color:'var(--text-secondary)',
-          fontFamily:'var(--font-serif)', lineHeight:1.7 }}>
-          常见排查：① 确认后端服务已启动 ② AI顾问测试需先在上方配置 API Key ③ 若前后端不同源，请到"API 连接"中手动填写后端地址
-        </div>
-      )}
-    </div>
-  )
+  function stop() {
+    generation.current++
+    controllers.current.forEach(controller => controller.abort())
+    controllers.current.clear(); batchLock.current = false; setBatch(false)
+    setResults(items => Object.fromEntries(Object.entries(items).map(([id, item]) => [id, item.status === 'running' ? { status:'skip', msg:'测试已停止。' } : item])))
+  }
+  const busy = batch || Object.values(results).some(item => item.status === 'running')
+  return <section className="api-diagnostics" aria-label="接口连通性检查">
+    <p>使用固定的测试参数，只检查接口与响应，不保存命盘，也不代表传统规则已通过专业验收。</p>
+    <p>当前后端：<code>{apiBaseUrl || '当前站点（同源）'}</code></p>
+    <div className="api-diagnostic-actions"><button className="btn btn-primary" disabled={busy} onClick={runLocal}>检查本地功能</button>
+      {busy && <button className="btn" onClick={stop}>停止检查</button>}</div>
+    <p className="api-ai-notice">AI 问答须单独点击测试，会调用当前配置的模型服务，可能产生费用。</p>
+    <div className="api-diagnostic-list">{TESTS.map(test => {
+      const result = results[test.id]
+      return <article key={test.id} className={'api-diagnostic-row ' + (result?.status || '')}>
+        <div><strong>{test.label}</strong><small>{test.method === 'STREAM' ? '外部模型 · SSE' : test.method}</small></div>
+        <p role="status">{result?.msg || '尚未检查'}</p>
+        <button className="btn btn-sm" disabled={batch || result?.status === 'running'} onClick={() => runTest(test)}>{result?.status === 'running' ? '检查中…' : test.method === 'STREAM' ? '测试 AI' : '测试'}</button>
+      </article>
+    })}</div>
+  </section>
 }

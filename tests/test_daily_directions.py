@@ -42,7 +42,7 @@ def test_daily_directions_vary_and_dimension():
     from core.fengshui.xuankong_advanced import get_daily_directions
     whs = {get_daily_directions(datetime(2026, 3, 1) + timedelta(days=i))["wuhuang"]["dir"] for i in range(15)}
     assert len(whs) >= 6
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     yz = c.post("/api/v1/fengshui/yangzhai_sanyao", json={"men": "坎", "zhu": "巽", "zao": "震"}).json()["data"]

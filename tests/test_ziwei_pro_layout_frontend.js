@@ -15,6 +15,7 @@ const React = require('react')
 const ReactDOMServer = require('react-dom/server')
 const fs = require('fs')
 const path = require('path')
+const PROJECT_ROOT = path.resolve(__dirname, '..')
 
 let passed = 0, failed = 0
 function assert(cond, msg) {
@@ -34,7 +35,7 @@ const newComponents = [
   'ZiweiDirections.jsx',
 ]
 for (const f of newComponents) {
-  const fp = path.join('/home/claude/bagua_project_build/frontend/src/pages/ZiWei', f)
+  const fp = path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei', f)
   assert(fs.existsSync(fp), `文件存在: ${f}`)
 }
 
@@ -44,7 +45,7 @@ for (const f of newComponents) {
 console.log('\n' + '='.repeat(70))
 console.log('TEST 2: ZiweiCenterPanel — 中宫信息板字段')
 console.log('='.repeat(70))
-const centerSrc = fs.readFileSync('/home/claude/bagua_project_build/frontend/src/pages/ZiWei/ZiweiCenterPanel.jsx', 'utf8')
+const centerSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei/ZiweiCenterPanel.jsx'), 'utf8')
 
 assert(centerSrc.includes('SHISHEN_COLOR'), '十神颜色定义')
 assert(centerSrc.includes("'比肩'") && centerSrc.includes("'劫财'"), '十神 — 比劫')
@@ -68,19 +69,13 @@ assert(centerSrc.includes('时↓') && centerSrc.includes('时↑'), '时切换�
 console.log('\n' + '='.repeat(70))
 console.log('TEST 3: ZiweiTimePanel — 5 行时间盘')
 console.log('='.repeat(70))
-const timeSrc = fs.readFileSync('/home/claude/bagua_project_build/frontend/src/pages/ZiWei/ZiweiTimePanel.jsx', 'utf8')
+const timeSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei/ZiweiTimePanel.jsx'), 'utf8')
 
-assert(timeSrc.includes('大限'), '大限行')
-assert(timeSrc.includes('流年'), '流年行')
-assert(timeSrc.includes('流月'), '流月行')
-assert(timeSrc.includes('流日'), '流日行')
-assert(timeSrc.includes('流时'), '流时行')
-assert(timeSrc.includes("'子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'"), '12 时辰名')
-assert(timeSrc.includes('正') && timeSrc.includes('腊'), '12 月名（含腊月）')
-assert(timeSrc.includes('初一') || timeSrc.includes("初' + "), '农历日名')
-assert(timeSrc.includes('onAgeChange'), '大限切换回调')
-assert(timeSrc.includes('onYearChange'), '流年切换回调')
-assert(timeSrc.includes('onMonthChange'), '流月切换回调')
+assert(timeSrc.includes('onAgeChange') && timeSrc.includes('onYearChange'), '大限与流年各有实际选择')
+assert(timeSrc.includes('palaces.filter') && timeSrc.includes('decadal_range'), '大限取紫微宫位记录')
+assert(!timeSrc.includes('bazi?.dayun'), '八字大运不可代替紫微大限')
+assert(timeSrc.includes('month.days') && timeSrc.includes('is_leap'), '月日历按实际闰月和日数选择')
+assert(timeSrc.includes('onObserve(panel.year'), '月、日、时由明确日期送交运限引擎')
 
 // ──────────────────────────────────────────────────────
 // TEST 4: ZiweiDirections 8 方位
@@ -88,7 +83,7 @@ assert(timeSrc.includes('onMonthChange'), '流月切换回调')
 console.log('\n' + '='.repeat(70))
 console.log('TEST 4: ZiweiDirections — 8 方位边缘')
 console.log('='.repeat(70))
-const dirSrc = fs.readFileSync('/home/claude/bagua_project_build/frontend/src/pages/ZiWei/ZiweiDirections.jsx', 'utf8')
+const dirSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei/ZiweiDirections.jsx'), 'utf8')
 
 assert(dirSrc.includes('正南方'), '正南方')
 assert(dirSrc.includes('正北方'), '正北方')
@@ -105,7 +100,7 @@ assert(dirSrc.includes('西偏南'), '西偏南')
 console.log('\n' + '='.repeat(70))
 console.log('TEST 5: ZiWeiPage 集成 3 个新组件')
 console.log('='.repeat(70))
-const pageSrc = fs.readFileSync('/home/claude/bagua_project_build/frontend/src/pages/ZiWei/ZiWeiPage.jsx', 'utf8')
+const pageSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei/ZiWeiPage.jsx'), 'utf8')
 
 assert(pageSrc.includes("import ZiweiCenterPanel"), '导入 ZiweiCenterPanel')
 assert(pageSrc.includes("import ZiweiTimePanel"), '导入 ZiweiTimePanel')
@@ -114,7 +109,7 @@ assert(pageSrc.includes('<ZiweiCenterPanel'), '使用 ZiweiCenterPanel')
 assert(pageSrc.includes('<ZiweiTimePanel'), '使用 ZiweiTimePanel')
 assert(pageSrc.includes('<ZiweiDirections>'), '使用 ZiweiDirections 包裹')
 assert(pageSrc.includes('baziOverlay={result.bazi_overlay}'), '传 bazi_overlay 给中宫')
-assert(pageSrc.includes('timePanel={result.time_panel}'), '传 time_panel 给时间盘')
+assert(/timePanel=\{[^\n]*tripleData\?\.time_panel[^\n]*decadeData\?\.time_panel[^\n]*result\.time_panel/.test(pageSrc), '时间盘随流年与大限切换，回到本命数据')
 
 // ──────────────────────────────────────────────────────
 // TEST 6: 渲染中宫面板
@@ -183,35 +178,13 @@ console.log('='.repeat(70))
   const ZiweiTimePanel = require('/tmp/test_build/ZiweiTimePanel.js').default
   
   const html = ReactDOMServer.renderToStaticMarkup(React.createElement(ZiweiTimePanel, {
-    bazi: {
-      dayun: [
-        { start_age:1, end_age:10, ganzhi:'童限', start_year:1990 },
-        { start_age:9, end_age:18, ganzhi:'癸未', start_year:1998 },
-        { start_age:19, end_age:28, ganzhi:'甲申', start_year:2008 },
-      ],
-      qiyun: { summary:'7年9月25天起运' },
-    },
-    timePanel: {
-      months: [
-        { lunar_month:1, month_name:'正月', ganzhi:'庚寅' },
-        { lunar_month:2, month_name:'二月', ganzhi:'辛卯' },
-      ],
-    },
-    selectedAge: 30,
+    palaces:[{index:2,name:'命宫',decadal_range:[5,14]},{index:3,name:'父母宫',decadal_range:[15,24]}],
+    bazi:{dayun:[{ganzhi:'错误混入',start_age:8,end_age:17}],qiyun:{summary:'不是紫微大限'}},
+    timePanel:{year:2025, months:[{lunar_month:6,month_index:7,is_leap:true,month_name:'闰六月',days:29,ganzhi:'癸未',first_day_ganzhi:'乙未',first_solar_date:'2025-07-25'}]},
+    birthYear:1990,selectedYear:2025,selectedAge:16
   }))
-  
-  assert(html.includes('时间盘'), '标题')
-  assert(html.includes('大限'), '大限行')
-  assert(html.includes('流年'), '流年行')
-  assert(html.includes('流月'), '流月行')
-  assert(html.includes('流日'), '流日行')
-  assert(html.includes('流时'), '流时行')
-  assert(html.includes('童限'), '童限显示')
-  assert(html.includes('癸未'), '大运干支')
-  assert(html.includes('正月'), '流月正月')
-  assert(html.includes('初一'), '流日初一')
-  assert(html.includes('子') && html.includes('亥'), '流时子+亥')
-  assert(html.includes('7年9月25天起运'), '起运标题')
+  for(const label of ['十二大限','5–14','15–24','闰六月','查看流年','初一','廿九','子时','亥时','乙未日','排此日时']) assert(html.includes(label) || html.replaceAll('<!-- -->','').includes(label),label)
+  assert(!html.includes('错误混入') && !html.includes('不是紫微大限') && !html.includes('三十</option>'), '不混用八字记录，不提供虚构的第三十日')
 }
 
 // ──────────────────────────────────────────────────────

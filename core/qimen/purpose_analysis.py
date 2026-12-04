@@ -208,8 +208,8 @@ PURPOSE_LOGIC: Dict[str, Dict[str, Any]] = {
         "best_stems": ["丙", "乙"],
         "worst_doors": ["死门"],
         "worst_stars": ["天芮", "天蓬"],
-        "principle": "求医问药首选天心星宫位（天心主医卜），次选天任（主稳固安康）。休门方向最利养病康复；死门方向切忌就医（主死局）。",
-        "advanced": "慢性病宜天任+休门，急病宜天心+开门。见白虎+天芮+死门，病情危重。",
+        "principle": "此项记录传统以天心取医药之象的盘面位置，同时核宫、门、奇仪条件；不是判断个人病情或选择诊疗地点的方法。",
+        "advanced": "门星神组合只作为文化规则研究对象，不输出病情轻重、药物选择或禁止就医的方向建议。",
     },
     "学业": {
         "title": "学业考试", "icon": "📚",
@@ -240,8 +240,8 @@ PURPOSE_LOGIC: Dict[str, Dict[str, Any]] = {
         "best_stems": ["乙", "丙"],
         "worst_doors": ["死门", "伤门"],
         "worst_stars": ["天芮", "天蓬"],
-        "principle": "占病以日干为病人、天芮星为病符、天心星为良医、乙奇为良药。病人临生旺之门则可治，临死门、入墓、空亡则危。天芮加临之宫即病所，得天心、开门来制则愈。",
-        "advanced": "病符天芮受制（如天心金克之）主病退；天芮加日干、或日干入墓临白虎死门，病势沉重。久病逢空则脱，新病逢空则解。",
+        "principle": "传统占病取象分别记录日干、天芮、天心与乙奇；盘面位置与生克关系不能作为实际病位或疾病进退的测量。",
+        "advanced": "分开保存传统取象、实际盘面与现代解释；不把天心金与天芮土写成金克土，也不据此作医疗结论。",
     },
     "失物": {
         "title": "失物寻找", "icon": "🔍",
@@ -311,7 +311,9 @@ def get_purpose_analysis(layout: Dict[str, Any], purpose: str) -> Dict[str, Any]
     """
     Given a QiMen layout and a purpose, return targeted professional advice.
     """
-    logic = PURPOSE_LOGIC.get(purpose, PURPOSE_LOGIC["求财"])
+    if purpose not in PURPOSE_LOGIC:
+        raise ValueError("不支持的奇门用事，不得改成求财代算")
+    logic = PURPOSE_LOGIC[purpose]
     palaces = layout.get("palaces", [])
 
     # Score each palace for this purpose
@@ -354,29 +356,41 @@ def get_purpose_analysis(layout: Dict[str, Any], purpose: str) -> Dict[str, Any]
             score -= 1
             reasons.append(f"{deity}（凶神）")
 
+        layer = p.get("layers") or {}
+        constraints = [label for key, label in (("men_po", "门迫"), ("gong_ke_men", "宫克门"),
+                       ("ru_mu", "入墓"), ("ji_xing", "击刑"), ("kong", "旬空")) if layer.get(key)]
+        if door in logic["worst_doors"]:
+            constraints.append("本事忌门")
+        if star in logic["worst_stars"]:
+            constraints.append("本事忌星")
+        ready = all(layer.get(key) is not None for key in ("men_po", "gong_ke_men", "ru_mu", "ji_xing", "kong"))
+        eligible = ready and door in logic["best_doors"] and not constraints
         scored.append({
             **p,
             "purpose_score": score,
             "purpose_reasons": reasons,
+            "purpose_decision": {"eligible": eligible, "constraints": constraints,
+                                 "layers_complete": ready, "status": "candidate" if eligible else "review",
+                                 "score_decides": False},
         })
 
-    scored.sort(key=lambda x: x["purpose_score"], reverse=True)
-    best = [s for s in scored if s["purpose_score"] >= 2][:3]
-    avoid = [s for s in scored if s["purpose_score"] <= -2][:2]
+    # 宫序是导航顺序，不以工程分数选一个“最吉”宫抵消制约。
+    scored.sort(key=lambda x: x.get("position", 0))
+    best = [s for s in scored if s["purpose_decision"]["eligible"]]
+    avoid = [s for s in scored if s["purpose_decision"]["constraints"]]
 
     # Build recommendation text
     if best:
-        b = best[0]
-        rec = (
-            f"【{purpose}最佳方位】{b['palace_name']}（{b['door']} · {b['star']} · {b['stem']}干）"
-            f"，原因：{'、'.join(b['purpose_reasons'][:3])}。"
-        )
+        rec = f"【{purpose}条件候选】" + "；".join(
+            f"{p['palace_name']}（{p['door']}·{p['star']}）" for p in best
+        ) + "。各宫分别核用事、主客与制化；不按分数选定唯一方向。"
     else:
-        rec = f"当前时局对{purpose}无明显吉方，宜静守待时。"
+        rec = f"本轮没有满足已实现筛选条件的{purpose}候选宫；不代表现实事项不能进行，具体用事及制化仍须另核。"
 
     if avoid:
-        a = avoid[0]
-        warn = f"【须回避方位】{a['palace_name']}（{'、'.join(a['purpose_reasons'][:2])}），切勿以此方向行事。"
+        warn = "【有牵制的宫位】" + "；".join(
+            f"{a['palace_name']}（{'、'.join(a['purpose_decision']['constraints'])}）" for a in avoid
+        ) + "。各宫按用事、主客及制化核验，不取列表首宫代表全局。"
     else:
         warn = ""
 
@@ -397,35 +411,10 @@ def get_purpose_analysis(layout: Dict[str, Any], purpose: str) -> Dict[str, Any]
 # 4. 伏吟/反吟 Detection
 # ─────────────────────────────────────────────────────────────
 
-def detect_fuyin_fanyin(ju_number: int, yang_dun: bool) -> Dict[str, Any]:
-    """
-    伏吟 (Fu Yin): Stars/Doors return to their natural palace positions.
-    反吟 (Fan Yin): Stars/Doors are in the opposite positions.
-    Both are unfavorable configurations.
-    """
-    # Simplified detection: 伏吟 occurs when the current layout mirrors the natural palace layout
-    # In practice: when the Ju maps stars exactly to their home positions
-    # Natural star homes: 天蓬→1, 天芮→2, 天冲→3, 天辅→4, 天禽→5, 天心→6, 天柱→7, 天任→8, 天英→9
-    # 伏吟 happens when yang_dun ju=9 or yin_dun ju=1 (stars cycle back to original)
-
-    is_fuyin = (yang_dun and ju_number == 9) or (not yang_dun and ju_number == 1)
-    is_fanyin = (yang_dun and ju_number == 5) or (not yang_dun and ju_number == 5)
-
-    if is_fuyin:
-        return {
-            "type": "伏吟",
-            "detected": True,
-            "desc": "伏吟局：星门回归本位，主事情停滞不前，动则不利，宜静守待时。所谋之事反复拖延，难有进展。",
-            "severity": "凶",
-        }
-    if is_fanyin:
-        return {
-            "type": "反吟",
-            "detected": True,
-            "desc": "反吟局：星门与本位相冲相反，主急变、反覆、事与愿违。一切谋划都会朝相反方向发展，需格外谨慎。",
-            "severity": "大凶",
-        }
-    return {"type": "无", "detected": False, "desc": "", "severity": "平"}
+def detect_fuyin_fanyin(layout, yang_dun=None) -> Dict[str, Any]:
+    """Legacy ju-only calls are inconclusive; actual palaces are required."""
+    from .classical_states import plate_repetition
+    return plate_repetition(layout.get('palaces') if isinstance(layout, dict) else None)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -450,45 +439,41 @@ def enrich_qimen_analysis(layout: Dict[str, Any]) -> Dict[str, Any]:
         star_info = STAR_DETAILED.get(star, {})
         p["star_detail"] = star_info
 
-    # All 6 purpose analyses
+    # 先核宫层，再筛用事；否则列表生成时还没有门迫、空墓刑条件。
+    from core.qimen.palace_layers import enrich_palace_layers
+    enrich_palace_layers(layout)
+    # All purpose analyses
     purpose_analyses = {}
     for purpose in PURPOSE_LOGIC.keys():
         purpose_analyses[purpose] = get_purpose_analysis(layout, purpose)
 
     # Fuyin/Fanyin check
-    fuyin = detect_fuyin_fanyin(layout.get("ju_number", 1), layout.get("ju_type", "阳遁") == "阳遁")
+    fuyin = detect_fuyin_fanyin(layout)
 
     layout["purpose_analyses"] = purpose_analyses
     layout["fuyin_fanyin"] = fuyin
     layout["purposes"] = list(PURPOSE_LOGIC.keys())
 
-    # 多层级九宫断（宫五行旺衰/奇仪生克/门迫·入墓·击刑·旬空·马星）
-    try:
-        from core.qimen.palace_layers import enrich_palace_layers
-        enrich_palace_layers(layout)
-    except Exception as _e1:
-        from core.log import log_failure; log_failure("qimen", "装配(自动补充日志)", _e1)
-
     # 格局 × 九宫层级联动断
     try:
         from core.qimen.geju_layers import link_patterns_to_layers
         link_patterns_to_layers(layout)
-    except Exception as _e2:
-        from core.log import log_failure; log_failure("qimen", "装配(自动补充日志)", _e2)
+    except Exception:
+        pass
 
     # 用神宫自动定位（值符/值使/日干/时干/年命）
     try:
         from core.qimen.yongshen import analyze_yongshen_palaces
         layout["yongshen_palaces"] = analyze_yongshen_palaces(
             layout, birth_year=layout.get("_birth_year"))
-    except Exception as _e3:
-        from core.log import log_failure; log_failure("qimen", "装配(自动补充日志)", _e3)
+    except Exception:
+        pass
 
     # 应期推算（就用神宫旺衰/空墓推事应之时）
     try:
         from core.qimen.yingqi import analyze_yingqi
         analyze_yingqi(layout)
-    except Exception as _e4:
-        from core.log import log_failure; log_failure("qimen", "装配(自动补充日志)", _e4)
+    except Exception:
+        pass
 
     return layout

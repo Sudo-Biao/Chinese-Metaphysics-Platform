@@ -1,0 +1,38 @@
+{
+  "edition_id": "tianyu-jing-kanripo-kr3g0024",
+  "repository": "https://github.com/kanripo/KR3g0024",
+  "source_revision": "34fa8e48c9139a9334f5b0fa204edfca4c0e4eff",
+  "expected_units": [
+    {
+      "key": "KR3g0024_001.txt",
+      "title": "天玉經卷一"
+    },
+    {
+      "key": "KR3g0024_002.txt",
+      "title": "卷二"
+    },
+    {
+      "key": "KR3g0024_003.txt",
+      "title": "卷三 / 天玉經外編"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "已人工查看上游目录并核对预期篇章数；目录快照与固定提交一并归档。",
+  "known_gaps": [],
+  "domains": [
+    "fengshui"
+  ],
+  "global_core": false,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://krx.kanripo.org/edition/CBETA/KR6i0560/",
+    "https://www.hcts.uni-heidelberg.de/en/research/heidelberg-research-architecture/digital-humanities-in-east-asian-studies"
+  ],
+  "rights_verified": true,
+  "attribution": "古籍原著属公有领域；电子文本及编排来源 Kanseki Repository / Christian Wittern 与贡献者；依 CC BY-SA 4.0 保留署名与相同方式共享。",
+  "retrieved_at": "2026-10-14T03:56:55.112405+00:00",
+  "collation_status": "not_collated_against_scans",
+  "catalog_sha256": "8834dfe1242af90368e86cc57cbdbf5641c966d522fd86f9ac94a5e20d2fb12d",
+  "edition_scope": "Kanripo 校录三卷，含外编；底本细节待核"
+}

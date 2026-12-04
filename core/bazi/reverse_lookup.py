@@ -1,104 +1,59 @@
-"""
-core/bazi/reverse_lookup.py
-===========================
-八字反查 — Given four pillars (干支), find possible birth dates.
-Searches a year range and returns matching dates.
-"""
+"""按本项目正向排盘的节气及日界反查，返回精确的有效时间区间。"""
 from datetime import datetime, timedelta
-from typing import List, Dict, Any, Optional
-from core.bazi.chart import build_chart
+from core.bazi.chart import _year_ganzhi, _month_ganzhi, _day_ganzhi, _hour_ganzhi
+from core.calendar.solar_terms import get_jie_dates
+from core.calendar.ganzhi import ganzhi_from_index
+
+_VALID = {"".join(ganzhi_from_index(i)) for i in range(60)}
 
 
-def reverse_lookup(
-    year_gz: str,
-    month_gz: Optional[str] = None,
-    day_gz: Optional[str] = None,
-    hour_gz: Optional[str] = None,
-    year_range: tuple = (1940, 2050),
-) -> List[Dict[str, Any]]:
-    """
-    Find birth dates matching the given GanZhi pillars.
-    
-    At minimum year_gz is required. Additional pillars narrow results.
-    Returns list of {date, hour, year_pillar, month_pillar, day_pillar, hour_pillar}.
-    """
+def reverse_lookup(year_gz, month_gz=None, day_gz=None, hour_gz=None, year_range=(1940, 2050)):
+    """每个区间左闭右开，UTC+08:00钟表时，午夜换日；不静默截断结果。"""
+    for value in (year_gz, month_gz, day_gz, hour_gz):
+        if value and value not in _VALID:
+            raise ValueError("请输入六十甲子中的有效干支")
+    start, end = map(int, year_range)
+    if not year_gz or not 1900 <= start <= end <= 2100:
+        raise ValueError("须提供年干支，反查年份须在1900至2100之间且起年不大于止年")
     results = []
-    
-    for year in range(year_range[0], year_range[1] + 1):
-        for month in range(1, 13):
-            for day in range(1, 32):
-                try:
-                    # Validate date
-                    dt = datetime(year, month, day)
-                except ValueError:
+    for year in range(start, end + 1):
+        # 立春前后只可能属于这两个干支年，先滤掉其余59年，避免全时辰穷举。
+        if year_gz not in {"".join(ganzhi_from_index((year - 1984) % 60)),
+                          "".join(ganzhi_from_index((year - 1985) % 60))}:
+            continue
+        boundaries = {}
+        for _, instant in get_jie_dates(year):
+            # 正向接口精度为分钟：交节所在分钟若尚未交节，下一分钟才有效。
+            minute = instant.replace(second=0, microsecond=0)
+            if minute < instant:
+                minute += timedelta(minutes=1)
+            boundaries.setdefault(minute.date(), []).append(minute)
+        dt = datetime(year, 1, 1)
+        while dt.year == year:
+            dg = "".join(_day_ganzhi(dt))
+            if day_gz and dg != day_gz:
+                dt += timedelta(days=1)
+                continue
+            points = {dt, dt + timedelta(days=1), *boundaries.get(dt.date(), [])}
+            if hour_gz:
+                points.update(dt.replace(hour=h) for h in range(1, 24, 2))
+            points = sorted(points)
+            for left, right in zip(points, points[1:]):
+                yg = "".join(_year_ganzhi(left))
+                mg = "".join(_month_ganzhi(left, yg[0]))
+                hg = "".join(_hour_ganzhi(left, dg[0]))
+                if (yg != year_gz or (month_gz and mg != month_gz) or (hour_gz and hg != hour_gz)):
                     continue
-                
-                # Quick year check first (cheapest)
-                chart = build_chart(year, month, day, 12, 0)
-                y_gz = chart["year_pillar"]["tiangan"] + chart["year_pillar"]["dizhi"]
-                if y_gz != year_gz:
-                    continue
-                
-                # Month check
-                m_gz = chart["month_pillar"]["tiangan"] + chart["month_pillar"]["dizhi"]
-                if month_gz and m_gz != month_gz:
-                    continue
-                
-                # Day check
-                d_gz = chart["day_pillar"]["tiangan"] + chart["day_pillar"]["dizhi"]
-                if day_gz and d_gz != day_gz:
-                    continue
-                
-                # Hour check — try all 12 hours if specified
-                if hour_gz:
-                    for h in [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]:
-                        hc = build_chart(year, month, day, h, 0)
-                        h_gz = hc["hour_pillar"]["tiangan"] + hc["hour_pillar"]["dizhi"]
-                        if h_gz == hour_gz:
-                            results.append({
-                                "date": f"{year}-{month:02d}-{day:02d}",
-                                "hour": h,
-                                "year_gz": y_gz,
-                                "month_gz": m_gz,
-                                "day_gz": d_gz,
-                                "hour_gz": h_gz,
-                            })
-                else:
-                    results.append({
-                        "date": f"{year}-{month:02d}-{day:02d}",
-                        "hour": None,
-                        "year_gz": y_gz,
-                        "month_gz": m_gz,
-                        "day_gz": d_gz,
-                        "hour_gz": None,
-                    })
-                
-                if len(results) >= 100:
-                    return results
-    
+                row = {"date": left.strftime("%Y-%m-%d"), "hour": left.hour if hour_gz else None,
+                       "minute": left.minute if hour_gz else None, "year_gz": yg, "month_gz": mg,
+                       "day_gz": dg, "hour_gz": hg if hour_gz else None,
+                       "interval_start": left.isoformat(timespec="minutes"),
+                       "interval_end": right.isoformat(timespec="minutes"),
+                       "interval_semantics": "左闭右开", "time_basis": "UTC+08:00钟表时、午夜换日、分钟精度"}
+                results.append(row)
+            dt += timedelta(days=1)
     return results
 
 
-def quick_reverse(year_gz: str, day_gz: str,
-                  year_range: tuple = (1960, 2030)) -> List[Dict[str, Any]]:
-    """Quick reverse: only year + day GanZhi (most common use case)."""
-    results = []
-    for year in range(year_range[0], year_range[1] + 1):
-        for month in range(1, 13):
-            for day in range(1, 32):
-                try:
-                    datetime(year, month, day)
-                except ValueError:
-                    continue
-                chart = build_chart(year, month, day, 12, 0)
-                y = chart["year_pillar"]["tiangan"] + chart["year_pillar"]["dizhi"]
-                d = chart["day_pillar"]["tiangan"] + chart["day_pillar"]["dizhi"]
-                if y == year_gz and d == day_gz:
-                    m = chart["month_pillar"]["tiangan"] + chart["month_pillar"]["dizhi"]
-                    results.append({
-                        "date": f"{year}-{month:02d}-{day:02d}",
-                        "year_gz": y, "month_gz": m, "day_gz": d,
-                    })
-                    if len(results) >= 50:
-                        return results
-    return results
+def quick_reverse(year_gz, day_gz, year_range=(1960, 2030)):
+    return reverse_lookup(year_gz, day_gz=day_gz, year_range=year_range)

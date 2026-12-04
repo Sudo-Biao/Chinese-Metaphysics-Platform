@@ -5,21 +5,137 @@
  */
 import { useSettingsStore } from '../store/settingsStore';
 
-async function request(method, path, body = null) {
-  const { apiBaseUrl } = useSettingsStore.getState();
-  const url = `${apiBaseUrl}${path}`;
+export function authHeaders() {
+  try {
+    const auth = JSON.parse(sessionStorage.getItem('bagua_auth') || 'null');
+    return auth?.token ? { 'X-User-Token': auth.token } : {};
+  } catch {
+    return {};
+  }
+}
 
+export async function readJsonResponse(response) {
+  const text = await response.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`服务返回了无效响应（HTTP ${response.status}）`);
+  }
+}
+
+export function apiErrorMessage(payload, status, fallback = '请求失败') {
+  const candidate = payload?.detail ?? payload?.message ?? payload?.error ?? payload?.errors;
+  if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
+  if (Array.isArray(candidate)) {
+    const messages = candidate.map(item => {
+      if (typeof item === 'string') return item;
+      const location = Array.isArray(item?.loc) ? item.loc.filter(part => part !== 'body').join('.') : '';
+      const message = item?.msg || item?.message || '';
+      return [location, message].filter(Boolean).join('：');
+    }).filter(Boolean);
+    if (messages.length) return messages.join('；');
+  }
+  return status ? `${fallback}（HTTP ${status}）` : fallback;
+}
+
+let sessionExpiryDispatched = false;
+
+function signalExpiredSession() {
+  try { sessionStorage.removeItem('bagua_auth'); } catch { /* storage unavailable */ }
+  if (sessionExpiryDispatched) return;
+  sessionExpiryDispatched = true;
+  window.dispatchEvent(new CustomEvent('bagua:session-expired'));
+  window.setTimeout(() => { sessionExpiryDispatched = false; }, 1000);
+}
+
+function localeHeaders(settings) {
+  return {
+    'X-Locale': settings.locale || 'zh-CN',
+    'X-Translation-Enabled': settings.translationEnabled === false ? '0' : '1',
+    'X-Show-Original-Classics': settings.showOriginalClassics === false ? '0' : '1',
+  };
+}
+
+export function llmHeaders(settings) {
+  if (!settings.llmProvider || settings.llmProvider === 'server') return { 'X-LLM-Provider': 'server' };
+  return {
+    'X-LLM-Key': (settings.llmKey || '').trim(),
+    'X-LLM-Provider': settings.llmProvider || 'anthropic',
+    'X-LLM-Base-Url': (settings.llmBaseUrl || '').trim(),
+    'X-LLM-Model': settings.llmModel || '',
+    'X-LLM-Style': settings.llmStyle || '',
+  };
+}
+
+/**
+ * Authenticated raw fetch for JSON and streaming endpoints.
+ * Every direct business request uses this boundary so session expiry, locale
+ * headers and base-URL handling cannot drift between pages.
+ */
+export async function apiFetch(path, options = {}, config = {}) {
+  const settings = useSettingsStore.getState();
+  const url = /^https?:\/\//i.test(path) ? path : `${settings.apiBaseUrl}${path}`;
+  const includeAuth = config.auth !== false;
+  const includeLocale = config.locale !== false;
+  const headers = {
+    ...(includeAuth ? authHeaders() : {}),
+    ...(includeLocale ? localeHeaders(settings) : {}),
+    ...(options.headers || {}),
+  };
+  const response = await fetch(url, { ...options, headers });
+  // A late response for an older account must not log out the current one.
+  if (response.status === 401 && includeAuth && headers['X-User-Token'] &&
+      headers['X-User-Token'] === authHeaders()['X-User-Token']) signalExpiredSession();
+  return response;
+}
+
+const SEMANTIC_FIELDS = ['question', 'keyword', 'query', 'focus', 'extra_context', 'purpose', 'topic'];
+
+async function normalizeRequestPayload(path, body, settings) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
+  if ((settings.locale || 'zh-CN') === 'zh-CN' || settings.translationEnabled === false) return body;
+  if (path.startsWith('/api/v1/i18n/')) return body;
+  if (!SEMANTIC_FIELDS.some(field => typeof body[field] === 'string' && body[field].trim())) return body;
+
+  const response = await apiFetch('/api/v1/i18n/normalize-payload', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders(), ...localeHeaders(settings), ...llmHeaders(settings) },
+    body: JSON.stringify({ payload: body, source_locale: settings.locale, domain: path }),
+  });
+  const result = await readJsonResponse(response);
+  if (!response.ok || result.success === false) {
+    throw new Error(apiErrorMessage(result, response.status, '输入语义标准化失败'));
+  }
+  const normalizations = result.data?.normalizations || [];
+  if (normalizations.some(item => item.translation_required)) {
+    throw new Error('当前语言的自由文本输入需要先在设置中配置翻译模型 API Key。');
+  }
+  return result.data?.payload || body;
+}
+
+async function request(method, path, body = null) {
+  const settings = useSettingsStore.getState();
   const opts = {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+      ...localeHeaders(settings),
+      ...(['/api/v1/i18n/normalize', '/api/v1/i18n/normalize-payload', '/api/v1/i18n/translate'].includes(path)
+        ? llmHeaders(settings) : {}),
+    },
   };
-  if (body) opts.body = JSON.stringify(body);
+  if (body) opts.body = JSON.stringify(await normalizeRequestPayload(path, body, settings));
 
-  const res = await fetch(url, opts);
-  const data = await res.json();
+  const res = await apiFetch(path, opts);
+  const data = await readJsonResponse(res);
 
   if (!res.ok || data.success === false) {
-    throw new Error(data.detail || data.message || `HTTP ${res.status}`);
+    const error = new Error(apiErrorMessage(data, res.status));
+    error.status = res.status;
+    error.payload = data;
+    throw error;
   }
   return data.data;
 }
@@ -84,12 +200,46 @@ export const dateApi = {
 
 // ── Knowledge ─────────────────────────────────────────────
 export const knowledgeApi = {
-  search:     (keyword, category) =>
-    get(`/api/v1/knowledge/search?keyword=${encodeURIComponent(keyword)}${category ? `&category=${encodeURIComponent(category)}` : ''}`),
+  ruleEvidence: id => get('/api/v1/knowledge/corpus/rules/' + encodeURIComponent(id)),
+  search:     async (keyword, category) => {
+    const settings = useSettingsStore.getState();
+    let canonicalKeyword = keyword;
+    if ((settings.locale || 'zh-CN') !== 'zh-CN' && settings.translationEnabled !== false && keyword?.trim()) {
+      const normalized = await localizationApi.normalize(keyword, settings.locale, 'knowledge-search');
+      if (normalized.translation_required) throw new Error('当前语言的知识检索需要先配置翻译模型 API Key。');
+      canonicalKeyword = normalized.zh_query;
+    }
+    return get(`/api/v1/knowledge/search?keyword=${encodeURIComponent(canonicalKeyword)}${category ? `&category=${encodeURIComponent(category)}` : ''}`);
+  },
   categories: () => get('/api/v1/knowledge/categories'),
   smartSearch: (keyword) => post('/api/v1/knowledge/smart-search', { keyword }),
   graph:    ()     => get("/api/v1/knowledge/yijing-graph"),
   dailyGuardian: (date) => get(`/api/v1/knowledge/daily-guardian${date ? "?date="+date : ""}`),
+  compendiumList: () => get('/api/v1/knowledge/compendium/list'),
+  compendiumDetail: (id) => get(`/api/v1/knowledge/compendium/${encodeURIComponent(id)}`),
+  books: () => get('/api/v1/knowledge/corpus/books'),
+  bookCoverage: () => get('/api/v1/knowledge/corpus/book-coverage'),
+  bookSupport: (moduleId) => get(`/api/v1/knowledge/corpus/module-support/${encodeURIComponent(moduleId)}`),
+  bookScans: () => get('/api/v1/knowledge/corpus/scans'),
+  reviewedSections: () => get('/api/v1/knowledge/corpus/reviewed-sections'),
+  reviewedSection: (id) => get(`/api/v1/knowledge/corpus/reviewed-sections/${encodeURIComponent(id)}`),
+  bookUnit: (edition, unit, offset = 0) => get(`/api/v1/knowledge/corpus/books/${encodeURIComponent(edition)}/units/${encodeURIComponent(unit)}?offset=${offset}`),
+  bookSearch: (keyword, domain = '') => get(`/api/v1/knowledge/corpus/book-search?keyword=${encodeURIComponent(keyword)}&domain=${encodeURIComponent(domain)}`),
+  detailEndpoint: (path) => {
+    if (!path.startsWith('/api/v1/knowledge/')) throw new Error('非法知识库接口路径');
+    return get(path);
+  },
+};
+
+// ── Localization boundary ─────────────────────────────────
+export const localizationApi = {
+  locales: () => get('/api/v1/i18n/locales'),
+  detect: (browserLocale='', timezone='') =>
+    get(`/api/v1/i18n/detect?browser_locale=${encodeURIComponent(browserLocale)}&timezone=${encodeURIComponent(timezone)}`),
+  normalize: (text, sourceLocale, domain='general') =>
+    post('/api/v1/i18n/normalize', { text, source_locale:sourceLocale, domain }),
+  translate: (text, targetLocale, contentKind='analysis') =>
+    post('/api/v1/i18n/translate', { text, target_locale:targetLocale, content_kind:contentKind }),
 };
 
 // ── Health ────────────────────────────────────────────────
@@ -97,12 +247,11 @@ export const systemApi = {
   // Health returns { success, data: { status, version, modules, port } }
   // Use raw fetch so we don't go through the ApiResponse unwrapper
   health: async () => {
-    const { apiBaseUrl } = useSettingsStore.getState();
     try {
-      const res = await fetch(`${apiBaseUrl}/health`, {
+      const res = await apiFetch('/health', {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' },
-      });
+      }, { auth: false, locale: false });
       if (!res.ok) return { status: 'offline' };
       const json = await res.json();
       // Handle both old format { status:'ok' } and new { success:true, data:{ status:'ok' } }

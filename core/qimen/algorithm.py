@@ -5,13 +5,13 @@ QiMen DunJia (奇门遁甲) Sanyuan Jiuju (三元九局) engine.
 
 Implements:
   • Yang/Yin dun determination (阳遁/阴遁) via exact solar terms
-  • 超接置闰 Ju calculation (proper 三元九局)
+  • 《协纪辨方书》定气远近口径：连续三元、超神接气与闰奇
   • 六仪三奇 palace placement (correct classical sequence)
   • 九宫飞布 (Luoshu flying)
   • 格局识别 (7 major patterns)
 """
 from __future__ import annotations
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict, List, Tuple, Any, Optional
 
 from core.constants import (
@@ -34,11 +34,12 @@ YIN_SEQUENCE:  List[int] = [9, 8, 7, 6, 5, 4, 3, 2, 1]
 # Eight deities in cycle order
 DEITY_ORDER: List[str] = ["值符","腾蛇","太阴","六合","白虎","玄武","九地","九天"]
 
-# Grid positions for 九宫 (row, col) in 3×3 grid (0-indexed)
+# South-up Lo Shu positions (row, col), matching the frontend and the outer
+# palace ring of the 1925 Tongzong scan, PDF page 105. Not numerical flying order.
 PALACE_GRID: Dict[int, Tuple[int,int]] = {
-    7:(0,0), 9:(0,1), 2:(0,2),
-    8:(1,0), 5:(1,1), 4:(1,2),
-    3:(2,0), 1:(2,1), 6:(2,2),
+    4:(0,0), 9:(0,1), 2:(0,2),
+    3:(1,0), 5:(1,1), 7:(1,2),
+    8:(2,0), 1:(2,1), 6:(2,2),
 }
 
 
@@ -77,7 +78,7 @@ def _is_yang_dun(dt: datetime) -> bool:
 
 
 # ─────────────────────────────────────────────────────────────
-# 2. Ju number with 超接置闰
+# 2. 局数：主盘采用协纪定气连续置闰；旧近似函数仅供历史模型对照
 # ─────────────────────────────────────────────────────────────
 
 def _estimate_ju_number(dt: datetime, yang_dun: bool) -> int:
@@ -95,7 +96,7 @@ def _estimate_ju_number(dt: datetime, yang_dun: bool) -> int:
         寒露立冬六九三  霜降小雪五八二  立秋二五八  大雪四七一
 
     （注：严格拆补法以符头甲己日定元起讫，此处用「节气后每 5 日一元」
-      近似，与主流排盘软件在绝大多数日期一致。）
+      近似；不作为主盘定局依据，也不声称与其他软件普遍一致。）
     """
     # 三元局数表：节气 → [上元, 中元, 下元]
     YANG_SANYUAN: Dict[str, list] = {
@@ -139,6 +140,99 @@ def _estimate_ju_number(dt: datetime, yang_dun: bool) -> int:
 
 
 _YUAN_NAMES = ["上元", "中元", "下元"]
+
+_YANG_SANYUAN: Dict[str, List[int]] = {
+    "冬至": [1, 7, 4], "小寒": [2, 8, 5], "大寒": [3, 9, 6],
+    "立春": [8, 5, 2], "雨水": [9, 6, 3], "惊蛰": [1, 7, 4],
+    "春分": [3, 9, 6], "清明": [4, 1, 7], "谷雨": [5, 2, 8],
+    "立夏": [4, 1, 7], "小满": [5, 2, 8], "芒种": [6, 3, 9],
+}
+_YIN_SANYUAN: Dict[str, List[int]] = {
+    "夏至": [9, 3, 6], "小暑": [8, 2, 5], "大暑": [7, 1, 4],
+    "立秋": [2, 5, 8], "处暑": [1, 4, 7], "白露": [9, 3, 6],
+    "秋分": [7, 1, 4], "寒露": [6, 9, 3], "霜降": [5, 8, 2],
+    "立冬": [6, 9, 3], "小雪": [5, 8, 2], "大雪": [4, 7, 1],
+}
+_FUTOU_YUAN_BY_BRANCH = {
+    **{branch: 0 for branch in "子午卯酉"},
+    **{branch: 1 for branch in "寅申巳亥"},
+    **{branch: 2 for branch in "辰戌丑未"},
+}
+
+
+def _recent_futou(dt: datetime) -> Tuple[datetime, str]:
+    """Return the most recent 甲/己 day that heads the current five-day unit."""
+    from core.calendar.solar_terms import day_ganzhi_at
+    for offset in range(5):
+        candidate = dt - timedelta(days=offset)
+        ganzhi = day_ganzhi_at(candidate)
+        if ganzhi and ganzhi[0] in ("甲", "己"):
+            return candidate.replace(hour=0, minute=0, second=0, microsecond=0), ganzhi
+    raise RuntimeError("无法在连续五日内定位甲己符头")
+
+
+def _get_futou_ju_context(dt: datetime) -> Dict[str, Any]:
+    """Selected Xieji dingqi recurrence; failures never fall back to approximation."""
+    from .intercalation import intercalation_context
+    context = intercalation_context(dt)
+    table = _YANG_SANYUAN if context["yang_dun"] else _YIN_SANYUAN
+    context["ju"] = table[context["jieqi"]][context["yuan_idx"]]
+    return context
+
+
+def _get_nearest_term_ju_context_legacy(dt: datetime) -> Dict[str, Any]:
+    """符头拆补定元；保留超/接状态，但尚不自动插入闰奇十五日。
+
+    Evidence: 《奇门遁甲统宗》“五日一元，遇甲己日为气交”以及
+    “甲子、己卯、甲午、己酉四上元之符头”。关联节气采用上元符头与
+    前后节气的最近关系：符头先至为超、节气先至为接。
+    """
+    from core.calendar.solar_terms import SOLAR_TERM_NAMES, _get_solarterm_dt
+
+    futou_dt, futou_gz = _recent_futou(dt)
+    yuan_idx = _FUTOU_YUAN_BY_BRANCH[futou_gz[1]]
+    upper_futou_dt = futou_dt - timedelta(days=yuan_idx * 5)
+
+    candidates: List[Tuple[str, datetime]] = []
+    for year in (dt.year - 1, dt.year, dt.year + 1):
+        for name in SOLAR_TERM_NAMES:
+            term_dt = _get_solarterm_dt(year, name)
+            if term_dt is not None:
+                candidates.append((name, term_dt))
+    if not candidates:
+        yang_dun = _is_yang_dun(dt)
+        fallback = _get_ju_context(dt, yang_dun)
+        return {
+            **fallback,
+            "yang_dun": yang_dun,
+            "futou": futou_gz,
+            "upper_futou_date": upper_futou_dt.date().isoformat(),
+            "chaojie": "历法数据缺失·回退节气分日",
+            "method_complete": False,
+        }
+
+    term_name, term_dt = min(
+        candidates,
+        key=lambda item: abs((item[1] - upper_futou_dt).total_seconds()),
+    )
+    delta_days = (upper_futou_dt.date() - term_dt.date()).days
+    chaojie = "正授" if delta_days == 0 else ("超神" if delta_days < 0 else "接气")
+    yang_dun = term_name in _YANG_SANYUAN
+    table = _YANG_SANYUAN if yang_dun else _YIN_SANYUAN
+    return {
+        "jieqi": term_name,
+        "yuan": _YUAN_NAMES[yuan_idx],
+        "yuan_idx": yuan_idx,
+        "ju": table[term_name][yuan_idx],
+        "yang_dun": yang_dun,
+        "futou": futou_gz,
+        "futou_date": futou_dt.date().isoformat(),
+        "upper_futou_date": upper_futou_dt.date().isoformat(),
+        "solar_term_time": term_dt.isoformat(),
+        "chaojie": chaojie,
+        "futou_term_delta_days": delta_days,
+        "method_complete": False,
+    }
 
 
 def _get_ju_context(dt: datetime, yang_dun: bool) -> Dict[str, Any]:
@@ -213,22 +307,13 @@ def _get_palace_stem(pos: int, ju: int, yang_dun: bool) -> str:
     """
     Assign a TianGan (天干) to each palace using 六仪三奇 (这是地盘 — 固定不动盘).
 
-    阳遁: 戊己庚辛壬癸 (六仪) + 丁丙乙 (三奇) placed starting at position 1,
-          rotating forward (坎→坤→震→巽→中→乾→兑→艮→离).
-    阴遁: Same sequence but placed starting at position 9, rotating backward.
+    《协纪辨方书》卷三十五：自局之本宫起甲子，阳顺阴逆，
+    均以戊己庚辛壬癸丁丙乙为次。阴遁不能把顺序和宫序同时反转。
+    本函数只排地盘，不把中五六仪提前移入坤二而丢失独立宫位。
     """
-    # Classical 阳遁 sequence: 六仪三奇 in Luoshu order from pos 1
-    YANG_STEM_SEQ = ["戊", "己", "庚", "辛", "壬", "癸", "丁", "丙", "乙"]
-    YIN_STEM_SEQ  = ["戊", "乙", "丙", "丁", "癸", "壬", "辛", "庚", "己"]
-
-    seq    = YANG_STEM_SEQ if yang_dun else YIN_STEM_SEQ
-    order  = YANG_SEQUENCE if yang_dun else YIN_SEQUENCE
-    offset = (ju - 1) % 9
-
-    # Rotate the order by offset so Ju 1 starts at pos 1, Ju 2 at pos 2, etc.
-    rotated_order = order[offset:] + order[:offset]
-    stem_map      = {rotated_order[i]: seq[i] for i in range(9)}
-    return stem_map.get(pos, "戊")
+    if pos not in range(1, 10) or ju not in range(1, 10):
+        raise ValueError('九宫位置与局数必须在一至九之间')
+    return '戊己庚辛壬癸丁丙乙'[((pos - ju) * (1 if yang_dun else -1)) % 9]
 
 
 # ─────────────────────────────────────────────────────────────
@@ -274,21 +359,66 @@ XUNSHOU_LIUYI = {
     "己未":"癸", "庚申":"癸", "辛酉":"癸", "壬戌":"癸", "癸亥":"癸",
 }
 
+_NATURAL_DOOR = {
+    1: "休门", 2: "死门", 3: "伤门", 4: "杜门",
+    6: "开门", 7: "惊门", 8: "生门", 9: "景门",
+}
+_DOOR_RING = [1, 8, 3, 4, 9, 2, 7, 6]
+_NATURAL_STAR = {1: '天蓬', 2: '天芮', 3: '天冲', 4: '天辅', 5: '天禽',
+                 6: '天心', 7: '天柱', 8: '天任', 9: '天英'}
+FLYING_PLATE_SOURCE = 'https://www.shidianguji.com/zh/book/SK1619/chapter/1l9lm1lgevsir'
+
+
+def _hour_index_in_xun(hour_ganzhi: str) -> int:
+    """甲时=0 … 癸时=9 within the current ten-hour xun."""
+    from core.calendar.ganzhi import ganzhi_index
+    if len(hour_ganzhi) < 2:
+        return 0
+    return ganzhi_index(hour_ganzhi[0], hour_ganzhi[1]) % 10
+
+
+def _calculate_zhishi_position(
+    xunshou_palace: int, hour_ganzhi: str, yang_dun: bool
+) -> int:
+    """值使加时支：由旬首宫按旬内时序，阳顺阴逆数九宫。
+
+    中五无门，落中按《统宗》甲辰寄坤之例寄坤二。
+    """
+    step = _hour_index_in_xun(hour_ganzhi)
+    direction = 1 if yang_dun else -1
+    position = ((xunshou_palace - 1 + direction * step) % 9) + 1
+    return 2 if position == 5 else position
+
+
+def _rotate_door_plate(base_palace: int, target_palace: int) -> Dict[int, str]:
+    """Rotate all eight doors so the xun's chief door reaches target_palace."""
+    base = 2 if base_palace == 5 else base_palace
+    target = 2 if target_palace == 5 else target_palace
+    if base not in _DOOR_RING or target not in _DOOR_RING:
+        return dict(_NATURAL_DOOR)
+    offset = (_DOOR_RING.index(target) - _DOOR_RING.index(base)) % 8
+    rotated: Dict[int, str] = {}
+    for natural_palace, door in _NATURAL_DOOR.items():
+        destination = _DOOR_RING[(_DOOR_RING.index(natural_palace) + offset) % 8]
+        rotated[destination] = door
+    rotated[5] = "中"
+    return rotated
+
 
 def calculate_heavenly_plate(palaces_with_di_pan: List[Dict],
                                 hour_ganzhi: str,
                                 yang_dun: bool,
                                 ju: int = 1) -> Dict[int, str]:
     """
-    计算天盘（动盘） — 《奇门遁甲秘笈大全·天盘飞布章》正法
+    计算天盘奇仪 — 《协纪辨方书》卷三十五所列九宫飞布法。
 
     完整规则：
       1. 找时干 G 所在旬首 → 旬首对应的六仪 X（值符六仪）
       2. 找 X 在地盘上的位置 P_x（这是「值符宫」）
-         - 值符宫的九星 = 天蓬星（值符首星）实际所在
+         - 本位九星是本旬值符星，不恒为天蓬
       3. 找时干 G 在地盘上的位置 P_g（这是「时干宫」）
-      4. 天盘飞布：值符宫的所有内容（含 X 仪 + 天蓬星 + 八神）
-         「乘」到时干宫位置，其余宫位按洛书飞星顺序同步推进
+      4. 奇仪与其本位九星同移；八神另按八宫顺逆排，不混作九宫平移。
+         本函数仅返回奇仪，build_flying_palaces 同步九星、八门、八神。
     
     返回：{position: 天盘天干}
     """
@@ -334,8 +464,8 @@ def calculate_heavenly_plate(palaces_with_di_pan: List[Dict],
     YIN_BACKWARD = [9, 8, 7, 6, 5, 4, 3, 2, 1]
     flow_order = YANG_FORWARD if yang_dun else YIN_BACKWARD
     
-    # 注意：中宫 5 在传统奇门中不直接参与飞星，需要"借宫"
-    # 正法：中宫的内容寄于坤宫（2）— 但若值符不在中宫则一般飞布无问题
+    # 本处采用九宫飞布（原书另注九星顺转八卦为一说）。原书阳一乙丑
+    # 例天心在中五，故不得把九星的中五一律折入坤二；八门另作寄宫。
     
     try:
         zhifu_idx = flow_order.index(zhifu_pos)
@@ -359,6 +489,37 @@ def calculate_heavenly_plate(palaces_with_di_pan: List[Dict],
     return heavenly_plate
 
 
+def build_flying_palaces(ju: int, yang_dun: bool, hour_ganzhi: str) -> List[Dict[str, Any]]:
+    """Hour-dependent four layers with a pinned nine-palace flying method.
+
+    Exact reference cases: 协纪辨方书卷三十五，阳一乙丑、阴九丙寅。
+    This does not calculate the ju or claim to implement intercalation.
+    """
+    if hour_ganzhi not in XUNSHOU_LIUYI:
+        raise ValueError('需要有效时干支，不能默认成甲子时')
+    ground = {pos: _get_palace_stem(pos, ju, yang_dun) for pos in range(1, 10)}
+    origin = {stem: pos for pos, stem in ground.items()}
+    chief_yi = XUNSHOU_LIUYI[hour_ganzhi]
+    chief_base = origin[chief_yi]
+    heavenly = calculate_heavenly_plate(
+        [{'position': pos, 'stem': stem} for pos, stem in ground.items()], hour_ganzhi, yang_dun, ju)
+    chief_target = next(pos for pos, stem in heavenly.items() if stem == chief_yi)
+    door_target = _calculate_zhishi_position(chief_base, hour_ganzhi, yang_dun)
+    doors = _rotate_door_plate(chief_base, door_target)
+    # Eight deities belong to the outer eight-palace ring. Middle chief uses
+    # 坤二 for this layer only, without relocating the nine-palace star itself.
+    deity_origin = _DOOR_RING.index(2 if chief_target == 5 else chief_target)
+    direction = 1 if yang_dun else -1
+    deities = {_DOOR_RING[(deity_origin + direction * i) % 8]: name for i, name in enumerate(DEITY_ORDER)}
+    return [{
+        'position': pos, 'palace_name': JIUGONG_POSITIONS[pos], 'grid': PALACE_GRID[pos],
+        'stem': ground[pos], 'di_pan': ground[pos], 'tian_pan': heavenly[pos],
+        'star': _NATURAL_STAR[origin[heavenly[pos]]], 'door': doors[pos],
+        'deity': deities.get(pos, '——'), 'is_auspicious': doors[pos] in BAMEN_AUSPICIOUS,
+        'is_zhifu': pos == chief_target, 'is_zhishi': pos == door_target,
+    } for pos in range(1, 10)]
+
+
 # ─────────────────────────────────────────────────────────────
 # 4. 格局识别 (Pattern Detection)
 # ─────────────────────────────────────────────────────────────
@@ -369,78 +530,18 @@ def detect_qimen_patterns(palaces: List[Dict[str, Any]],
     """Detect major QiMen patterns (奇门格局). Returns [{name, desc, severity}]."""
     patterns = []
 
-    star_pos  = {p["star"]:  p["position"] for p in palaces}
-    door_pos  = {p["door"]:  p["position"] for p in palaces}
-    stem_pos  = {p["stem"]:  p["position"] for p in palaces}
-    pos_map   = {p["position"]: p for p in palaces}
-
-    AUSPICIOUS_DOORS   = {"生门", "休门", "开门"}
-    INAUSPICIOUS_DOORS = {"死门", "伤门", "惊门", "杜门"}
-    SAN_QI             = {"乙", "丙", "丁"}
-
-    # 三奇得使 — 乙丙丁 all in auspicious doors
-    if SAN_QI.issubset(stem_pos):
-        if all(pos_map.get(stem_pos[q],{}).get("door","") in AUSPICIOUS_DOORS
-               for q in SAN_QI):
-            patterns.append({"name":"三奇得使","severity":"auspicious",
-                "desc":"乙丙丁三奇皆临生休开吉门，诸事大吉，出行求财皆利"})
-
-    # 三奇入墓 — 三奇落土宫(2坤/5中/8艮)
-    EARTH_POS = {2, 5, 8}
-    if any(stem_pos.get(q,0) in EARTH_POS for q in SAN_QI):
-        patterns.append({"name":"三奇入墓","severity":"inauspicious",
-            "desc":"三奇乙丙丁入土宫（坤艮中），谋事受阻，贵人难助"})
-
-    # 伏吟 — majority of stars in home positions
-    HOME = {"天蓬":1,"天芮":2,"天冲":3,"天辅":4,"天禽":5,
-             "天心":6,"天柱":7,"天任":8,"天英":9}
-    at_home = sum(1 for s,p in HOME.items() if star_pos.get(s)==p)
-    if at_home >= 6:
-        patterns.append({"name":"伏吟格","severity":"inauspicious",
-            "desc":"星门神俱伏，格局停滞，所谋进展艰难，宜静不宜动"})
-
-    # 反吟 — stars in opposite positions
-    OPP = {1:9,9:1,2:8,8:2,3:7,7:3,4:6,6:4,5:5}
-    rev = sum(1 for s,h in HOME.items() if star_pos.get(s)==OPP.get(h))
-    if rev >= 5:
-        patterns.append({"name":"反吟格","severity":"inauspicious",
-            "desc":"星门反位，诸事有反复，进退两难，先吉后凶"})
-
-    # 青龙返首 — 值符在乾宫(pos 6) + 开门
-    zhifu_pos = next((p["position"] for p in palaces if p.get("is_zhifu")), None)
-    if zhifu_pos == 6 and pos_map.get(6,{}).get("door") == "开门":
-        patterns.append({"name":"青龙返首","severity":"auspicious",
-            "desc":"值符临乾宫开门，上下相合，大吉，利官职功名"})
-
-    # 飞鸟跌穴 — 值符值使同宫
-    zhishi_pos = next((p["position"] for p in palaces if p.get("is_zhishi")), None)
-    if zhifu_pos and zhishi_pos and zhifu_pos == zhishi_pos:
-        patterns.append({"name":"飞鸟跌穴","severity":"auspicious",
-            "desc":"值符值使同宫，吉上加吉，所求迅速成功"})
-
-    # 天网四张 — 四维(2/4/6/8)宫多凶门
-    corners = [pos_map.get(p,{}).get("door","") for p in [2,4,6,8]]
-    if sum(1 for d in corners if d in INAUSPICIOUS_DOORS) >= 3:
-        patterns.append({"name":"天网四张","severity":"inauspicious",
-            "desc":"四维凶门汇聚，逃无可逃，宜避世静守"})
-
-    # 六仪击刑 — 戊临凶门
-    wu_pos = stem_pos.get("戊", -1)
-    if wu_pos > 0 and pos_map.get(wu_pos,{}).get("door","") in INAUSPICIOUS_DOORS:
-        patterns.append({"name":"六仪击刑","severity":"inauspicious",
-            "desc":"戊临凶门，贵神受刑，事多阻挠"})
-
-    # ─── 集成完整 30+ 格局 ───
-    try:
-        from core.qimen.patterns_complete import detect_all_patterns_complete
-        extra = detect_all_patterns_complete(palaces, yang_dun, shi_gan=shi_gan)
-        existing_names = {p["name"] for p in patterns}
-        for ep in extra:
-            if ep["name"] not in existing_names:
-                patterns.append(ep)
-                existing_names.add(ep["name"])
-    except Exception as _e1:
-        from core.log import log_failure; log_failure("qimen", "装配(自动补充日志)", _e1)
+    from .classical_states import plate_repetition
+    from .patterns_complete import detect_all_patterns_complete
+    repetition = plate_repetition(palaces)
+    for name, flag in (('伏吟', 'is_fuyin'), ('反吟', 'is_fanyin')):
+        if repetition[flag]:
+            patterns.append({'name': name, 'severity': 'inauspicious', 'desc': repetition['desc'],
+                             'states': repetition['states'],
+                             'interpretation_scope': repetition['interpretation_scope'],
+                             'source': repetition['source'], 'source_url': repetition['source_url']})
+    # One source-scoped path: no corner-door / chief-and-door coincidence bypass.
+    # A detection error must surface, not silently drop classical conditions.
+    patterns.extend(detect_all_patterns_complete(palaces, yang_dun, shi_gan=shi_gan))
 
     return patterns
 
@@ -454,92 +555,23 @@ def calculate_qimen(
     yang_dun_override: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """Calculate a full QiMen DunJia layout for the given datetime."""
-    dt       = datetime(year, month, day, hour, minute)
-    yang_dun = yang_dun_override if yang_dun_override is not None else _is_yang_dun(dt)
-    _juctx   = _get_ju_context(dt, yang_dun)
-    ju       = _juctx.get("ju") or _estimate_ju_number(dt, yang_dun)
-    layout   = _fly_layout(ju, yang_dun)
-
-    # 值符宫 / 值使门 — classical method:
-    # 值符宫: the palace whose stem is the 旬首 (first stem of the current 60-cycle day)
-    #         旬首 = day tiangan rounded down to the nearest 甲/乙/丙/丁/戊/己/庚/辛/壬/癸
-    #         In standard qimen: 旬首 = day stem back-traced to the甲 of the current 旬
-    # Simplified practical approach: 值符 follows 天蓬星 (Tian Peng star)
-    # 值使门: the palace where the 时干 (hour stem) maps to
-
+    dt = datetime(year, month, day, hour, minute)
+    _juctx = _get_futou_ju_context(dt)
+    calculated_yang_dun = bool(_juctx["yang_dun"])
+    yang_dun = yang_dun_override if yang_dun_override is not None else calculated_yang_dun
+    if yang_dun_override is not None and yang_dun_override != calculated_yang_dun:
+        raise ValueError("手动阴阳遁与协纪连续超接置闰历序冲突；本方法须按二至上元换遁，请使用自动遁向")
+    ju = int(_juctx["ju"])
     hour_dz = hour_to_dizhi(hour)
-
-    # 值符宫 — 正法（《奇门遁甲秘笈》）：旬首六仪所在「地盘」宫之本位九星 = 值符星，
-    # 天盘中该值符星所在宫 = 值符宫。旧版"找天蓬所在宫当值符宫"使值符星恒为天蓬
-    # （键错配/简化致恒值），已改为按时辰旬首正确推定（随时辰变，九星皆可为值符）。
-    try:
-        from core.calendar.ganzhi import ganzhi_from_index, _REF_DATE, _REF_DAY_IDX
-        from core.constants import get_hour_gan
-        _dd = (dt.date() - _REF_DATE).days
-        _dgan, _dzhi = ganzhi_from_index((_REF_DAY_IDX + _dd) % 60)
-        _zhifu_hgz = get_hour_gan(_dgan, hour_dz) + hour_dz
-    except Exception:
-        _zhifu_hgz = "甲子"
-
-    _NATURAL_STAR = {1: "天蓬", 2: "天芮", 3: "天冲", 4: "天辅", 5: "天禽",
-                     6: "天心", 7: "天柱", 8: "天任", 9: "天英"}
-    _xunshou_yi = XUNSHOU_LIUYI.get(_zhifu_hgz, "戊")            # 旬首六仪
-    _zhifu_dipan = next((p for p in range(1, 10)
-                         if _get_palace_stem(p, ju, yang_dun) == _xunshou_yi), 1)
-    _zhifu_star = _NATURAL_STAR.get(_zhifu_dipan, "天蓬")        # 值符星（本位九星）
-    zhifu_pos = next((pos for pos in range(1, 10)
-                      if layout[pos].get("star") == _zhifu_star), _zhifu_dipan)
-    zhishi_pos = 1
-
-    # 值使门: the door at the palace matching the hour dizhi position
-    # 【有意简化·非 bug】值使宫按时支取宫（随时辰变化，覆盖九宫）。
-    # 正法值使应为「值符宫本位门，按旬中序数阳顺阴逆飞布」；但本分析器之「符使关系」
-    # 比较 值符星五行 × 值使门五行，而值符星与值符宫本位门必同五行（天蓬水·休门水…），
-    # 若令值使门=值符宫本位门，符使关系将 8/8 退化为恒「同气」、毁去核心判断。
-    # 故此处保留独立的、随时变化的值使取宫法，使符使五行关系非退化、可断吉凶。
-    DZ_TO_POS: Dict[str, int] = {
-        "子":1, "丑":8, "寅":8, "卯":3, "辰":4, "巳":4,
-        "午":9, "未":2, "申":2, "酉":7, "戌":6, "亥":6,
-    }
-    zhishi_pos = DZ_TO_POS.get(hour_dz, 1)
-
-    palaces: List[Dict[str, Any]] = []
-    for pos in range(1, 10):
-        cell      = layout[pos]
-        stem      = _get_palace_stem(pos, ju, yang_dun)
-        door      = cell["door"]
-        auspicious = door in BAMEN_AUSPICIOUS
-        palaces.append({
-            "position":     pos,
-            "palace_name":  JIUGONG_POSITIONS[pos],
-            "star":         cell["star"],
-            "door":         door,
-            "deity":        cell["deity"],
-            "stem":         stem,              # 地盘天干
-            "di_pan":       stem,              # 别名：地盘
-            "is_auspicious": auspicious,
-            "grid":         PALACE_GRID[pos],
-            "is_zhifu":     pos == zhifu_pos,
-            "is_zhishi":    pos == zhishi_pos,
-        })
-
-    # ── 天盘（动盘）计算 ──
-    # 计算时辰干支：用 hour_dz + day_gan 得 hour_gan
-    try:
-        from core.calendar.ganzhi import ganzhi_from_index, _REF_DATE, _REF_DAY_IDX
-        from core.constants import hour_to_dizhi as _h2d, get_hour_gan
-        day_delta = (dt.date() - _REF_DATE).days
-        day_idx   = (_REF_DAY_IDX + day_delta) % 60
-        day_gan, day_zhi = ganzhi_from_index(day_idx)
-        hour_gan = get_hour_gan(day_gan, hour_dz)
-        hour_ganzhi = hour_gan + hour_dz
-    except Exception:
-        hour_ganzhi = "甲子"
-    
-    heavenly_plate = calculate_heavenly_plate(palaces, hour_ganzhi, yang_dun)
-    # 把天盘加到 palaces
-    for p in palaces:
-        p["tian_pan"] = heavenly_plate.get(p["position"], p["stem"])
+    from core.calendar.ganzhi import ganzhi_from_index, _REF_DATE, _REF_DAY_IDX
+    from core.constants import get_hour_gan
+    day_gan, day_zhi = ganzhi_from_index((_REF_DAY_IDX + (dt.date() - _REF_DATE).days) % 60)
+    hour_gan = get_hour_gan(day_gan, hour_dz)
+    hour_ganzhi = hour_gan + hour_dz
+    palaces = build_flying_palaces(ju, yang_dun, hour_ganzhi)
+    _xunshou_yi = XUNSHOU_LIUYI[hour_ganzhi]
+    _zhifu_dipan = next(p['position'] for p in palaces if p['di_pan'] == _xunshou_yi)
+    zhishi_base_door = _NATURAL_DOOR.get(2 if _zhifu_dipan == 5 else _zhifu_dipan, "死门")
     
     # 传 hour_gan 给格局检测（用于飞宫、刑格等需要时干的判断）
     _hour_gan = hour_ganzhi[0] if hour_ganzhi and len(hour_ganzhi) >= 2 else None
@@ -554,14 +586,54 @@ def calculate_qimen(
         "ju_number":              ju,
         "jieqi":                  _juctx.get("jieqi", ""),
         "yuan":                   _juctx.get("yuan") or _get_yuan(ju),
+        "futou":                  _juctx.get("futou", ""),
+        "futou_date":             _juctx.get("futou_date", ""),
+        "upper_futou_date":       _juctx.get("upper_futou_date", ""),
+        "solar_term_time":        _juctx.get("solar_term_time", ""),
+        "chaojie":                _juctx.get("chaojie", ""),
+        "futou_term_delta_days":  _juctx.get("futou_term_delta_days"),
+        "is_intercalary":         _juctx["is_intercalary"],
+        "calendar_trace":         _juctx["calendar_trace"],
         "hour_dizhi":             hour_dz,
-        "day_gan":                locals().get("day_gan"),    # 日干（占测人/我方·官司用）
-        "day_zhi":                locals().get("day_zhi"),
+        "day_gan":                day_gan,
+        "day_zhi":                day_zhi,
         "hour_gan":               _hour_gan,                  # 时干（所占事/对方·官司用）
         "palaces":                palaces,
         "auspicious_directions":   auspicious_dirs,
         "inauspicious_directions": inauspicious_dirs,
         "patterns":               patterns,
+        "zhishi_base_door":       zhishi_base_door,
+        "methodology": {
+            "school": "时家奇门·协纪定气超接置闰；盘层采用九宫飞布，不混同八宫转盘",
+            "plate_method_id": "xieji-35-nine-palace-flying-v1",
+            "plate_source": "《协纪辨方书》卷三十五·八门九星定例歌及所附两局",
+            "plate_source_url": FLYING_PLATE_SOURCE,
+            "star_method": "值符加时干，奇仪随本位九星飞布九宫；中五保留。原书另列九星顺转八卦一说，本盘未采用",
+            "deity_method": "八神自天上值符宫起，外八宫阳顺阴逆；值符星在中五时神盘寄坤二，不移动九宫星盘",
+            "ju_method": "甲己符头定五日一元；二至各取日期最近的上元符头，连续排十二气三元；相邻二至元序多出十五日时，重复芒种或大雪三元为闰奇。采用《协纪》定气远近法，不混入平气超九日阈值",
+            "ju_method_id": _juctx["ju_method_id"],
+            "intercalation_implemented": True,
+            "zhifu_method": "以时干支溯旬首；地盘旬首所临宫之本位星为值符，值符加时干",
+            "zhishi_method": "地盘旬首所临宫之本位门为值使；按旬内时序阳顺阴逆加时支，中五寄坤二",
+            "strict_classical": False,
+            "layer_rule_basis": "门迫、六甲直符击刑、三奇墓、天地盘加临及九遁按《遁甲演义》卷二分列核对；三奇升殿另列《秘笈大全》依据。保留异说，不将格局匹配当作全部适用条件成立",
+            "evidence_rule_ids": [
+                "qimen-tongzong-futou-yuan",
+                "qimen-tongzong-chao-shen",
+                "qimen-tongzong-jie-qi",
+                "qimen-tongzong-xunshou-chief-palace",
+                "qimen-tongzong-zhifu-add-hour-stem",
+                "qimen-tongzong-zhishi-add-hour-branch",
+            ],
+            "limitations": [
+                "连续历序已返回 calendar_trace，可核二至锚点、每元符头与闰奇起讫；这只完成所选定气历序，不代表平气超九日法或所有流派均已实现",
+                "二至最近上元作为连续历序锚点，是对《协纪》定气远近段落的程序化解释；天文历算沿用现有来源精度，不能以结构测试代替历史历谱、影印校勘或专业认证",
+                "甲己日界暂按民用日界处理，尚未提供子初换日等流派选项",
+                "盘层已对照阳一乙丑、阴九丙寅两例；十八局全时辰测试仅核对结构不变量，不等于全部古盘经影印校勘",
+                "格局规则按所列加临条件识别；《遁甲演义》转盘命例不可一概用本盘九宫飞布复现，例如阳九辛未须分法比较",
+                "九遁异说尚未穷尽；《遁甲演义》人假涉及六合、九天两层，现有单神盘不足以判定。六仪墓库仍为既有五行表口径，非逐干古法完成审定",
+            ],
+        },
     }
 
 
@@ -730,4 +802,9 @@ def calculate_qimen_hour(
             f"时盘{yang_dun and '阳' or '阴'}遁第{hour_ju}局（{hour_dz}时）。"
             "以时盘八门为断事主体，配合日盘九星神综合论判。"
         ),
+        "methodology": {
+            "school": "时家奇门·日时双盘实验模型",
+            "strict_classical": False,
+            "limitations": ["时局公式与值使宫均为项目模型，结果不得标注为严格拆补或置闰盘"],
+        },
     }

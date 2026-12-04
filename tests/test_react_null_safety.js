@@ -8,11 +8,12 @@ const fs = require('fs')
 const path = require('path')
 const babel = (() => {
   for (const p of ['@babel/core', '/tmp/node_modules/@babel/core',
-                   path.resolve(__dirname, '../node_modules/@babel/core')]) {
+                   path.resolve(__dirname, '../node_modules/@babel/core'),
+                   path.resolve(__dirname, '../frontend/node_modules/@babel/core')]) {
     try { return require(p) } catch (e) { /* try next */ }
   }
-  console.error('跳过：未找到 @babel/core（前端空值守护需要）')
-  process.exit(0)
+  console.error('失败：未找到 @babel/core，空值守护不能静默跳过')
+  process.exit(1)
 })()
 const PAGES_DIR = path.resolve(__dirname, '../frontend/src/pages')
 

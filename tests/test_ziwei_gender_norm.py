@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _chart(g):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app).post("/api/v1/ziwei/chart",
         json={"year": 1990, "month": 6, "day": 15, "hour": 10,

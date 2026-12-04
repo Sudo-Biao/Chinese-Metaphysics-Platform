@@ -5,15 +5,17 @@
  *   3. 冲宫连锁警示可展开/收起
  */
 const fs = require('fs')
+const path = require('path')
+const PROJECT_ROOT = path.resolve(__dirname, '..')
 let passed = 0, failed = 0
 function assert(cond, msg) {
   if (cond) { passed++; console.log('  ✓ ' + msg) }
   else      { failed++; console.log('  ✗ ' + msg) }
 }
 
-const pageSrc = fs.readFileSync('/home/claude/bagua_project_build/frontend/src/pages/ZiWei/ZiWeiPage.jsx', 'utf8')
-const insightsSrc = fs.readFileSync('/home/claude/bagua_project_build/frontend/src/pages/ZiWei/ZiweiInsightsBar.jsx', 'utf8')
-const dirsSrc = fs.readFileSync('/home/claude/bagua_project_build/frontend/src/pages/ZiWei/ZiweiDirections.jsx', 'utf8')
+const pageSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei/ZiWeiPage.jsx'), 'utf8')
+const insightsSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei/ZiweiInsightsBar.jsx'), 'utf8')
+const dirsSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei/ZiweiDirections.jsx'), 'utf8')
 
 console.log('='.repeat(70))
 console.log('TEST 1: 导出 PNG 按钮不再绝对定位（避免字叠加）')

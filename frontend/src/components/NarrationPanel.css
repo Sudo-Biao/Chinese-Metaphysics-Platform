@@ -1,0 +1,17 @@
+.narration-panel { margin: 14px 0; min-width: 0; }
+.narration-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; color: var(--text-primary); background: var(--surface); text-align: left; cursor: pointer; }
+.narration-heading strong { font: 600 16px/1.6 var(--font-serif); }
+.narration-heading small { display: block; color: var(--text-muted); font: 12px/1.6 var(--font-sans); margin-top: 3px; }
+.narration-heading[aria-expanded="true"] { border-radius: 10px 10px 0 0; }
+.narration-body { padding: 12px 16px 16px; border: 1px solid var(--border); border-top: 0; border-radius: 0 0 10px 10px; background: var(--surface); }
+.narration-note { margin: 0 0 12px; font: 12px/1.8 var(--font-sans); color: var(--text-secondary); }
+.narration-options { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; }
+.narration-options > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.narration-options button, .narration-actions button { min-height: 36px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); background: transparent; font: 12px/1.5 var(--font-sans); cursor: pointer; }
+.narration-options button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-dim); background: var(--accent-bg); }
+.narration-actions { display: flex; gap: 8px; margin: 14px 0; }
+.narration-actions .narration-start { background: var(--accent); border-color: var(--accent); color: white; }
+.narration-panel button:disabled { opacity: .5; cursor: default; }
+.narration-panel :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.narration-prose { font: 15px/2 var(--font-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.narration-error { color: var(--danger, #a14636); font-size: 13px; }

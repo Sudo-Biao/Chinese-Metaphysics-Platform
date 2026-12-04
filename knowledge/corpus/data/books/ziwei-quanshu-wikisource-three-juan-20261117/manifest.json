@@ -1,0 +1,49 @@
+{
+  "edition_id": "ziwei-quanshu-wikisource-three-juan-20261117",
+  "source_revision": "wikisource-7913704-1963110-2268626",
+  "expected_units": [
+    {
+      "key": "juan-1.txt",
+      "title": "紫微斗數全書卷一"
+    },
+    {
+      "key": "juan-2.txt",
+      "title": "紫微斗数全书卷二"
+    },
+    {
+      "key": "juan-3.txt",
+      "title": "紫微斗数全书卷三"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "三个固定电子卷页；20、13、20个完整三级题头，共53篇，卷一诸星问答37个四级小节。",
+  "known_gaps": [
+    "只核三卷电子传本；七卷古刻的卷次、图式、讹脱及对应关系尚未校核，不称古刻全本。"
+  ],
+  "domains": [
+    "ziwei"
+  ],
+  "global_core": false,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://zh.wikisource.org/w/index.php?title=%E7%B4%AB%E5%BE%AE%E6%96%97%E6%95%B8%E5%85%A8%E6%9B%B8%2F%E5%8D%B7%E4%B8%80&oldid=7913704",
+    "https://zh.wikisource.org/w/index.php?title=%E7%B4%AB%E5%BE%AE%E6%96%97%E6%95%B8%E5%85%A8%E6%9B%B8%2F%E5%8D%B7%E4%BA%8C&oldid=1963110",
+    "https://zh.wikisource.org/w/index.php?title=%E7%B4%AB%E5%BE%AE%E6%96%97%E6%95%B8%E5%85%A8%E6%9B%B8%2F%E5%8D%B7%E4%B8%89&oldid=2268626"
+  ],
+  "rights_verified": true,
+  "attribution": "古代原作及中文维基文库贡献者；逐卷固定修订与来源保留，电子整理依CC BY-SA 4.0共享。",
+  "edition_scope": "维基文库三卷电子传本（非七卷古刻校本）",
+  "collation_status": "not_collated_against_scans",
+  "registered_electronic_text_complete": true,
+  "ancient_edition_complete": false,
+  "context_prefer_sections": true,
+  "minimum_chapter_budget": 24000,
+  "text_status_note": "固定修订的三卷电子正文，篇界按原网页题头核验；保留繁简混排、原有疑字及作者断语。尚未逐页影印校勘，不等于七卷古刻全本、图式齐备、诸家方法一致或算法已获验证。电子本闰月文字及旧称须与具体流派另核，不能静默修改排盘算法。",
+  "algorithm_verified": false,
+  "source_revisions": {
+    "juan-1.txt": "7913704",
+    "juan-2.txt": "1963110",
+    "juan-3.txt": "2268626"
+  }
+}

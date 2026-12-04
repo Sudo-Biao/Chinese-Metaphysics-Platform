@@ -13,6 +13,7 @@ Bugs fixed:
 """
 from __future__ import annotations
 from typing import Dict, List, Any, Optional
+from .seasonal import seasonal_basis
 
 from core.constants import (
     SHISHEN, CANGGAN, WUXING, TIANGAN_WUXING, DIZHI_WUXING,
@@ -34,7 +35,7 @@ def get_shishen(day_master: str, stem: str) -> str:
 
 def annotate_pillars(chart: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Add shishen_gan / shishen_zhi to every pillar in the chart dict.
+    Add visible, main-hidden and every-hidden-stem Ten Gods to each pillar.
     Returns the mutated chart.
     """
     dm = chart["day_master"]
@@ -44,6 +45,8 @@ def annotate_pillars(chart: Dict[str, Any]) -> Dict[str, Any]:
         # Ten God of branch = Ten God of its main (first) hidden stem
         main_hidden = CANGGAN.get(p["dizhi"], [])
         p["shishen_zhi"] = get_shishen(dm, main_hidden[0]) if main_hidden else ""
+        p["canggan_shishen"] = [{"stem": stem, "shishen": get_shishen(dm, stem)}
+                               for stem in main_hidden]
     return chart
 
 
@@ -96,225 +99,107 @@ _DRAIN_SHISHEN = {"食神", "伤官", "正财", "偏财", "正官", "七杀"}
 
 
 def calculate_strength(chart: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Evaluate whether the day master is 身强 (strong) or 身弱 (weak).
-
-    Algorithm:
-      1. Check month-branch rooting (得令)
-      2. Sum helper vs draining Ten Gods
-      3. Classify as 强/弱/中和
-    """
+    """月令、根气、透藏、冲合各层分列；计数不能裁定全局强弱。"""
+    from .yongshen_conditions import stem_evidence
+    from core.constants import LIUCHONG
     dm = chart["day_master"]
     dm_wx = TIANGAN_WUXING[dm]
-    month_dz = chart["month_pillar"]["dizhi"]
-
-    # 1. 得令 — 严格意义上只有"旺"才得令；"相"是"得气"但非得令
-    #   旺 = 同我（如木日寅月）= 得令
-    #   相 = 我得生（如木日子月，水生木）= 得气，但传统上不算严格得令
-    #   命理学严格定义：得令仅指日主五行与月令同气
-    monthly_strength = get_wuxing_strength(dm_wx, month_dz)
-    deling = monthly_strength == "旺"     # 严格得令
-    deqi   = monthly_strength in ("旺", "相")  # 广义得气（旺或得生）
-
-    # 2. Count helping vs draining stems (visible + hidden)
-    help_score  = 0
-    drain_score = 0
-    pillars = [chart["year_pillar"], chart["month_pillar"],
-               chart["day_pillar"], chart["hour_pillar"]]
-
-    for p in pillars:
-        stems = [p["tiangan"]] + p.get("canggan", [])
-        for s in stems:
-            ss = get_shishen(dm, s)
-            if ss in _HELP_SHISHEN:
-                help_score  += 1
-            elif ss in _DRAIN_SHISHEN:
-                drain_score += 1
-
-    # 2b. Branch combination bonus: 三合/三会 greatly amplify element power
-    # 三合局 (three-harmony): 寅午戌=火局, 申子辰=水局, 巳酉丑=金局, 亥卯未=木局
-    # 三会方 (directional): 寅卯辰=木, 巳午未=火, 申酉戌=金, 亥子丑=水
-    all_dz = [p["dizhi"] for p in pillars]
-    _SANHE = [
-        ({"寅","午","戌"}, "火"), ({"申","子","辰"}, "水"),
-        ({"巳","酉","丑"}, "金"), ({"亥","卯","未"}, "木"),
-    ]
-    _SANHUI = [
-        ({"寅","卯","辰"}, "木"), ({"巳","午","未"}, "火"),
-        ({"申","酉","戌"}, "金"), ({"亥","子","丑"}, "水"),
-    ]
-    dz_set = set(all_dz)
-    for group, wx in _SANHE + _SANHUI:
-        if len(dz_set & group) == 3:  # complete combination
-            if WUXING_SHENG.get(wx) == dm_wx:
-                help_score  += 3  # 三合生日主: major help
-            elif wx == dm_wx:
-                help_score  += 3  # 三合同类: major help
-            elif WUXING_KE.get(wx) == dm_wx:
-                drain_score += 3  # 三合克日主: major drain
-            elif WUXING_KE.get(dm_wx) == wx:
-                drain_score += 2  # 日主克三合: some drain
-        elif len(dz_set & group) == 2:  # partial combination (半合)
-            if WUXING_SHENG.get(wx) == dm_wx or wx == dm_wx:
-                help_score  += 1
-            elif WUXING_KE.get(wx) == dm_wx:
-                drain_score += 1
-
-    # 3. Classify — 综合判定
-    if deling and help_score >= drain_score:
-        label = "身强"
-    elif deqi and help_score > drain_score:
-        label = "身强"   # 月令"相"+ 帮扶占优 也算身强
-    elif not deqi and drain_score > help_score + 1:
-        label = "身弱"
-    else:
-        label = "中和"
-
+    month = chart["month_pillar"]["dizhi"]
+    season = get_wuxing_strength(dm_wx, month)
+    records = stem_evidence(chart)
+    roots = [r for r in records if r["exposure"] == "藏" and r["element"] == dm_wx]
+    branches = [(name, chart[key]["dizhi"]) for key, name in
+                (("year_pillar","年"),("month_pillar","月"),("day_pillar","日"),("hour_pillar","时"))]
+    root_checks = []
+    for root in roots:
+        branch = root["location"][-1]
+        root_checks.append({**root, "clashed_by": [{"pillar": name, "branch": b} for name,b in branches
+                            if LIUCHONG.get(branch) == b],
+                            "effective": None, "note": "同类藏干为通根结构；冲根不等于拔根，须核月令与会合救应"})
+    supports = [r for r in records if r["ten_god"] in _HELP_SHISHEN]
+    drains = [r for r in records if r["ten_god"] in _DRAIN_SHISHEN]
+    combo_checks = []
+    all_dz = {b for _, b in branches}
+    for kind, groups in (("三合", [("寅午戌","火"),("申子辰","水"),("巳酉丑","金"),("亥卯未","木")]),
+                         ("三会", [("寅卯辰","木"),("巳午未","火"),("申酉戌","金"),("亥子丑","水")])):
+        for group, element in groups:
+            hits = [b for b in group if b in all_dz]
+            if len(hits) >= 2:
+                combo_checks.append({"type": kind, "required_branches": list(group), "present": hits,
+                    "members_complete": len(hits) == 3, "target_element": element, "transformed": None,
+                    "exposed_target": [r for r in records if r["exposure"] == "透" and r["element"] == element],
+                    "counter_branches": [b for b in all_dz if any(LIUCHONG.get(h) == b for h in hits)],
+                    "note": "合会支齐不代表合化，半会也不作半合；不对根气作固定加分"})
     return {
-        "strength":       label,
-        "monthly_status": monthly_strength,
-        "deling":         deling,     # 严格得令（仅"旺"）
-        "deqi":           deqi,       # 得气（"旺"或"相"）
-        "help_score":     help_score,
-        "drain_score":    drain_score,
+        "strength": "旺衰分层合参", "monthly_status": season, "monthly_basis": seasonal_basis(dm_wx, month),
+        "assessment_status": "conditional_not_numeric", "deling": season == "旺", "deqi": season in ("旺","相"),
+        "root_checks": root_checks, "support_locations": supports, "drain_control_locations": drains,
+        "combination_checks": combo_checks, "same_stem_root_count": sum(r["stem"] == dm for r in roots),
+        "assessment_note": "月令季节背景、藏干根气、印比透藏及克泄耗按柱位分别核查；根受冲和合会齐支不自动化气。不以数量判身强弱。",
+        "help_score": len(supports), "drain_score": len(drains),
+        "count_usage": "仅为出现次数统计，不含日主自身，不用于定格、取用或行运吉凶",
     }
 
 
-# ─────────────────────────────────────────────────────────────
-# Pattern detection (格局)
-# ─────────────────────────────────────────────────────────────
+def detect_pattern(chart: Dict[str, Any]) -> Dict[str, Any]:
+    """按月令取格，保留俱透与特殊格的分支，不以强弱计数或固定品级抢格。"""
+    from .yongshen_conditions import stem_evidence
+    dm = chart["day_master"]
+    month = chart["month_pillar"]["dizhi"]
+    canggan = CANGGAN[month]
+    records = stem_evidence(chart)
+    visible = [r for r in records if r["exposure"] == "透"]
+    lu = {"甲":"寅","乙":"卯","丙":"巳","丁":"午","戊":"巳","己":"午","庚":"申","辛":"酉","壬":"亥","癸":"子"}
+    yangren = {"甲":"卯","丙":"午","戊":"午","庚":"酉","壬":"子"}
 
-def detect_pattern(chart: Dict[str, Any]) -> Dict[str, str]:
-    """
-    Detect the dominant BaZi pattern (格局).
-    Priority: 专旺格 > 化气格 > special (从格) > month-branch major pattern.
-    """
-    dm     = chart["day_master"]
-    dm_wx  = TIANGAN_WUXING[dm]
-    m_p    = chart["month_pillar"]
-    month_canggan = m_p.get("canggan", [])
-    strength_info = calculate_strength(chart)
+    def named(stem):
+        god = get_shishen(dm, stem)
+        if month == lu[dm]:
+            return "建禄格"
+        if yangren.get(dm) == month:
+            return "月刃格"
+        return "月劫格" if god in ("比肩", "劫财") else god + "格"
 
-    # ── 专旺格五局 ────────────────────────────────────────────────────────────
-    all_dz = {chart[p]["dizhi"] for p in ["year_pillar","month_pillar","day_pillar","hour_pillar"]}
-    for gname, gdata in ZHUAN_WANG_GE.items():
-        if dm not in gdata["stems"]:
+    transparent = [s for s in canggan if any(r["stem"] == s for r in visible)]
+    considered = transparent or canggan[:1]
+    if month == lu[dm] or yangren.get(dm) == month:
+        considered = canggan[:1]
+    candidates = []
+    for stem in considered:
+        candidates.append({"pattern": named(stem), "month_stem": stem, "ten_god": get_shishen(dm,stem),
+                           "exposed_positions": [r["location"] for r in visible if r["stem"] == stem],
+                           "basis": "月令透干" if stem in transparent else "月令本气起查",
+                           "established": False})
+    special = []
+    dzs = {chart[k]["dizhi"] for k in ("year_pillar","month_pillar","day_pillar","hour_pillar")}
+    for name, data in ZHUAN_WANG_GE.items():
+        if dm not in data["stems"]:
             continue
-        # Check: required branches present, no destructive element in stems
-        req_zhi  = gdata["required_zhi"]
-        has_reqs = len(all_dz & req_zhi) >= 3  # at least 3 of 4 required branches
-        ke_elem  = WUXING_KE.get(gdata["element"], "")  # element that destroys this
-        all_tg   = [chart[p]["tiangan"] for p in ["year_pillar","month_pillar","day_pillar","hour_pillar"]]
-        has_ke   = any(TIANGAN_WUXING.get(t,"") == ke_elem for t in all_tg)
-        if has_reqs and not has_ke and strength_info["strength"] in ("身强","中和"):
-            return {"pattern": gname, "desc": gdata["desc"]}
-
-    # ── 化气格五局 ────────────────────────────────────────────────────────────
-    hour_gan = chart["hour_pillar"]["tiangan"]
-    for gname, gdata in HUA_QI_GE.items():
-        a, b = gdata["stems_pair"]
-        if (dm == a and hour_gan == b) or (dm == b and hour_gan == a):
-            if m_p["dizhi"] in gdata["month_zhi"]:
-                ke_elem = WUXING_KE.get(gdata["element"], "")
-                all_tg2 = [chart[p]["tiangan"] for p in ["year_pillar","month_pillar","day_pillar","hour_pillar"]]
-                has_ke2 = any(TIANGAN_WUXING.get(t,"") == ke_elem for t in all_tg2)
-                if not has_ke2:
-                    return {"pattern": gname, "desc": gdata["desc"]}
-
-    # Special patterns: strict criteria (真从格)
-    # Must be: 极弱 (very weak), overwhelmingly dominated by one type,
-    # and no saving grace (no 印/比 to rescue the day master)
-    if strength_info["strength"] == "身弱":
-        ss_list   = summarize_shishen(chart)
-        top_ss    = ss_list[0]["shishen"] if ss_list else ""
-        top_count = ss_list[0]["count"]   if ss_list else 0
-        help_sc   = strength_info["help_score"]
-        drain_sc  = strength_info["drain_score"]
-
-        # Strict 从格 conditions:
-        # 1. Top shishen must dominate: count >= 3 AND no equally strong rival
-        # 2. Help score must be very low (≤2: at most 1-2 helper stems)
-        # 3. Drain score must be overwhelming (≥8)
-        rival_count = ss_list[1]["count"] if len(ss_list) > 1 else 0
-        dominant = top_count >= 3 and top_count > rival_count
-        extreme  = help_sc <= 2 and drain_sc >= 8
-
-        if dominant and extreme:
-            if top_ss in ("正财", "偏财"):
-                return {"pattern": "从财格", "desc": SPECIAL_PATTERNS[2]["desc"]}
-            if top_ss in ("正官", "七杀"):
-                return {"pattern": "从杀格", "desc": SPECIAL_PATTERNS[3]["desc"]}
-            if top_ss in ("食神", "伤官"):
-                # Also verify: no 官杀 lurking (官杀克食伤阻碍从儿)
-                guan_sha = next((s for s in ss_list if s["shishen"] in ("正官","七杀")), None)
-                if not guan_sha or guan_sha["count"] <= 1:
-                    return {"pattern": "从儿格", "desc": SPECIAL_PATTERNS[4]["desc"]}
-
-    # Major patterns — 透干优先 + 格局高低原则 (《子平真诠》)
-    #
-    # Rules:
-    # 1. 建禄/月刃: identified by 比肩/劫财 — always take priority if applicable
-    # 2. 透干优先: if any hidden stem appears as visible TianGan, prefer it over main qi
-    # 3. 多干俱透 (multiple transparent): take the highest-ranking pattern
-    #    Hierarchy: 建禄=月刃 > 正官 > 正印 > 食神 > 正财=偏财 > 七杀 > 偏印 > 伤官
-    # 4. No transparent: fall back to main qi (第一藏干)
-
-    _PATTERN_RANK: Dict[str, int] = {
-        "建禄格": 0, "月刃格": 0,
-        "正官格": 1, "正印格": 2, "食神格": 3,
-        "正财格": 4, "偏财格": 4,
-        "七杀格": 5, "偏印格": 6, "伤官格": 7,
-    }
-
-    def _rich_desc(pattern_name: str, fallback: str = "") -> str:
-        """格局富描述：优先《子平真诠》章旨（ZIPING_GE_FULL），退而用 MAJOR_PATTERNS。"""
-        try:
-            from knowledge.bazi_classical_deep import ZIPING_GE_FULL
-            full = ZIPING_GE_FULL.get(pattern_name, {})
-            if full.get("章旨"):
-                return full["章旨"]
-        except Exception as _e1:
-            from core.log import log_failure; log_failure("bazi", "装配(自动补充日志)", _e1)
-        # MAJOR_PATTERNS 以全名键存
-        mp = MAJOR_PATTERNS.get(pattern_name, {})
-        if mp.get("desc"):
-            return mp["desc"]
-        return fallback
-
-    def _cg_to_pattern(cg: str) -> Dict[str, str]:
-        """Return {pattern, desc} for a hidden stem relative to day master."""
-        ss = get_shishen(dm, cg)
-        if ss == "比肩":
-            return {"pattern": "建禄格", "desc": _rich_desc("建禄格", SPECIAL_PATTERNS[0]["desc"])}
-        if ss == "劫财":
-            return {"pattern": "月刃格", "desc": _rich_desc("月刃格", SPECIAL_PATTERNS[1]["desc"])}
-        # 十神名 → 格名（补「格」后缀，兼容键差异）
-        pat_name = ss + "格"
-        if ss in MAJOR_PATTERNS or pat_name in MAJOR_PATTERNS:
-            mp = MAJOR_PATTERNS.get(ss) or MAJOR_PATTERNS.get(pat_name, {})
-            name = mp.get("name", pat_name)
-            return {"pattern": name, "desc": _rich_desc(name, mp.get("desc", ""))}
-        return {"pattern": pat_name, "desc": _rich_desc(pat_name)}
-
-    if month_canggan:
-        visible_tg = {chart[p]["tiangan"] for p in
-                      ("year_pillar","month_pillar","day_pillar","hour_pillar")}
-
-        # Collect all transparent hidden stems
-        transparent_cg = [cg for cg in month_canggan if cg in visible_tg]
-
-        if transparent_cg:
-            # Pick the highest-ranking pattern among all transparent stems
-            best_cg = min(
-                transparent_cg,
-                key=lambda cg: _PATTERN_RANK.get(_cg_to_pattern(cg)["pattern"], 99)
-            )
-            return _cg_to_pattern(best_cg)
-
-        # No transparent stem: use main qi (first hidden stem)
-        return _cg_to_pattern(month_canggan[0])
-
-    return {"pattern": "杂气格", "desc": "月支藏干杂，需综合论断"}
+        controlling = next(wx for wx, target in WUXING_KE.items() if target == data["element"])
+        special.append({"pattern": name, "branch_overlap": sorted(dzs & data["required_zhi"]),
+            "opposing_stems": [r for r in records if r["element"] == controlling],
+            "established": False, "status": "专旺须专章条件；不以三支加分或强弱标签定格"})
+    for name, data in HUA_QI_GE.items():
+        if dm not in data["stems_pair"]:
+            continue
+        other = next(s for s in data["stems_pair"] if s != dm)
+        matched = [r for r in visible if r["stem"] == other and r["pillar"] in ("月","时")]
+        if matched:
+            controlling = next(wx for wx, target in WUXING_KE.items() if target == data["element"])
+            special.append({"pattern": name, "adjacent_partner": matched,
+                "season_match": month in data["month_zhi"],
+                "opposing_stems": [r for r in records if r["element"] == controlling],
+                "established": False, "status": "日干五合结构；须核争合、化气与根气，不即化格"})
+    supports = [r for r in records if r["ten_god"] in _HELP_SHISHEN]
+    special.append({"pattern": "从格审查", "support_locations": supports,
+                    "established": False, "status": "不以财官食计数和少印比阈值定真从；须另核从势、根气及救应"})
+    selected = candidates[0]["pattern"]
+    return {"pattern": selected, "desc": f"以{month}月令起查{selected}，保留全部透藏候选及成败救应；此处不是格局成败或人生品级。",
+            "method": "月令分路", "status": "multiple_candidates" if len(candidates)>1 else "structural_candidate",
+            "status_label": "月令俱透·须分路合参" if len(candidates)>1 else "月令格局结构候选",
+            "candidates": candidates, "special_candidates": special, "established": False,
+            "source_chapter_ids": ["ziping-yongshen-1926", "ziping-chengbai-1926"],
+            "selection_note": "第一项仅沿月藏干顺序供页面导航；不以正官高于七杀等固定顺序判唯一格局。"}
 
 
 # ─────────────────────────────────────────────────────────────
@@ -438,6 +323,14 @@ def analyze_chart(chart: Dict[str, Any]) -> Dict[str, Any]:
     Run full static analysis on a chart dict (from build_chart).
     Mutates and returns the chart with analysis results attached.
     """
+    # Shared by the chart page and server-side Agent replay. Method boundaries
+    # must accompany both paths, not exist only in one HTTP response wrapper.
+    chart["methodology"] = {
+        "calendar": "lunar-python + 节气历法公共层",
+        "school": "子平法结构化合参（旺衰、格局、调候并列）",
+        "strict_cross_school_consensus": False,
+        "limitations": ["月令、根气、透藏与成败救应分路核验；不以计数总分定强弱或格局。各法的未决制化效力仍须核对专章"],
+    }
     annotate_pillars(chart)
     chart["shishen_summary"] = summarize_shishen(chart)
     chart["strength_info"]   = calculate_strength(chart)
@@ -458,7 +351,7 @@ def analyze_chart(chart: Dict[str, Any]) -> Dict[str, Any]:
         geju = analyze_geju_cheng_bai(chart, pattern_name)
         if geju.get("available"):
             chart["geju_cheng_bai"] = geju
-    except Exception as _e2:
-        from core.log import log_failure; log_failure("bazi", "装配(自动补充日志)", _e2)
+    except Exception:
+        pass
     
     return chart

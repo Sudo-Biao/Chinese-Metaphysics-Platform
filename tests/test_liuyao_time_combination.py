@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _div(vals, topic, qt):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app).post("/api/v1/liuyao/divine",
         json={"question": topic, "method": "manual", "yao_values": vals,
@@ -47,8 +47,9 @@ def test_current_moment_anchored_to_cast_time():
 
 def test_yingqi_shifts_with_cast_time():
     """应期相对占卦时刻推算——同卦不同占时，应期绝对日期随之平移。"""
-    a = _div([9, 8, 7, 8, 7, 8], "求财", "2026-09-10T10:00:00")
-    b = _div([9, 8, 7, 8, 7, 8], "求财", "2025-12-01T10:00:00")
+    # 乾卦妻财寅木现于二爻；原既济例在正确纳甲下财伏，不应强造 primary。
+    a = _div([9, 7, 7, 7, 7, 7], "求财", "2026-09-10T10:00:00")
+    b = _div([9, 7, 7, 7, 7, 7], "求财", "2025-12-01T10:00:00")
     da = a["yingqi"]["primary"]["date"]; db = b["yingqi"]["primary"]["date"]
     assert da.startswith("2026-09") and db.startswith("2025-12"), f"{da} / {db}"
 
@@ -56,7 +57,7 @@ def test_yingqi_shifts_with_cast_time():
 def test_valid_time_window_stated():
     """总汇明示有效时间段：起算点(占卦时刻) → 应期止。"""
     qt = "2026-09-10T10:00:00"
-    d = _div([9, 8, 7, 8, 7, 8], "求财", qt)
+    d = _div([9, 7, 7, 7, 7, 7], "求财", qt)
     vt = next((p for p in d["master_synthesis"]["integrated_paragraphs"] if "有效时间段" in p), "")
     assert "2026-09-10" in vt and "应期" in vt
 

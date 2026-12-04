@@ -255,7 +255,8 @@ def test_full_analysis_real_chart():
     assert ("午", "未") in he_branches or ("未", "午") in he_branches
     
     text = format_relations_for_prompt(result)
-    assert "午未六合化土" in text or "午与月柱未六合化土" in text
+    assert '六合' in text and '自动吉象' in text
+    assert '六合化土' not in text
     assert "卯相害" in text or "辰" in text
     print(f"  ✓ 真实命盘检测出：六合×1、半合×1、相害×1")
     print(f"  ✓ prompt 格式化输出长度 {len(text)} chars")
@@ -290,7 +291,7 @@ def test_dayun_trigger():
     print()
 
 
-def test_no_dup_po_when_he_or_chong():
+def test_coexisting_po_when_he():
     """六合或六冲优先，破不重复报"""
     print("=" * 70)
     print("TEST 11: 巳申/寅亥既合也破，应只报合不报破")
@@ -303,7 +304,8 @@ def test_no_dup_po_when_he_or_chong():
     po = detect_po(branches)
     # 巳申既是合（六合）也是破，应跳过破
     sishen_po = [e for e in po if set(e["branches"]) == {"巳", "申"}]
-    assert len(sishen_po) == 0, "巳申已构成六合，相破应跳过"
+    assert len(sishen_po) == 1
+    assert sishen_po[0]['coexisting_combination'] is True
     print(f"  ✓ 巳申已构成六合，相破被正确跳过")
     print()
 
@@ -333,7 +335,7 @@ if __name__ == "__main__":
     test_hai()
     test_full_analysis_real_chart()
     test_dayun_trigger()
-    test_no_dup_po_when_he_or_chong()
+    test_coexisting_po_when_he()
     test_empty_chart()
     print("=" * 70)
     print("ALL B-1 RELATIONS TESTS PASSED")

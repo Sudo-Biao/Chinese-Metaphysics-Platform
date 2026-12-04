@@ -6,7 +6,7 @@ from core.ziwei.consistency_audit import audit_consistency
 
 
 def _chart(p=None):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     body = {"year": 1985, "month": 10, "day": 1, "hour": 14, "gender": "female", "is_lunar": False}
@@ -34,10 +34,12 @@ def test_audit_structured():
 
 
 def test_audit_rating_vs_synthesis():
-    """评等与推理链分歧须被检出（紫府女 上格 vs 命格中平）。"""
+    """不同量纲不能相减为矛盾，也不能据此下调传统品级。"""
     a = audit_consistency(_chart())
     ids = {f["id"] for f in a["findings"]}
-    assert "rating_vs_synthesis_soft" in ids or "rating_vs_synthesis_hard" in ids
+    assert "rating_scope_distinction" in ids
+    assert not ids.intersection({"rating_vs_synthesis_soft", "rating_vs_synthesis_hard", "synthesis_above_rating"})
+    assert "下调一档" not in str(a)
 
 
 def test_in_api():

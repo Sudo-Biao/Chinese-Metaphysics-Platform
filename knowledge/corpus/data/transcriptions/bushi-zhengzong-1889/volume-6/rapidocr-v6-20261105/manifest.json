@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "source_id": "bushi-zhengzong-1889",
+  "file_key": "volume-6",
+  "run_id": "rapidocr-v6-20261105",
+  "title": "卜筮正宗十四卷",
+  "label": "第六册",
+  "edition_label": "清光绪十五年（1889）仁记埽叶山房重刻本，王洪绪辑，六册",
+  "source_sha256": "1668ace3dab6f4deaa3feed013cd4a1f26750c68a86357f2fea67865a4e8fd7a",
+  "ocr_manifest_sha256": "35ee6b9e228356fe6f83ec32c2d2179e7659033aef28068b3b486137c2bbe3c3",
+  "page_count": 66,
+  "characters": 16736,
+  "low_score_blocks": 417,
+  "empty_detection_pages": [
+    66
+  ],
+  "created_at": "2026-11-05T11:23:32.812866+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "198710939ca2e9e231b0d84731368d3bd057b1f91f79a023bff2887378a8f7e5",
+    "pages.json": "73f0c9c73699d33b13729d0bb6c5fc22962f9603abeaf14c14653f7a3a05e3f3"
+  }
+}

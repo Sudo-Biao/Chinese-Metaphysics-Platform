@@ -40,7 +40,7 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
     # ① 用神成败
     bits = [f"所问「{ys.get('topic','')}」以{ys.get('name','用神')[:6]}为用，落{ys.get('palace','')}、品「{ys.get('quality','平')}」"]
     if ysf.get("available"):
-        bits.append(f"综合力量评「{ysf.get('composite_label','')}」（{ysf.get('composite_desc','')[:24]}）")
+        bits.append(f"综合力量评「{ysf.get('composite_label','')}」（{ysf.get('composite_desc','')}）")
     if "用神宫" in items:
         bits.append(f"用神宫{items['用神宫'].get('layer','')}")
     lenses.append({
@@ -59,7 +59,7 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
     if zss:
         bits.append(f"值使{zss.get('door','')}临{zss.get('palace','')}——主事之经过结果")
     if rel.get("name"):
-        bits.append(f"二者{rel['name']}（{rel.get('level','')}）：{rel.get('detail','')[:20]}")
+        bits.append(f"二者{rel['name']}（{rel.get('level','')}）：{rel.get('detail','')}")
     lenses.append({
         "id": "zhifu", "title": "值符值使", "icon": "符",
         "modules": ["值符宫", "值使宫", "符使关系"],
@@ -74,7 +74,7 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
         bits.append("凶方：" + "、".join(worst[:3]) + "——避之")
     tv = timing.get("verdict") or timing.get("text") or ""
     if tv:
-        bits.append("应期：" + tv[:36])
+        bits.append("应期：" + tv)
     sp = ls.get("special", {}) or {}
     if sp.get("马星宫"):
         bits.append("马星动于" + "、".join(sp["马星宫"][:2]) + "——主动象、出行迁动")
@@ -95,7 +95,7 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
     if bad:
         bits.append("凶格：" + "、".join(p.get("name", "") for p in bad[:3]))
     if ff.get("detected"):
-        bits.append(f"全局{ff.get('type','')}——{ff.get('desc','')[:24]}")
+        bits.append(f"全局{ff.get('type','')}——{ff.get('desc','')}")
     sp = ls.get("special", {}) or {}
     if sp.get("击刑宫"):
         bits.append("击刑于" + "、".join(sp["击刑宫"][:2]))
@@ -119,9 +119,9 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
     # ⑥ 赋文征验
     bits = []
     if yanbo:
-        bits.append("《烟波钓叟赋》云：" + "；".join(y[:24] for y in yanbo[:2]))
+        bits.append("《烟波钓叟赋》云：" + "；".join(y for y in yanbo[:2]))
     if ys.get("rules"):
-        bits.append("用事之法：" + ys["rules"][:40])
+        bits.append("用事之法：" + ys["rules"])
     lenses.append({
         "id": "fuwen", "title": "赋文征验", "icon": "赋",
         "modules": ["烟波钓叟赋", "用事原则"],

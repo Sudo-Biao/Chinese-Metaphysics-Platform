@@ -1,0 +1,36 @@
+{
+  "format": "bagua-public-corpus/1",
+  "counts": {
+    "works": 36,
+    "editions": 33,
+    "source_documents": 121,
+    "concepts": 78,
+    "passages": 3350,
+    "passage_concepts": 2906,
+    "variants": 0,
+    "rules": 35,
+    "rule_sources": 41,
+    "rule_conflicts": 1,
+    "book_manifests": 14,
+    "book_units": 202,
+    "book_chunks": 2379
+  },
+  "parts": [
+    {
+      "file": "rows-000.jsonl",
+      "sha256": "facc3b7602fa3b735e43c8661067eb9674d4a5eff5622da11bfef94cfa142948"
+    },
+    {
+      "file": "rows-001.jsonl",
+      "sha256": "930d7f673392398181490b75e779aa4634724cf67cd5eeef648658ad638b7b25"
+    },
+    {
+      "file": "rows-002.jsonl",
+      "sha256": "2ba57a14b2f2b961e4d42b6f235dd6347df1f5578033a8309027cf26fcc5cafb"
+    },
+    {
+      "file": "rows-003.jsonl",
+      "sha256": "31ce3bd27d9a43f326a76e50410bf39043154abbf8f48d1f22a5222df97f6754"
+    }
+  ]
+}

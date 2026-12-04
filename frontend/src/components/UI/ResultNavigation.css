@@ -1,0 +1,9 @@
+.result-reading-nav { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:0 0 18px; padding:8px 0; border-block:1px solid var(--border); font:12px/1.6 var(--font-sans); }
+.result-reading-nav > span { color:var(--text-muted); margin-inline-end:4px; }
+.result-reading-nav button { border:0; background:none; color:var(--text-secondary); padding:6px 2px; cursor:pointer; white-space:nowrap; }
+.result-reading-nav button:hover { color:var(--accent); }.result-reading-nav button span { color:var(--text-faint); padding-inline-start:6px; }
+.result-reading-nav button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.result-workspace-output :is(.engine-reading,.interpret-panel,.tab-bar,[data-result-plate],.gv-sizhu,.gv-ladder-wrap,.gv-jg-grid,.gv-xk-grid,.gv-yz-chain), .ziwei-page [data-ziwei-chart-export], .ziwei-page .engine-reading, .ziwei-page .interpret-panel { scroll-margin-top:180px; }
+.result-workspace-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.save-result-action { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }.save-result-action a, .save-result-action span { font-size:12px; }.save-result-action a { color:var(--accent); }.save-result-action span { color:var(--danger); }
+@media(max-width:600px) { .result-reading-nav { gap:2px 12px; }.result-reading-nav > span { width:100%; }.result-workspace-actions { width:100%; } }

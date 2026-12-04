@@ -12,17 +12,18 @@ Bugs fixed:
   B-11 — DaYun GanZhi sequence starts correctly from the next Jié
 """
 from __future__ import annotations
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Any, Tuple, Optional
 import math
 
 from core.constants import (
     TIANGAN, DIZHI, TIANGAN_INDEX, DIZHI_INDEX,
-    TIANGAN_WUXING, DIZHI_WUXING, WUXING,
+    TIANGAN_WUXING, DIZHI_WUXING, WUXING, WUXING_SHENG, WUXING_KE,
     get_month_gan, get_wuxing_strength,
 )
 from core.calendar.ganzhi import ganzhi_from_index, ganzhi_index
 from core.calendar.solar_terms import nearest_jie, get_jie_dates
+from .seasonal import seasonal_basis
 
 # ─────────────────────────────────────────────────────────────
 # Interaction analysis helpers
@@ -58,163 +59,14 @@ _SANXING: Dict[str, str] = {
 }
 
 
-def _analyze_dayun_interactions(
-    chart: Dict[str, Any],
-    dy_gan: str,
-    dy_zhi: str,
-) -> Dict[str, Any]:
-    """
-    Analyze interactions between a DaYun ganzhi and the natal chart.
-
-    Checks:
-      • 大运天干 vs 命局四柱天干: 冲/克/合/生
-      • 大运地支 vs 命局四柱地支: 六冲/六合/三合/三刑
-      • 太岁(年支) vs 命局日支: 是否冲日支（重要警示）
-    Returns structured warnings and auspicious signals.
-    """
-    pillars = ["year_pillar","month_pillar","day_pillar","hour_pillar"]
-    natal_gan  = [chart[p]["tiangan"] for p in pillars]
-    natal_zhi  = [chart[p]["dizhi"]   for p in pillars]
-    day_zhi    = chart["day_pillar"]["dizhi"]
-    month_zhi  = chart["month_pillar"]["dizhi"]
-    dm = chart["day_master"]
-    dm_wx = TIANGAN_WUXING[dm]
-
-    from core.constants import WUXING_KE, WUXING_SHENG, TIANGAN_WUXING as TGW
-
-    warnings: List[str]   = []
-    auspicious: List[str] = []
-
-    dy_wx  = TGW.get(dy_gan, "")
-    dy_zwx = DIZHI_WUXING.get(dy_zhi, "")
-
-    # ── 天干互动 ────────────────────────────────────────────────
-    for natal_g in natal_gan:
-        ng_wx = TGW.get(natal_g, "")
-        # 大运干克命局干
-        if WUXING_KE.get(dy_wx) == ng_wx and natal_g in (dm,):
-            warnings.append(f"大运{dy_gan}（{dy_wx}）克日主{natal_g}，运中压力较大")
-        # 大运干生日主
-        if WUXING_SHENG.get(dy_wx) == dm_wx:
-            auspicious.append(f"大运{dy_gan}生扶日主，运势有助")
-        # 天干相合（甲己合, 乙庚合, 丙辛合, 丁壬合, 戊癸合）
-    _TIANGAN_HE = {"甲":"己","己":"甲","乙":"庚","庚":"乙",
-                    "丙":"辛","辛":"丙","丁":"壬","壬":"丁","戊":"癸","癸":"戊"}
-    if _TIANGAN_HE.get(dy_gan) == dm:
-        auspicious.append(f"大运{dy_gan}与日主{dm}天干相合，运中有贵人缘")
-
-    # ── 地支互动 ────────────────────────────────────────────────
-    for p_label, natal_z in zip(["年支","月支","日支","时支"], natal_zhi):
-        # 六冲
-        if _LIUCHONG.get(dy_zhi) == natal_z:
-            severity = "⚠ 重要" if natal_z == day_zhi else "注意"
-            warnings.append(
-                f"{severity}：大运支{dy_zhi}冲{p_label}{natal_z}"
-                + ("（冲日支，配偶宫/身体宫受冲，需谨慎）" if natal_z == day_zhi else "")
-            )
-        # 六合
-        if _LIUHE.get(dy_zhi) == natal_z:
-            auspicious.append(f"大运支{dy_zhi}与{p_label}{natal_z}六合，{p_label}所主之事有益")
-        # 三刑
-        if _SANXING.get(dy_zhi) == natal_z and dy_zhi != natal_z:
-            warnings.append(f"大运支{dy_zhi}刑{p_label}{natal_z}，有是非争讼或身体隐患")
-
-    # ── 太岁(年支)冲日支警示 ─────────────────────────────────────
-    if _LIUCHONG.get(dy_zhi) == day_zhi:
-        warnings.append(
-            f"⚠ 大运地支{dy_zhi}冲日支{day_zhi}（日支为配偶宫和本人安危宫），"
-            "此运感情婚姻多波折，身体需加注意"
-        )
-
-    return {
-        "warnings":   warnings,
-        "auspicious": auspicious,
-        "clash_day_zhi": _LIUCHONG.get(dy_zhi) == day_zhi,
-    }
+def _analyze_dayun_interactions(chart, dy_gan, dy_zhi):
+    from .transit_relations import analyze_transit_relations
+    return analyze_transit_relations(chart, dy_gan, dy_zhi, '大运')
 
 
-def _analyze_liunian_taisu(
-    chart: Dict[str, Any],
-    ly_gan: str,
-    ly_zhi: str,
-    year: int,
-) -> Dict[str, Any]:
-    """
-    Analyze the annual influence (流年太岁) vs natal chart.
-
-    Key checks:
-      • 太岁冲日支 (本命年逢冲): 非常凶险
-      • 太岁冲月支: 影响事业/健康
-      • 太岁冲年支: 影响祖宅/父母
-      • 伏吟: 流年干支与命局某柱完全相同
-      • 反吟: 流年干支与命局某柱完全相冲
-      • 天干合化: 流年干与日主合
-    """
-    pillars = ["year_pillar","month_pillar","day_pillar","hour_pillar"]
-    natal_zhi = [chart[p]["dizhi"] for p in pillars]
-    natal_gan = [chart[p]["tiangan"] for p in pillars]
-    day_zhi   = chart["day_pillar"]["dizhi"]
-    dm        = chart["day_master"]
-
-    from core.constants import TIANGAN_WUXING as TGW, WUXING_KE, WUXING_SHENG
-
-    warnings: List[str]   = []
-    auspicious: List[str] = []
-    tags: List[str]       = []
-
-    # ── 太岁冲各柱地支 ──────────────────────────────────────────
-    labels = ["年支","月支","日支","时支"]
-    for lbl, nz in zip(labels, natal_zhi):
-        if _LIUCHONG.get(ly_zhi) == nz:
-            if lbl == "日支":
-                warnings.append(f"⚠ 太岁冲日支（{ly_zhi}冲{nz}）：本命年遭冲，感情健康最须谨慎")
-                tags.append("太岁冲日支")
-            elif lbl == "年支":
-                warnings.append(f"太岁冲年支（{ly_zhi}冲{nz}）：祖宅祖业有变动")
-                tags.append("冲年支")
-            elif lbl == "月支":
-                warnings.append(f"太岁冲月支（{ly_zhi}冲{nz}）：事业健康有波折")
-                tags.append("冲月支")
-
-    # ── 伏吟 / 反吟（《滴天髓·六亲论》）─────────────────────────────
-    # 天干七冲：甲庚冲、乙辛冲、丙壬冲、丁癸冲（戊己土居中不冲）
-    _TG_CHONG = {"甲":"庚","庚":"甲","乙":"辛","辛":"乙",
-                 "丙":"壬","壬":"丙","丁":"癸","癸":"丁"}
-    for lbl, ng, nz in zip(labels, natal_gan, natal_zhi):
-        if ly_gan == ng and ly_zhi == nz:
-            tags.append(f"伏吟（{lbl}）")
-            warnings.append(f"伏吟年（流年与{lbl}完全相同）：诸事停滞，宜守不宜动")
-        # 反吟 = 天干冲 + 地支冲
-        if _TG_CHONG.get(ly_gan) == ng and _LIUCHONG.get(ly_zhi) == nz:
-            tags.append(f"反吟（{lbl}）")
-            warnings.append(f"反吟年（流年天干地支双冲{lbl}）：反复颠覆，最忌动作")
-        # 单天干冲
-        elif _TG_CHONG.get(ly_gan) == ng:
-            tags.append(f"天干冲{lbl}")
-            warnings.append(f"流年天干{ly_gan}冲{lbl}{ng}：易有意外冲突，须防口舌官非")
-
-    # ── 天干相合 ─────────────────────────────────────────────────
-    _TG_HE = {"甲":"己","己":"甲","乙":"庚","庚":"乙",
-               "丙":"辛","辛":"丙","丁":"壬","壬":"丁","戊":"癸","癸":"戊"}
-    if _TG_HE.get(ly_gan) == dm:
-        auspicious.append(f"流年{ly_gan}与日主{dm}天干相合，此年有贵人际遇")
-
-    # ── 流年三合会命局 ────────────────────────────────────────────
-    natal_zhi_set = set(natal_zhi)
-    for sanhe in _SANHE_GROUPS:
-        if ly_zhi in sanhe:
-            others = [z for z in sanhe if z != ly_zhi]
-            hits = natal_zhi_set & set(others)
-            if len(hits) >= 1:
-                auspicious.append(
-                    f"流年{ly_zhi}与命局{'/'.join(hits)}三合，运势有助推")
-
-    return {
-        "warnings":   warnings,
-        "auspicious": auspicious,
-        "tags":       tags,
-        "is_benming_chong": "太岁冲日支" in tags,
-    }
+def _analyze_liunian_taisu(chart, ly_gan, ly_zhi, year):
+    from .transit_relations import analyze_transit_relations
+    return analyze_transit_relations(chart, ly_gan, ly_zhi, f'{year}流年')
 
 
 # ─────────────────────────────────────────────────────────────
@@ -246,19 +98,7 @@ def _dayun_start_age(birth_dt: datetime, gender: str,
         target = prev_jie
 
     if target is None:
-        # 真正回退：基于月份估算（每月 30 天，3 天 = 1 年）
-        # 阳男阴女顺：到下个月初；阴男阳女逆：到本月初
-        from datetime import timedelta
-        if forward:
-            # 到下个月 1 日
-            next_month = birth_dt.replace(day=1) + timedelta(days=32)
-            next_month = next_month.replace(day=1)
-            delta_days = (next_month - birth_dt).total_seconds() / 86400
-        else:
-            # 到本月 1 日
-            this_month_1 = birth_dt.replace(day=1)
-            delta_days = (birth_dt - this_month_1).total_seconds() / 86400
-        return round(delta_days / 3.0, 2)
+        raise ValueError('起运所需交节时刻缺失，不能以公历月初代替节气')
 
     delta_days = abs((target - birth_dt).total_seconds() / 86400)
     # Traditional: 3 days = 1 year, 1 day = 4 months
@@ -279,6 +119,17 @@ def _dayun_direction(gender: str, year_gan: str) -> int:
     return 1 if forward else -1
 
 
+def birth_in_jie_clock(chart: dict) -> datetime:
+    """Recover the actual input instant, never subtract apparent time from CST."""
+    original = chart.get('birth_clock_dt') or (chart.get('true_solar_time') or {}).get('original')
+    if not original and chart.get('true_solar_time'):
+        raise ValueError('真太阳时盘缺少原始钟表时刻，不能重算交节距离')
+    dt = datetime.fromisoformat(original or chart['birth_dt'])
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone(timedelta(hours=8))).replace(tzinfo=None)
+    return dt
+
+
 def calculate_dayun(chart: Dict[str, Any], gender: str,
                     birth_year: int, num_periods: int = 10) -> List[Dict[str, Any]]:
     """
@@ -293,7 +144,7 @@ def calculate_dayun(chart: Dict[str, Any], gender: str,
 
     direction  = _dayun_direction(gender, year_gan)
     start_age  = _dayun_start_age(
-        datetime.fromisoformat(chart["birth_dt"]), gender, year_gan
+        birth_in_jie_clock(chart), gender, year_gan
     )
 
     # Current 60-cycle index of the month pillar
@@ -325,10 +176,9 @@ def calculate_dayun(chart: Dict[str, Any], gender: str,
                 strength_label = strength_info.get("strength", "中和")
             except Exception:
                 strength_label = "中和"
-        quality = _assess_quality(dm_wx, dy_wx, strength_label)
-
-        # Interaction analysis with natal chart
         interactions = _analyze_dayun_interactions(chart, dy_gan, dy_zhi)
+        transit_decision = _assess_transit_quality(chart, dy_wx, strength_label, pillar=(dy_gan,dy_zhi), layer='大运', interactions=interactions)
+        quality = transit_decision["quality"]
 
         dayun_list.append({
             "index":       i + 1,
@@ -339,8 +189,10 @@ def calculate_dayun(chart: Dict[str, Any], gender: str,
             "start_year":  period_start_year,
             "end_year":    period_end_year,
             "quality":     quality,
+            "transit_decision": transit_decision,
             "dm_shishen":  _shishen_label(chart["day_master"], dy_gan),
             "warnings":    interactions["warnings"],
+            "interactions": interactions,
             "auspicious":  interactions["auspicious"],
             "clash_day_zhi": interactions["clash_day_zhi"],
         })
@@ -355,21 +207,144 @@ def _shishen_label(dm: str, stem: str) -> str:
 
 def _assess_quality(dm_wx: str, target_wx: str, strength: str) -> str:
     """
-    Simple quality heuristic:
-      身强 benefits from 克泄耗 (food/wealth/officer wuxing)
-      身弱 benefits from 生扶 (印/比 wuxing)
-    """
-    from core.constants import WUXING_SHENG, WUXING_KE
-    helps  = target_wx == WUXING_SHENG.get(WUXING_KE.get(dm_wx, ""), "") or target_wx == dm_wx
-    drains = target_wx == WUXING_KE.get(dm_wx, "") or target_wx == WUXING_SHENG.get(dm_wx, "")
+    Backward-compatible generic fallback.
 
-    if strength == "身强":
+    New forecasting paths use ``_assess_transit_quality``.  This helper only
+    applies the basic five-role relation when no chart context is available.
+    """
+    resource = next((wx for wx, produced in WUXING_SHENG.items() if produced == dm_wx), "")
+    officer = next((wx for wx, controlled in WUXING_KE.items() if controlled == dm_wx), "")
+    helps = target_wx in (dm_wx, resource)
+    drains = target_wx in (WUXING_SHENG.get(dm_wx, ""), WUXING_KE.get(dm_wx, ""), officer)
+
+    if "强" in str(strength) or "旺" in str(strength):
         if drains: return "吉"
-        if helps:  return "凶"
-    else:
-        if helps:  return "吉"
+        if helps: return "凶"
+    elif "弱" in str(strength):
+        if helps: return "吉"
         if drains: return "凶"
     return "平"
+
+
+def _assess_transit_quality(chart: Dict[str, Any], target_wx: str,
+                            strength: str | Dict[str, Any] = "", *, pillar=None,
+                            layer="运柱", interactions=None) -> Dict[str, Any]:
+    """Conditionally assess one transit element without pretending it is the whole luck.
+
+    This replaces the old one-bit ``身强/身弱 × 天干五行`` conclusion.  The
+    return value keeps ``quality`` for API compatibility, but records the
+    element's ten-god role, useful/avoid god precedence, pattern exceptions and
+    the still-uncomputed branch/pillar interactions.
+    """
+    dm = chart.get("day_master", "")
+    dm_wx = TIANGAN_WUXING.get(dm, "")
+    if isinstance(strength, dict):
+        strength = strength.get("strength") or strength.get("label") or ""
+    strength = strength or chart.get("strength", "中和")
+    if isinstance(strength, dict):
+        strength = strength.get("strength") or strength.get("label") or "中和"
+
+    def _source_of(mapping: Dict[str, str], target: str) -> str:
+        return next((source for source, generated in mapping.items() if generated == target), "")
+
+    roles = {
+        dm_wx: "比劫",
+        _source_of(WUXING_SHENG, dm_wx): "印星",
+        WUXING_SHENG.get(dm_wx, ""): "食伤",
+        WUXING_KE.get(dm_wx, ""): "财星",
+        _source_of(WUXING_KE, dm_wx): "官杀",
+    }
+    role = roles.get(target_wx, "未定")
+    yong = chart.get("yong_shen", {}) or {}
+    yong_wx = yong.get("yong_shen_wx", "")
+    xi_wx = yong.get("xi_shen_wx", "")
+    ji_wx = yong.get("ji_shen_wx", "")
+    pattern = chart.get("pattern", "")
+    geju = chart.get("geju_cheng_bai", {}) or {}
+    geju_status = geju.get("status") or geju.get("result") or "未完成逐项核验"
+    premises = [
+        f"日主五行={dm_wx}", f"运干五行={target_wx}", f"十神角色={role}",
+        f"旺衰标签={strength}", f"格局={pattern or '未定'}",
+    ]
+    exceptions: List[str] = [
+        "这里只评运干一项；运支藏干、刑冲合害、岁运并临与命局成破另行裁决",
+        "旺衰、格局、调候的取用优先级存在流派差异",
+    ]
+    rule_ids = ["bazi-sanming-zhengguan-month-command-first"]
+    status = "conditional"
+
+    if target_wx and target_wx == yong_wx:
+        quality = "吉"
+        reason = f"运干五行同当前用神{yong_wx}，构成支持条件；仍须检查地支及格局是否反转"
+    elif target_wx and target_wx == ji_wx:
+        quality = "凶"
+        reason = f"运干五行同当前忌神{ji_wx}，构成不利条件；是否成灾仍取决于旺衰和制化"
+    elif target_wx and target_wx == xi_wx:
+        quality = "吉"
+        reason = f"运干五行同喜神{xi_wx}，为次级支持，不能代替用神与格局审查"
+    elif pattern == "正官格" and role == "官杀":
+        quality = "平"
+        status = "requires_pattern_capacity_check"
+        reason = "正官再临不能仅按身强弱定吉凶；须核月令、财印、伤官、官多及日主承载"
+        rule_ids += [
+            "bazi-sanming-zhengguan-success-conditions",
+            "bazi-sanming-zhengguan-break-conditions",
+            "bazi-sanming-official-count-conditioned-by-capacity",
+        ]
+    elif pattern.startswith(("从", "专旺", "化气")):
+        quality = "平"
+        status = "school_dependent_special_pattern"
+        reason = f"{pattern}不可套普通扶抑规则；须先确认真从/专旺/化气是否成立及是否破格"
+    elif strength in ("身强", "身旺"):
+        favorable = role in ("食伤", "财星", "官杀")
+        quality = "吉" if favorable else ("凶" if role in ("印星", "比劫") else "平")
+        reason = (f"按一般扶抑层，身强见{role}属泄耗克的候选支持"
+                  if favorable else f"按一般扶抑层，身强见{role}可能增其偏盛；格局调候可改判")
+    elif strength in ("身弱", "身衰"):
+        favorable = role in ("印星", "比劫")
+        quality = "吉" if favorable else ("凶" if role in ("食伤", "财星", "官杀") else "平")
+        reason = (f"按一般扶抑层，身弱见{role}属生扶候选"
+                  if favorable else f"按一般扶抑层，身弱见{role}可能加重泄耗克；从格成立时可反转")
+    else:
+        quality = "平"
+        status = "insufficient_conditions"
+        reason = f"此项按运干{target_wx}列为{role}；要定位其在本命的作用，须配入运支与四柱。"
+
+    result = {
+        "model": "conditional_transit_rule_graph",
+        "quality": quality,
+        "status": status,
+        "role": role,
+        "reason": reason,
+        "premises": premises,
+        "exceptions": exceptions,
+        "pattern_status": geju_status,
+        "canonical_single_standard": False,
+        "evidence_rule_ids": rule_ids,
+        "limitations": ["未将本条摘要冒充完整岁运结论"],
+    }
+    keys = (("year_pillar","年柱"), ("month_pillar","月柱"), ("day_pillar","日柱"), ("hour_pillar","时柱"))
+    missing = [name for key,name in keys if (chart.get(key) or {}).get('dizhi') not in DIZHI
+               or (chart.get(key) or {}).get('tiangan') not in TIANGAN]
+    if dm not in TIANGAN: missing.append("日主")
+    if not pillar or pillar[0] not in TIANGAN or pillar[1] not in DIZHI: missing.append(layer+"干支")
+    if missing:
+        result['missing_inputs'] = missing
+        result['resolution'] = '补齐' + '、'.join(missing) + '后可对照月令、原局藏干与合冲。'
+        if status == 'insufficient_conditions': result['reason'] += result['resolution']
+        return result
+    from .transit_relations import analyze_transit_relations, read_transit
+    gan, branch = pillar
+    facts = interactions if interactions is not None else analyze_transit_relations(chart, gan, branch, layer)
+    reading = read_transit(chart, gan, branch, layer, facts)
+    result['stem_assessment'] = {'role': role, 'quality': quality, 'status': status}
+    if status != 'insufficient_conditions':
+        result['stem_assessment']['reason'] = reason
+    result.update(reason=reading['reason'], pillar_reading=reading, display_label=reading['heading'])
+    if status == 'insufficient_conditions':
+        result['status'] = 'natal_transit_structure'
+        result['stem_assessment']['status'] = 'no_global_preference'
+    return result
 
 
 # ─────────────────────────────────────────────────────────────
@@ -399,10 +374,9 @@ def calculate_liunian(chart: Dict[str, Any], gender: str,
         idx = (yr - 1984) % 60
         ly_gan, ly_zhi = ganzhi_from_index(idx)
         ly_wx = TIANGAN_WUXING[ly_gan]
-        quality = _assess_quality(dm_wx, ly_wx, strength)
-
-        # Taisui (太岁) analysis
         taisu = _analyze_liunian_taisu(chart, ly_gan, ly_zhi, yr)
+        transit_decision = _assess_transit_quality(chart, ly_wx, strength, pillar=(ly_gan,ly_zhi), layer='流年', interactions=taisu)
+        quality = transit_decision["quality"]
 
         result.append({
             "year":        yr,
@@ -410,9 +384,12 @@ def calculate_liunian(chart: Dict[str, Any], gender: str,
             "dizhi":       ly_zhi,
             "age":         yr - birth_year,
             "shishen_gan": _shishen_label(dm, ly_gan),
-            "shishen_zhi": _shishen_label(dm, DIZHI_WUXING.get(ly_zhi, "")),
+            "shishen_zhi": (taisu['hidden_ten_gods'][0]['ten_god'] if taisu['hidden_ten_gods'] else ''),
+            "hidden_ten_gods": taisu['hidden_ten_gods'],
+            "interactions": taisu,
             "quality":     quality,
-            "summary":     _liunian_summary(dm, ly_gan, ly_zhi, quality),
+            "transit_decision": transit_decision,
+            "summary":     _liunian_summary(dm, ly_gan, ly_zhi, quality, transit_decision),
             "warnings":    taisu["warnings"],
             "auspicious":  taisu["auspicious"],
             "tags":        taisu["tags"],
@@ -421,14 +398,14 @@ def calculate_liunian(chart: Dict[str, Any], gender: str,
     return result
 
 
-def _liunian_summary(dm: str, ly_gan: str, ly_zhi: str, quality: str) -> str:
+def _liunian_summary(dm: str, ly_gan: str, ly_zhi: str, quality: str,
+                     decision: Optional[Dict[str, Any]] = None) -> str:
     ss_gan = _shishen_label(dm, ly_gan)
     wx_gan = TIANGAN_WUXING.get(ly_gan, "")
-    if quality == "吉":
-        return f"{ly_gan}{ly_zhi}年，{ss_gan}临运，五行{wx_gan}旺，诸事顺遂"
-    elif quality == "凶":
-        return f"{ly_gan}{ly_zhi}年，{ss_gan}临运，五行{wx_gan}克身，需谨慎行事"
-    return f"{ly_gan}{ly_zhi}年，{ss_gan}临运，运势平稳，宜守成待时"
+    if (decision or {}).get('pillar_reading'):
+        return decision['reason']
+    reason = (decision or {}).get("reason", "单一流年干仅作条件输入")
+    return f"{ly_gan}{ly_zhi}年，运干为{ss_gan}（{wx_gan}），条件倾向{quality}：{reason}"
 
 
 # ─────────────────────────────────────────────────────────────
@@ -457,14 +434,13 @@ def calculate_liuyue(chart: Dict[str, Any], year: int,
         # B-07 fix: use 旺/相/休/囚/死 for month season effect
         season_status = get_wuxing_strength(dm_wx, m_zhi)
 
-        quality = _assess_quality(dm_wx, m_wx, strength)
-        # Boost or reduce quality based on season
-        if season_status == "旺":
-            final_quality = "吉" if quality != "凶" else "平"
-        elif season_status in ("囚", "死"):
-            final_quality = "凶" if quality != "吉" else "平"
-        else:
-            final_quality = quality
+        from core.bazi.transit_relations import analyze_transit_relations
+        interactions = analyze_transit_relations(chart, m_gan, m_zhi, '流月')
+        transit_decision = _assess_transit_quality(chart, m_wx, strength, pillar=(m_gan,m_zhi), layer='流月', interactions=interactions)
+        quality = transit_decision["quality"]
+        # 月令旺衰是一个条件，不是吉凶。身旺未必喜再旺，衰弱也不
+        # 自动等于凶；不得覆盖取用层尚待解决的条件。
+        final_quality = quality
 
         result.append({
             "month_num":    i + 1,
@@ -472,8 +448,12 @@ def calculate_liuyue(chart: Dict[str, Any], year: int,
             "dizhi":        m_zhi,
             "shishen_gan":  _shishen_label(dm, m_gan),
             "season_status": season_status,
+            "season_basis": seasonal_basis(dm_wx, m_zhi),
             "quality":      final_quality,
-            "summary":      _liuyue_summary(m_gan, m_zhi, final_quality, season_status),
+            "transit_decision": transit_decision,
+            "interactions": interactions,
+            "summary": f"{m_gan}{m_zhi}月，日主月令状态为{season_status}；"
+                       + transit_decision.get("reason", "须合参原局取用及本月干支作用，不以旺衰单项定吉凶。"),
         })
     return result
 
@@ -513,7 +493,8 @@ def calculate_liuri(chart: Dict[str, Any], year: int, month: int,
         idx = delta % 60
         d_gan, d_zhi = ganzhi_from_index(idx)
         d_wx = TIANGAN_WUXING[d_gan]
-        quality = _assess_quality(dm_wx, d_wx, strength)
+        transit_decision = _assess_transit_quality(chart, d_wx, strength, pillar=(d_gan,d_zhi), layer='流日')
+        quality = transit_decision["quality"]
 
         result.append({
             "day":         d,
@@ -522,6 +503,7 @@ def calculate_liuri(chart: Dict[str, Any], year: int, month: int,
             "dizhi":       d_zhi,
             "shishen_gan": _shishen_label(dm, d_gan),
             "quality":     quality,
+            "transit_decision": transit_decision,
         })
     return result
 
@@ -559,7 +541,8 @@ def calculate_liushi(chart: Dict[str, Any], year: int, month: int,
     for i, h_zhi in enumerate(hour_dizhi):
         h_gan = get_hour_gan(d_gan, h_zhi)
         h_wx = TIANGAN_WUXING[h_gan]
-        quality = _assess_quality(dm_wx, h_wx, strength)
+        transit_decision = _assess_transit_quality(chart, h_wx, strength, pillar=(h_gan,h_zhi), layer='流时')
+        quality = transit_decision["quality"]
 
         result.append({
             "hour_idx":    i,
@@ -568,5 +551,6 @@ def calculate_liushi(chart: Dict[str, Any], year: int, month: int,
             "time_range":  hour_ranges[i],
             "shishen_gan": _shishen_label(dm, h_gan),
             "quality":     quality,
+            "transit_decision": transit_decision,
         })
     return result

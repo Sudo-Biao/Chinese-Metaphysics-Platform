@@ -4,11 +4,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core.fengshui.xuankong_overview import synthesize_overview
 
 
-def _chart(sm="子"):
-    from fastapi.testclient import TestClient
+def _chart(sm="子", year=2026):
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
-    return c.post("/api/v1/fengshui/xuankong", json={"sitting_mountain": sm, "year": 2026}).json()["data"]
+    return c.post("/api/v1/fengshui/xuankong", json={"sitting_mountain": sm, "year": year}).json()["data"]
 
 
 def test_overview_weaves():
@@ -19,12 +19,13 @@ def test_overview_weaves():
     assert ov["quality"] in ("吉", "中", "凶")
 
 
-def test_auspicious_vs_inauspicious():
-    """坐子(旺山旺向吉) 与 坐艮(上山下水凶) 须评不同。"""
-    zi = synthesize_overview(_chart("子"))
-    gen = synthesize_overview(_chart("艮"))
-    assert zi["quality"] == "吉" and zi["verdict"] == "旺山旺向"
-    assert gen["quality"] == "凶" and gen["verdict"] == "上山下水"
+def test_primary_second_period_examples_preserve_site_boundary():
+    """《沈氏玄空学》卷二二运乾巽与戌辰例，盘式不同不等于现场已核。"""
+    qian = synthesize_overview(_chart("乾", 1884))
+    xu = synthesize_overview(_chart("戌", 1884))
+    assert qian["verdict"] == "旺山旺向"
+    assert xu["verdict"] == "上山下水"
+    assert qian["quality"] == xu["quality"] == "中"
 
 
 def test_in_api():

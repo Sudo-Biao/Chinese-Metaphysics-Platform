@@ -1,0 +1,478 @@
+{
+  "catalog_version": 1,
+  "policy": "Only public-domain source texts may be ingested. Platform transcriptions remain link-only until reuse terms are verified.",
+  "works": [
+    {
+      "id": "zhouyi",
+      "title": "周易",
+      "author": "佚名",
+      "dynasty": "西周至战国",
+      "domains": ["yijing", "liuyao", "bazi", "qimen", "fengshui"],
+      "canonicality": "foundational",
+      "description": "经、传必须分层；不同传本与注本不得混作同一原文。",
+      "editions": [
+        {
+          "id": "zhouyi-ctext",
+          "label": "中国哲学书电子化计划《周易》数字文本",
+          "source_url": "https://ctext.org/book-of-changes/zh",
+          "source_kind": "digital_transcription_link_only",
+          "rights": "public-domain work; transcription reuse terms require review",
+          "verification_status": "candidate_requires_edition_collation",
+          "bibliographic_note": "用于检索定位，不直接视为校勘定本。"
+        },
+        {
+          "id": "zhouyi-wikisource",
+          "label": "维基文库《周易》校录页",
+          "source_url": "https://zh.wikisource.org/wiki/周易",
+          "source_kind": "wikisource_cc_by_sa",
+          "rights": "public-domain work; transcription CC BY-SA",
+          "verification_status": "transcription_requires_edition_collation",
+          "bibliographic_note": "经、传层次仍须按页面与底本拆分校勘。"
+        }
+      ]
+    },
+    {
+      "id": "sanming-tonghui",
+      "title": "三命通会",
+      "author": "万民英",
+      "dynasty": "明",
+      "domains": ["bazi"],
+      "canonicality": "core",
+      "description": "十二卷体系，须整体收录总论、格局、神煞、赋文和命例，不能仅摘口诀。",
+      "editions": [
+        {
+          "id": "sanming-shidian-hy1521",
+          "label": "识典古籍 HY1521 数字本",
+          "source_url": "https://www.shidianguji.com/book/HY1521/chapter/1knwelu5suaf3",
+          "source_kind": "digital_transcription_link_only",
+          "rights": "public-domain work; platform transcription terms require review",
+          "verification_status": "candidate_requires_scan_collation",
+          "bibliographic_note": "目录显示十二卷完整结构；后续须与刻本影像逐页校勘。"
+        },
+        {
+          "id": "sanming-wikisource",
+          "label": "维基文库《三命通会》校录页（现收卷一至卷九）",
+          "source_url": "https://zh.wikisource.org/wiki/三命通會",
+          "source_kind": "wikisource_cc_by_sa",
+          "rights": "public-domain work; transcription CC BY-SA",
+          "verification_status": "incomplete_transcription_requires_scan_collation",
+          "bibliographic_note": "维基文库目录明确缺卷十至卷十二；不可称十二卷全本。"
+        }
+      ]
+    },
+    {
+      "id": "yuanhai-ziping",
+      "title": "渊海子平",
+      "author": "徐大升编传",
+      "dynasty": "宋元间传本",
+      "domains": ["bazi"],
+      "canonicality": "core",
+      "description": "格局、十神、六亲、诗诀与赋文来源之一。",
+      "editions": []
+    },
+    {
+      "id": "ditiansui",
+      "title": "滴天髓",
+      "author": "传统题京图，任铁樵注",
+      "dynasty": "明清传本",
+      "domains": ["bazi"],
+      "canonicality": "core_with_commentary_layers",
+      "description": "经文、任注及后世阐微必须分版本、分作者存储。",
+      "editions": []
+    },
+    {
+      "id": "ziping-zhenquan",
+      "title": "子平真诠",
+      "author": "沈孝瞻",
+      "dynasty": "清",
+      "domains": ["bazi"],
+      "canonicality": "core",
+      "description": "月令用神、格局成败救应须形成条件化规则链。",
+      "editions": []
+    },
+    {
+      "id": "qiongtong-baojian",
+      "title": "穷通宝鉴",
+      "author": "余春台整理",
+      "dynasty": "清",
+      "domains": ["bazi"],
+      "canonicality": "school_core",
+      "description": "调候体系须保留十干十二月、透藏、组合与反例。",
+      "editions": []
+    },
+    {
+      "id": "zengshan-buyi",
+      "title": "增删卜易",
+      "author": "李文辉增删，野鹤老人著述",
+      "dynasty": "清",
+      "domains": ["liuyao"],
+      "canonicality": "core",
+      "description": "需完整收录基础规则、分类占、反例批驳与卦例。",
+      "editions": [
+        {
+          "id": "zengshan-shidian",
+          "label": "识典古籍《增删卜易》数字本",
+          "source_url": "https://www.shidianguji.com/book/XYXZSBY/chapter/1lfn5zr93jw27",
+          "source_kind": "digital_transcription_link_only",
+          "rights": "public-domain work; platform transcription terms require review",
+          "verification_status": "candidate_requires_scan_collation",
+          "bibliographic_note": "页面含卷目与原文；不得将平台白话译文当古籍原文。"
+        },
+        {
+          "id": "zengshan-wikisource",
+          "label": "维基文库《增删卜易》分篇校录页",
+          "source_url": "https://zh.wikisource.org/wiki/增刪卜易",
+          "source_kind": "wikisource_cc_by_sa",
+          "rights": "public-domain work; transcription CC BY-SA",
+          "verification_status": "transcription_requires_scan_collation",
+          "bibliographic_note": "分篇页保留卦例；须继续核对卷次与刻本异文。"
+        }
+      ]
+    },
+    {
+      "id": "bushi-zhengzong",
+      "title": "卜筮正宗",
+      "author": "王洪绪",
+      "dynasty": "清",
+      "domains": ["liuyao"],
+      "canonicality": "core",
+      "description": "十八问答、黄金策、分类占与辟谬内容须并存。",
+      "editions": []
+    },
+    {
+      "id": "huozhulin",
+      "title": "火珠林",
+      "author": "旧题麻衣道者",
+      "dynasty": "宋元传本",
+      "domains": ["liuyao"],
+      "canonicality": "foundational_school_text",
+      "description": "版本归属和作者题署存在问题，必须记录传本差异。",
+      "editions": []
+    },
+    {
+      "id": "huangjin-ce",
+      "title": "黄金策",
+      "author": "旧题刘伯温，后世增注",
+      "dynasty": "明清传本",
+      "domains": ["liuyao"],
+      "canonicality": "core_with_attribution_dispute",
+      "description": "正文、千金赋与各家注解分层。",
+      "editions": []
+    },
+    {
+      "id": "qimen-tongzong",
+      "title": "奇门遁甲统宗",
+      "author": "佚名编",
+      "dynasty": "明清传本",
+      "domains": ["qimen"],
+      "canonicality": "core",
+      "description": "十二卷含超接置闰、三元、符使、阴阳十八局、玄机赋及分类占。",
+      "editions": [
+        {
+          "id": "qimen-tongzong-wikisource",
+          "label": "维基文库《奇门遁甲统宗》校录页",
+          "source_url": "https://zh.wikisource.org/zh-hans/奇門遁甲統宗",
+          "source_kind": "wikisource_cc_by_sa",
+          "rights": "public-domain work; transcription CC BY-SA",
+          "verification_status": "transcription_requires_scan_collation",
+          "bibliographic_note": "可通过 MediaWiki API 导入并保留页面修订信息。"
+        },
+        {
+          "id": "qimen-tongzong-nlc-scan",
+          "label": "国家图书馆藏本 Wikimedia Commons 扫描",
+          "source_url": "https://commons.wikimedia.org/wiki/File:NLC416-12jh003951-48665_奇門遁甲統宗.pdf",
+          "source_kind": "scanned_primary_edition",
+          "rights": "public domain scan",
+          "verification_status": "primary_scan_available",
+          "bibliographic_note": "作为数字文本逐页校勘底本。"
+        }
+      ]
+    },
+    {
+      "id": "yuding-qimen-baojian",
+      "title": "御定奇门宝鉴",
+      "author": "清廷纂修",
+      "dynasty": "清",
+      "domains": ["qimen"],
+      "canonicality": "core",
+      "description": "源流、起例、门神、杂占与赋文注解。",
+      "editions": []
+    },
+    {
+      "id": "yanbo-diaosou-ge",
+      "title": "烟波钓叟歌",
+      "author": "佚名",
+      "dynasty": "传本年代待考",
+      "domains": ["qimen"],
+      "canonicality": "formula_text",
+      "description": "需与统宗、宝鉴所收异文对校。",
+      "editions": []
+    },
+    {
+      "id": "ziwei-quanshu",
+      "title": "新锓希夷陈先生紫微斗数全书",
+      "author": "传统题陈抟，编刊归属待考",
+      "dynasty": "明刊系统",
+      "domains": ["ziwei"],
+      "canonicality": "core_with_attribution_dispute",
+      "description": "安星法、星垣论、赋文、十二宫与诸星断语须按卷篇存储。",
+      "editions": [
+        {
+          "id": "ziwei-quanshu-shidian",
+          "label": "识典古籍《紫微斗数全书》数字本",
+          "source_url": "https://www.shidianguji.com/book/SDZJ0170/chapter/1jvzop13hz7yh",
+          "source_kind": "digital_transcription_link_only",
+          "rights": "public-domain work; platform transcription terms require review",
+          "verification_status": "candidate_requires_scan_collation",
+          "bibliographic_note": "作者、刊刻与现存版本关系须另建版本谱系。"
+        },
+        {
+          "id": "ziwei-quanshu-wikisource",
+          "label": "维基文库《紫微斗数全书》卷一至卷三校录页",
+          "source_url": "https://zh.wikisource.org/wiki/紫微斗數全書",
+          "source_kind": "wikisource_cc_by_sa_public_domain_work",
+          "rights": "public-domain work; Wikisource transcription CC BY-SA 4.0",
+          "verification_status": "transcription_requires_print_edition_collation",
+          "bibliographic_note": "当前页面分卷一至卷三；传统题名、作者和刊刻系统仍须以影印底本校勘。"
+        }
+      ]
+    },
+    {
+      "id": "ziwei-jielan",
+      "title": "紫微斗数捷览",
+      "author": "佚名",
+      "dynasty": "明清传本",
+      "domains": ["ziwei"],
+      "canonicality": "comparative_early_source",
+      "description": "用于和全书、全集对校安星与断语异同。",
+      "editions": []
+    },
+    {
+      "id": "guisuifu",
+      "title": "骨髓赋",
+      "author": "佚名",
+      "dynasty": "明传本",
+      "domains": ["ziwei"],
+      "canonicality": "formula_text",
+      "description": "须收全文及各本异文，不以现代解说替代赋文。",
+      "editions": [{
+        "id": "guisuifu-ziwei-library",
+        "label": "紫微斗数古籍原典库公版文本",
+        "source_url": "https://www.ziweidoushu.hk/zh-Hant/ziweidoushu/library",
+        "source_kind": "public_domain_transcription_link_only",
+        "rights": "site states source works are public domain; transcription reuse terms require review",
+        "verification_status": "candidate_requires_scan_collation",
+        "bibliographic_note": "目录入口；须继续定位具体文本页和底本。"
+      }]
+    },
+    {
+      "id": "qingnang-jing",
+      "title": "青囊经",
+      "author": "旧题黄石公",
+      "dynasty": "传本",
+      "domains": ["fengshui"],
+      "canonicality": "foundational_with_attribution_dispute",
+      "description": "正文与历代注本必须分离。",
+      "editions": []
+    },
+    {
+      "id": "tianyu-jing",
+      "title": "天玉经",
+      "author": "旧题杨筠松",
+      "dynasty": "传本",
+      "domains": ["fengshui"],
+      "canonicality": "school_core_with_commentaries",
+      "description": "蒋大鸿等注本不可与经文混写。",
+      "editions": []
+    },
+    {
+      "id": "dili-bianzheng",
+      "title": "地理辨正",
+      "author": "蒋大鸿辑注",
+      "dynasty": "清",
+      "domains": ["fengshui"],
+      "canonicality": "school_core",
+      "description": "包含古经及蒋注，需记录经注关系。",
+      "editions": []
+    },
+    {
+      "id": "shen-shi-xuankong",
+      "title": "沈氏玄空学",
+      "author": "沈竹礽遗稿，后人编刊",
+      "dynasty": "清末民初",
+      "domains": ["fengshui"],
+      "canonicality": "modern_school_core",
+      "description": "案例、宅断和理论必须关联具体盘局，不能抽成无条件断语。",
+      "editions": [{
+        "id": "shen-xuankong-pdf-reference",
+        "label": "《沈氏玄空学》数字 PDF 参考本",
+        "source_url": "https://www.vr-d.com/pdf-file/风水/沈氏玄空学.pdf",
+        "source_kind": "pdf_reference_requires_bibliographic_review",
+        "rights": "work status and edition reuse terms require review",
+        "verification_status": "reference_only_not_ingestable_yet",
+        "bibliographic_note": "仅作检索线索，未确认版本与再利用权限前不导入全文。"
+      },{
+        "id":"shen-xuankong-1925-1933-edition-history","label":"四卷初编与六卷重编：出版方版本说明",
+        "source_url":"https://publish.sunyata.hk/product/1109.html","source_kind":"publisher_bibliography_only",
+        "rights":"仅作书目定位，不导入现代版编辑或评注",
+        "verification_status":"bibliography_only_not_text",
+        "bibliographic_note":"出版方区分1925年江志伊初编四卷、1933年王则先重编六卷，有增删。不能将现代本、散见上册或不同编次拼成同一完本。"
+      }]
+    },
+    {
+      "id": "yangzhai-shishu",
+      "title": "阳宅十书",
+      "author": "王君荣辑；现存卷数与传本关系待考",
+      "dynasty": "明",
+      "domains": ["fengshui", "yangzhai"],
+      "canonicality": "school_compendium_with_version_issues",
+      "description": "外形、内形、大游年、门井灶厕碓磨畜栏等须按卷篇和图说整体建模，禁止只摘现代六事口号。",
+      "editions": [
+        {
+          "id": "yangzhai-shishu-ctext-ocr",
+          "label": "中国哲学书电子化计划《阳宅十书》影像 OCR 初稿",
+          "source_url": "https://ctext.org/wiki.pl?chapter=412426&if=gb&remap=gb",
+          "source_kind": "digital_ocr_link_only",
+          "rights": "public-domain work; platform OCR/transcription reuse terms require review",
+          "verification_status": "candidate_ocr_requires_scan_collation",
+          "bibliographic_note": "页面明确标为据影印本 OCR 初稿，错字较多；当前仅作定位线索，不导入逐字证据。"
+        }
+      ]
+    },
+    {
+      "id": "yangzhai-sanyao",
+      "title": "阳宅三要",
+      "author": "赵廷栋（九峰）；赵梦麟、赵白麟校订",
+      "dynasty": "清",
+      "domains": ["fengshui", "yangzhai"],
+      "canonicality": "school_core",
+      "description": "门主灶宫位、生克、游年和案例需整体建模。",
+      "editions": [
+        {
+          "id": "yangzhai-sanyao-zhuji-qianlong-scan",
+          "label": "诸暨图书馆藏《阳宅三要四卷》清乾隆刻本两册影像",
+          "source_url": "https://commons.wikimedia.org/wiki/Category:陽宅三要",
+          "source_kind": "public_domain_scan_set",
+          "rights": "public-domain original and mechanical scans; Commons Public Domain Mark",
+          "verification_status": "primary_scan_available_ocr_not_started",
+          "bibliographic_note": "两册共316页；第一册176页、第二册140页。只登记影印底本，未经逐页转录校勘不得作为逐字引文。"
+        }
+      ]
+    },
+    {
+      "id": "bazhai-mingjing",
+      "title": "八宅明镜",
+      "author": "箬冠道人辑",
+      "dynasty": "清",
+      "domains": ["fengshui", "yangzhai"],
+      "canonicality": "school_core",
+      "description": "东西四宅、命卦、游年、门灶床须保留多条件规则。",
+      "editions": [{
+        "id":"bazhai-mingjing-saoye-nlc-reference","label":"天津图书馆藏上海埽叶山房刻本，合刊第七、八册",
+        "source_url":"https://commons.wikimedia.org/w/index.php?oldid=1220043759","source_kind":"public_domain_scan_inventory",
+        "rights":"Public Domain Mark；仅原刊机械扫描，保留原水印。",
+        "verification_status":"registered_not_collated","bibliographic_note":"卷次和篇界以书影核对。两册独立来源、原件指纹和归档状态见影印库；未收全文件时不视为有正文。第八册固定页：https://commons.wikimedia.org/w/index.php?oldid=754073245。"
+      },{
+        "id":"bazhai-mingjing-1790-kyoto-catalog","label":"京都大学藏乾隆五十五年乐真堂本《八宅明镜》二卷",
+        "source_url":"https://ci.nii.ac.jp/ncid/BB20232101","source_kind":"library_bibliography_only",
+        "rights":"仅作原刊版本定位，不复制未取得的影像或现代录文。","verification_status":"bibliography_only_not_text",
+        "bibliographic_note":"《阴阳五要奇书》金乾、金坤，卷下内附救贫灶卦。此为独立版本，不能用卷数或目录为天津合刊补页。"
+      }]
+    },
+    {
+      "id": "xieji-bianfang",
+      "title": "钦定协纪辨方书",
+      "author": "允禄等奉敕纂修",
+      "dynasty": "清",
+      "domains": ["date", "calendar"],
+      "canonicality": "core",
+      "description": "三十六卷择吉体系，宜忌必须关联用事、神煞、年月日时和制化条件。",
+      "editions": [
+        {
+          "id": "xieji-shidian-sk1619",
+          "label": "识典古籍 SK1619 数字本",
+          "source_url": "https://www.shidianguji.com/book/SK1619/chapter/1l9llosnxbyg2",
+          "source_kind": "digital_transcription_link_only",
+          "rights": "public-domain work; platform transcription terms require review",
+          "verification_status": "candidate_requires_scan_collation",
+          "bibliographic_note": "后续须定位四库本或清刻本影像。"
+        },
+        {
+          "id": "xieji-wikisource-siku",
+          "label": "维基文库《钦定协纪辨方书》四库全书本校录页",
+          "source_url": "https://zh.wikisource.org/wiki/欽定協紀辨方書_(四庫全書本)",
+          "source_kind": "wikisource_cc_by_sa",
+          "rights": "public-domain work; transcription CC BY-SA",
+          "verification_status": "transcription_requires_siku_scan_collation",
+          "bibliographic_note": "分卷校录；卷页与四库影像仍须逐卷校勘。"
+        }
+      ]
+    },
+    {
+      "id": "yangzhai-jicheng",
+      "title": "阳宅集成",
+      "author": "本次合刻分书，作者须据卷端另核；秦慎安校勘",
+      "dynasty": "1926年文明书局合刻传本",
+      "domains": ["fengshui", "yangzhai"],
+      "canonicality": "school_reference",
+      "description": "《阴阳二宅全书》所收八卷；整套扫描与逐页机器转录已归档，紫白、贯井、形势条文须逐页核对，不以OCR作已校原典。",
+      "editions": [{"id":"yangzhai-jicheng-wenming-1926","label":"1926年文明书局《阴阳二宅全书》合刻",
+        "source_url":"https://commons.wikimedia.org/w/index.php?oldid=1142997768",
+        "source_kind":"public_domain_scan","rights":"PD-scan / PD-China，保留来源水印",
+        "verification_status":"archived_ocr_pending_collation",
+        "bibliographic_note":"参见扫描源 yinyang-erzhai-1926；五文件644页与来源目录四册606页口径不一致，分书叶码仍待校。"}]
+    },
+    {
+      "id": "yinzhai-jiyao",
+      "title": "阴宅集要",
+      "author": "本次合刻分书，作者须据卷端另核；秦慎安校勘",
+      "dynasty": "1926年文明书局合刻传本",
+      "domains": ["fengshui"],
+      "canonicality": "comparative_reference",
+      "description": "《阴阳二宅全书》所收四卷，仅作对读入口；不把阴宅条文混入阳宅、八宅或玄空的自动裁决。",
+      "editions": [{"id":"yinzhai-jiyao-wenming-1926","label":"1926年文明书局《阴阳二宅全书》合刻",
+        "source_url":"https://commons.wikimedia.org/w/index.php?oldid=1007402010",
+        "source_kind":"public_domain_scan","rights":"PD-scan / PD-China，保留来源水印",
+        "verification_status":"archived_ocr_pending_collation",
+        "bibliographic_note":"合刻各文件不是原著卷号，正文分界须据卷端核定。"}]
+    },
+    {
+      "id": "yuding-yueling-jicuai",
+      "title": "御定月令辑要",
+      "author": "清廷纂修",
+      "dynasty": "清",
+      "domains": ["date", "calendar"],
+      "canonicality": "calendar_reference",
+      "description": "月令、物候、礼制和用事背景资料。",
+      "editions": []
+    },
+    {
+      "id": "zhouyi-zhengyi",
+      "title": "周易正义",
+      "author": "王弼、韩康伯注，孔颖达疏",
+      "dynasty": "魏晋唐",
+      "domains": ["yijing"],
+      "canonicality": "canonical_commentary",
+      "description": "经、注、疏三级文本独立存储并建立引用关系。",
+      "editions": []
+    },
+    {
+      "id": "jiaoshi-yilin",
+      "title": "焦氏易林",
+      "author": "旧题焦延寿，作者有争议",
+      "dynasty": "汉后传本",
+      "domains": ["yijing"],
+      "canonicality": "comparative_divination_text",
+      "description": "四千余林辞及作者、版本争议均须入库。",
+      "editions": [{
+        "id": "jiaoshi-yilin-ctext",
+        "label": "中国哲学书电子化计划《易林》",
+        "source_url": "https://ctext.org/wiki.pl?if=gb&res=494254",
+        "source_kind": "digital_transcription_link_only",
+        "rights": "public-domain work; transcription reuse terms require review",
+        "verification_status": "candidate_requires_edition_collation",
+        "bibliographic_note": "作者归属与传本问题须单列。"
+      }]
+    }
+  ]
+}

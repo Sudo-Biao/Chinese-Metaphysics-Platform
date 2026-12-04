@@ -46,7 +46,7 @@ def test_alias_consistency():
 
 def test_modules_use_base():
     """六爻与择日端到端：月支/节气经底座后仍正确。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     ly = c.post("/api/v1/liuyao/divine",

@@ -1,0 +1,86 @@
+{
+  "id": "ziwei-quanshu-juan2-1963110",
+  "work_ids": [
+    "ziwei-quanshu"
+  ],
+  "title": "紫微斗数全书·卷二十二宫电子传本",
+  "kind": "electronic_transcription_candidate",
+  "source_url": "https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷二&oldid=1963110",
+  "revision_id": "1963110",
+  "license": "CC-BY-SA-4.0",
+  "attribution": "维基文库贡献者；固定修订1963110；保留署名及相同方式共享。",
+  "license_evidence": "https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷二&oldid=1963110",
+  "observed": "安身命例及十二宫各星完整条文；不是明刊七卷版本目录的第二卷对应证明。",
+  "next_actions": [
+    "逐宫逐星核文本边界",
+    "保留历史断语，不直接转成个人事实"
+  ],
+  "eligible_for_rag": false,
+  "text_complete": false,
+  "collation_complete": false,
+  "acquired_at": "2026-11-10T17:50:15.689849+00:00",
+  "projection_version": 2,
+  "raw_sha256": "e7c56163ab62ad2e6cd0c725c0d347280f4698b3dae58ed1beaf24c2654fef2b",
+  "text_sha256": "8f3355c23e324e2de6951f68566d5e7cf878187adb7662c63ac58020286def97",
+  "characters": 47253,
+  "headings": [
+    {
+      "level": 2,
+      "title": "紫微斗数全书卷二"
+    },
+    {
+      "level": 3,
+      "title": "安身命例"
+    },
+    {
+      "level": 3,
+      "title": "一 命宫"
+    },
+    {
+      "level": 3,
+      "title": "二兄弟"
+    },
+    {
+      "level": 3,
+      "title": "三妻妾"
+    },
+    {
+      "level": 3,
+      "title": "四子女"
+    },
+    {
+      "level": 3,
+      "title": "五财帛"
+    },
+    {
+      "level": 3,
+      "title": "六疾厄"
+    },
+    {
+      "level": 3,
+      "title": "七迁移"
+    },
+    {
+      "level": 3,
+      "title": "八奴仆"
+    },
+    {
+      "level": 3,
+      "title": "九官禄"
+    },
+    {
+      "level": 3,
+      "title": "十田宅"
+    },
+    {
+      "level": 3,
+      "title": "十一福德"
+    },
+    {
+      "level": 3,
+      "title": "十二父母"
+    }
+  ],
+  "page_extraction_complete": true,
+  "projection": "仅抽取 mw-parser-output 文本，去编辑按钮/目录导航/脚本/现代授权模板，添加段落换行与表格列制表符；不改字、不纠错。卷十四图片字以〔图字：原alt〕明确占位，不认作已校文字。原HTML、图片地址和授权声明保留。网页目录检查不等于原刊齐备。"
+}

@@ -19,13 +19,13 @@ function GuaCell({ label, g }) {
   )
 }
 
-function RelRow({ rel }) {
+function RelRow({ rel, label }) {
   if (!rel) return null
   const color = STAR_COLOR[rel.younian] || 'var(--gv-ink-3)'
   return (
     <div className="gv-yz-rel">
       <div>
-        <div className="lbl">{rel.label}</div>
+        <div className="lbl">{label}</div>
         <div className="star" style={{ color }}>{rel.younian}</div>
         <div className="jx">{rel.jiuxing} · {rel.level}</div>
       </div>
@@ -42,24 +42,31 @@ export default function YangzhaiChainPlate({ result }) {
     <div className="gv-plate">
       <div className="gv-sec-bar" style={{ marginBottom:'18px' }}>
         <span className="gv-seal" style={{ background:'#a890c0', color:'#281840' }}>宅</span>
-        <span className="t">门主灶 · 生成链</span>
-        <span className="cap">大游年翻卦 · 门定卦，门→主→灶递推</span>
+        <span className="t">门主灶 · 三组配合</span>
+        <span className="cap">分别对读游年星与卦位五行</span>
       </div>
 
       <div className="gv-yz-chain">
         <GuaCell label="大门" g={men} />
-        <div className="gv-yz-arrow">→</div>
+        <div className="gv-yz-arrow" aria-hidden="true">·</div>
         <GuaCell label="主房" g={zhu} />
-        <div className="gv-yz-arrow">→</div>
+        <div className="gv-yz-arrow" aria-hidden="true">·</div>
         <GuaCell label="灶位" g={zao} />
       </div>
 
       {relations && (
         <div className="gv-yz-rels">
-          <RelRow rel={relations.men_zhu} />
-          <RelRow rel={relations.zhu_zao} />
-          <RelRow rel={relations.men_zao} />
+          <RelRow label="门与主" rel={relations.men_zhu} />
+          <RelRow label="门与灶" rel={relations.men_zao} />
+          <RelRow label="主与灶" rel={relations.zhu_zao} />
         </div>
+      )}
+      {result.decision?.classical_case?.layout_matched === true && result.decision.classical_case.reason && (
+        <section aria-label="本组卦位的专条">
+          <h3>这一组门、主、灶怎样合看</h3>
+          <p>{result.decision.classical_case.reason}</p>
+          {result.decision.classical_case.source_limit && <small>{result.decision.classical_case.source_limit}</small>}
+        </section>
       )}
 
       {purity && (

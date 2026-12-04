@@ -1,3 +1,5 @@
+import ReadableText from '../../components/UI/ReadableText'
+import { ReadingSections } from '../../components/UI/ReadingSection'
 /*
  * YangzhaiOverview — 宅相总论 · 定盘
  * 综合总论层（hero化）：门主灶内格 + 人宅相配第一眼即见。
@@ -12,14 +14,14 @@ export default function YangzhaiOverview({ data }) {
   const pc = QC[ov.quality] || '#7f8c8d'
 
   return (
-    <div className="card card-glow" style={{ borderTop: `3px solid ${pc}`, marginBottom: '1rem' }}>
+    <div className="card card-glow" style={{  marginBottom: '1rem' }}>
       <div className="card-title">宅相总论 · 定盘</div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', flexWrap: 'wrap',
         padding: '0.7rem 0.9rem', marginBottom: '0.75rem',
-        background: `${pc}14`, borderLeft: `4px solid ${pc}` }}>
+        background: `${pc}14` }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)',
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--reading-section, 1.125rem)',
             fontWeight: 700, color: pc, lineHeight: 1.1, whiteSpace: 'nowrap' }}>{ov.grade}</div>
           <div style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-faint)', marginTop: 2 }}>门主灶内格</div>
         </div>
@@ -41,20 +43,14 @@ export default function YangzhaiOverview({ data }) {
           {ov.verdict_line && (
             <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)',
               fontFamily: 'var(--font-serif)', lineHeight: 1.6, marginTop: '0.35rem' }}>
-              {ov.verdict_line}
+              <ReadableText text={ov.verdict_line} />
             </div>
           )}
         </div>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-        {ov.paragraphs.filter(p => p.title !== '宅相总评').map((p, i) => (
-          <p key={i} style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)',
-            lineHeight: 1.95, color: 'var(--text-secondary)', margin: 0 }}>
-            <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{p.title}　</span>
-            {p.text}
-          </p>
-        ))}
+        <ReadingSections sections={ov.paragraphs.filter(p => p.title !== '宅相总评')} />
       </div>
     </div>
   )

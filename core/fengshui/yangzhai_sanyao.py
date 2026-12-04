@@ -5,7 +5,7 @@ core/fengshui/yangzhai_sanyao.py
 
 原书纲领："看阳宅之法，先看大门，次看主房，后看灶。"
   · 门 —— 一宅纳气之口，为君、为主导。宅之东西四，以门分。
-  · 主 —— 主房（一家之主所居、最高大之屋），为一宅之尊。
+  · 主 —— 主房（原书无定位，以高大者为主；不是默认主卧），为一宅之尊。
   · 灶 —— 灶位（火门），主一家饮食祸福、妇人疾病。
 
 断法（大游年翻卦）：
@@ -166,7 +166,15 @@ def _relation(from_gua: str, to_gua: str, label: str) -> Dict[str, Any]:
     star = _younian_between(from_gua, to_gua)
     info = YOUNIAN_STAR[star]
     is_ji = star in JI_STARS
+    from core.constants import WUXING_SHENG, WUXING_KE
+    a, b = GUA_WUXING[from_gua], GUA_WUXING[to_gua]
+    relation = ("比和" if a == b else "前者生后者" if WUXING_SHENG[a] == b
+                else "后者生前者" if WUXING_SHENG[b] == a
+                else "前者克后者" if WUXING_KE[a] == b else "后者克前者")
     return {
+        "wuxing_relation": relation, "from_wuxing": a, "to_wuxing": b,
+        "has_control": "克" in relation,
+        "condition_scope": "卦位生克与游年分类；尚不代表建筑实体或人事结果",
         "label": label,
         "from": from_gua,
         "to": to_gua,
@@ -178,7 +186,7 @@ def _relation(from_gua: str, to_gua: str, label: str) -> Dict[str, Any]:
         "is_auspicious": is_ji,
         "judgment": f"{from_gua}{('门' if label.startswith('门') else '主')}配{to_gua}"
                     f"{('主' if '主' in label.split('→')[1] else '灶')}"
-                    f"得【{star}·{info['jiuxing']}】（{info['level']}）：{info['duan']}",
+                    f"得【{star}·{info['jiuxing']}】，卦五行{a}与{b}为{relation}；游年传统分类{info['level']}。",
     }
 
 
@@ -217,12 +225,13 @@ def analyze_yangzhai_sanyao(
         return {"success": False,
                 "error": f"无法识别{'/'.join(bad)}的卦位（请输入八卦、八方位或二十四山名）"}
 
+    if zao_facing and not _to_gua_name(zao_facing):
+        return {"success": False, "error": "灶口朝向无法识别"}
     door_shan = door_info.get("shan")
     door_yuan = door_info.get("yuan")
     jian_note = ""
-    if door_shan and door_yuan in ("地", "人"):
-        jian_note = (f"门立{door_shan}山（{door_yuan}元龙），属偏向；"
-                     f"立向宜清纯，过三度则兼{('左' if door_yuan=='地' else '右')}邻卦，气杂主驳。")
+    if door_shan:
+        jian_note = f"门位标记{door_shan}（{door_yuan}元）。没有实测度数，不能由元龙类别推定兼向或出卦。"
 
     # ── 宅型：阳宅三要以【门】分东西四宅 ──
     house_group = _group(men_g)
@@ -259,70 +268,40 @@ def analyze_yangzhai_sanyao(
         "men_group": _group(men_g) + "卦",
         "zhu_group": _group(zhu_g) + "卦",
         "zao_group": _group(zao_g) + "卦",
-        "desc": ("门主灶三者同属" + _group(men_g) + "卦，宅气纯一，吉"
-                 if is_pure else
-                 "门主灶东西四卦驳杂，气场混乱，主家宅不宁、损丁破财"),
+        "desc": ("门主灶同属" + _group(men_g) + "卦，仍须分别核生克。"
+                 if is_pure else "门主灶分属不同卦组，分别列出相生、比和及相克，不用平均分抵消。"),
     }
-
-    # ── 总断评分 ──
-    # 门主为重（权重 3），主灶次之（权重 2），门灶参考（权重 1），纯杂加减
-    def _score(rel):  # 吉星正分、凶星负分，按级别加权
-        lvl = rel["level"]
-        base = {"上吉": 3, "中吉": 2, "小吉": 1,
-                "次凶": -2, "大凶": -3}.get(lvl, 0)
-        return base
-
-    raw = _score(men_zhu) * 3 + _score(zhu_zao) * 2 + _score(men_zao) * 1
-    raw += 4 if is_pure else -4
-    # 归一到 0-100
-    score = max(0, min(100, round(50 + raw * 2.6)))
-
-    if score >= 80 and men_zhu["is_auspicious"] and zhu_zao["is_auspicious"] and is_pure:
-        grade, verdict = "上吉之宅", "门主相得、主灶相生、东西四纯一，三要俱吉，主丁财两旺、家道昌隆。"
-    elif score >= 65 and men_zhu["is_auspicious"]:
-        grade, verdict = "次吉之宅", "门主为吉，根基尚稳；惟主灶或纯杂略有瑕疵，宜微调灶位以全其吉。"
-    elif score >= 45:
-        grade, verdict = "平常之宅", "三要吉凶参半，平稳无大起落，须以调整灶位、化解凶方求进。"
-    elif men_zhu["younian"] == "绝命" or zhu_zao["younian"] == "绝命":
-        grade, verdict = "大凶之宅", "门主或主灶犯【绝命·破军】，最忌；主重病损丁，宜亟改门、移主或迁灶。"
-    else:
-        grade, verdict = "凶宅", "门主灶配卦驳杂或多犯凶星，主是非破财、疾病不宁，须重点改灶、化煞。"
-
-    # ── 调整建议 ──
-    advice: List[str] = []
-    if not men_zhu["is_auspicious"]:
-        # 找门的吉方供安主
-        good_dirs = [GUA_NUM_NAME[GUA_NAME_NUM[g]]
-                     for g in GUA_NAME_NUM
-                     if _younian_between(men_g, g) in ("生气", "天医", "延年")]
-        good_pos = "、".join(
-            f"{g}({GUA_NUM_DIR[GUA_NAME_NUM[g]]}方·{_younian_between(men_g, g)})"
-            for g in good_dirs)
-        advice.append(f"门主犯【{men_zhu['younian']}】不吉：主房宜移至{men_g}门之吉方——{good_pos}。")
-    if not zhu_zao["is_auspicious"]:
-        good_dirs = [g for g in GUA_NAME_NUM
-                     if _younian_between(zhu_g, g) in ("生气", "天医", "延年")]
-        good_pos = "、".join(
-            f"{g}({GUA_NUM_DIR[GUA_NAME_NUM[g]]}方·{_younian_between(zhu_g, g)})"
-            for g in good_dirs)
-        advice.append(f"主灶犯【{zhu_zao['younian']}】不吉：灶位宜移至主房之吉方——{good_pos}；"
-                      f"灶乃养命之源，尤忌坐凶方。")
-    if not is_pure:
-        advice.append("东西四驳杂：以门定宅，主、灶宜尽量收归与门同组之卦位（"
-                      + ("东四卦：坎北/离南/震东/巽东南" if house_group == "东四"
-                         else "西四卦：乾西北/坤西南/艮东北/兑西") + "）。")
-    if zao_facing:
-        zf = _to_gua_name(zao_facing)
-        if zf:
-            face_star = _younian_between(men_g, zf)
-            ok = face_star in JI_STARS
-            advice.append(
-                f"灶口向{zf}（{GUA_NUM_DIR[GUA_NAME_NUM[zf]]}方）："
-                f"相对门得【{face_star}】，{'吉，灶口纳吉气' if ok else '凶，灶口宜改向门之吉方纳生气/天医'}。")
-    if not advice:
-        advice.append("三要俱合，维持现局即可；可于生气方（"
-                      + f"{[GUA_NUM_NAME[GUA_NAME_NUM[g]] + GUA_NUM_DIR[GUA_NAME_NUM[g]] for g in GUA_NAME_NUM if _younian_between(men_g, g) == '生气'][0]}"
-                      + "）安主卧、书房以助旺。")
+    relations = [men_zhu, men_zao, zhu_zao]
+    controls = [r["label"] for r in relations if r["has_control"]]
+    all_support = not controls
+    grade = "三要生克相容·待核实宅" if all_support else "三要存在相克·逐项合参"
+    verdict = "；".join(f"{r['label']}：{r['from']}{r['to']}，{r['wuxing_relation']}，游年{r['younian']}" for r in relations)
+    verdict += "。门主先核，灶再同时参门、主；命卦、建筑形势与房屋高大主次另列，不以总分替代。"
+    from .yangzhai_classical_cases import reviewed_layout_case
+    classical_case = reviewed_layout_case(men_g, zhu_g, zao_g)
+    if classical_case:
+        # A pairwise control remains a recorded relation, not a veto over the
+        # book's exact three-position branch. Never turn this into a score.
+        grade = classical_case['label'] + '·待核实宅'
+        verdict += '\n\n对应完整专条：' + classical_case['reason'] + classical_case['source_limit']
+    decision = {"status": "三关系无克" if all_support else "三关系有克",
+                "label": grade, "reason": verdict, "established": False,
+                "conflicts": controls, "relations": relations,
+                "pending": ["主是否确为宅内高大主体而非任意卧室", "立极及门、主、灶的实际方位和空间结构", "宅主生命福元另参，不替代门主灶"],
+                "source": {"work": "阳宅三要", "chapter": "阳宅三要论",
+                           "scan_id": "yangzhai-sanyao-qianlong", "file_id": "volume-1",
+                           "pdf_pages": [27, 28], "verification": "影印纲领章对读"}}
+    if classical_case:
+        decision.update(status='专条与三关系合参', classical_case=classical_case,
+                        pairwise_controls=controls,
+                        conflicts=[] if classical_case['source_favorable'] else controls,
+                        source=classical_case['source'])
+        decision['pending'].append('已命中专局不代表实地条件齐备；原门主总论与具体灶位条件仍须分层说明')
+    score = None
+    advice = [f"先核{r['label']}实际定位：{r['from']}（{r['from_wuxing']}）与{r['to']}（{r['to_wuxing']}）{r['wuxing_relation']}；不能仅更改一个标签就认定已经调整。" for r in relations]
+    advice.append("建筑改造须另核结构、消防、通风、燃气与实际使用；本盘不提供拆改或健康结果保证。")
+    if zao_facing_g:
+        advice.append(f"灶口另记向{zao_facing_g}，门起游年为{zao_mouth_star}；灶座与灶口不是同一方位，须实测后合参，不以标签直接建议改燃气设备。")
 
     return {
         "success": True,
@@ -345,6 +324,8 @@ def analyze_yangzhai_sanyao(
         "zao_ju": zao_detail,
         "purity": purity,
         "score": score,
+        "decision": decision,
+        "diagnostic_only": True,
         "grade": grade,
         "verdict": verdict,
         "advice": advice,
@@ -381,7 +362,8 @@ def synthesize_full_judgment(men: str, zhu: str, zao: str,
                              zao_facing: Optional[str] = None,
                              floor: Optional[int] = None,
                              jin: Optional[int] = None,
-                             liushi: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+                             liushi: Optional[Dict[str, str]] = None,
+                             first_star: Optional[str] = None) -> Dict[str, Any]:
     """
     512 门主灶局·整局成文断（可选附楼层五行、穿宫九星、六事安置）。
     将门主局、灶座、灶口、东西四纯杂熔为一段连贯断语，并给整局定名、定级。
@@ -401,47 +383,10 @@ def synthesize_full_judgment(men: str, zhu: str, zao: str,
     # 整局定名：门X主Y灶Z
     ju_name = f"{men_g}门{zhu_g}主{zao_g}灶局"
 
-    # 整局成文：门主→灶→纯杂→总评，连贯叙述
-    seg = []
-    seg.append(f"此{ju_name}，{base['house_type']}。")
-    seg.append(f"门主一节，{mz.get('ming', '')}：{mz.get('zong', '')}"
-               f"人丁则{mz.get('ding', '')}财禄则{mz.get('cai', '')}")
-    seg.append(f"灶座一节，灶居{zao_g}（主灶得{zhu_zao_star}、门灶得{men_zao_star}）："
-               f"{ZAO_SEAT_DESC(zhu_zao_star)}")
-    if zao_facing:
-        zf = _to_gua_name(zao_facing)
-        if zf:
-            mouth_star = _younian_between(men_g, zf)
-            from core.fengshui.yangzhai_data import ZAO_MOUTH
-            seg.append(f"灶口向{zf}，对门得{mouth_star}：{ZAO_MOUTH.get(mouth_star, {}).get('d', '')}")
-    seg.append(("三者东西四纯一，气脉清贞；" if base["purity"]["pure"]
-                else "三者东西四驳杂，气脉混淆；") + base["verdict"])
-
-    full_text = "".join(seg)
-
-    # 整局定级：综合门主级 + 灶座级
-    lvl_map = {"上吉": 3, "中吉": 2, "小吉": 1, "平": 0, "次凶": -2, "大凶": -3}
-    mz_lvl = lvl_map.get(mz.get("level", "平"), 0)
-    zao_lvl = zao_ju.get("seat_level", 0)
-    pure_adj = 1 if base["purity"]["pure"] else -1
-    total = mz_lvl * 2 + zao_lvl + pure_adj
-    if total >= 6:
-        ju_grade = "上上局"
-    elif total >= 3:
-        ju_grade = "上吉局"
-    elif total >= 1:
-        ju_grade = "次吉局"
-    elif total >= -1:
-        ju_grade = "平常局"
-    elif total >= -4:
-        ju_grade = "凶局"
-    else:
-        ju_grade = "大凶局"
-
     base["full_ju"] = {
-        "ju_name": ju_name,
-        "ju_grade": ju_grade,
-        "full_text": full_text,
+        "ju_name": ju_name, "ju_grade": base["grade"],
+        "full_text": f"此{ju_name}。{base['verdict']}",
+        "decision": base["decision"],
     }
 
     # ── 可选：楼层五行 + 穿宫九星 ──
@@ -453,7 +398,7 @@ def synthesize_full_judgment(men: str, zhu: str, zao: str,
             base["floor"] = analyze_floor(men_g, int(floor))
         base["floor_guide"] = best_floors(men_g)
         if jin is not None:
-            base["chuangong"] = chuangong_jiuxing(men_g, int(jin))
+            base["chuangong"] = chuangong_jiuxing(men_g, int(jin), first_star=first_star)
 
     # ── 可选：六事安置（《阳宅十书·论六事》）──
     from core.fengshui.yangzhai_liushi import liushi_best_positions, analyze_liushi

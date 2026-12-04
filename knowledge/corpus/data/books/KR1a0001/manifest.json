@@ -1,0 +1,302 @@
+{
+  "edition_id": "zhouyi-kanripo-kr1a0001",
+  "repository": "https://github.com/kanripo/KR1a0001",
+  "source_revision": "8284adbf9e3435d713180e24f05bf75f8b7d1d96",
+  "expected_units": [
+    {
+      "key": "KR1a0001_001.txt",
+      "title": "第1卦·乾（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_002.txt",
+      "title": "第2卦·坤（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_003.txt",
+      "title": "第3卦·屯（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_004.txt",
+      "title": "第4卦·蒙（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_005.txt",
+      "title": "第5卦·需（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_006.txt",
+      "title": "第6卦·訟（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_007.txt",
+      "title": "第7卦·師（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_008.txt",
+      "title": "第8卦·比（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_009.txt",
+      "title": "第9卦·小畜（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_010.txt",
+      "title": "第10卦·履（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_011.txt",
+      "title": "第11卦·泰（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_012.txt",
+      "title": "第12卦·否（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_013.txt",
+      "title": "第13卦·同人（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_014.txt",
+      "title": "第14卦·大有（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_015.txt",
+      "title": "第15卦·謙（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_016.txt",
+      "title": "第16卦·豫（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_017.txt",
+      "title": "第17卦·隨（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_018.txt",
+      "title": "第18卦·蠱（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_019.txt",
+      "title": "第19卦·臨（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_020.txt",
+      "title": "第20卦·觀（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_021.txt",
+      "title": "第21卦·噬嗑（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_022.txt",
+      "title": "第22卦·賁（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_023.txt",
+      "title": "第23卦·剝（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_024.txt",
+      "title": "第24卦·復（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_025.txt",
+      "title": "第25卦·无妄（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_026.txt",
+      "title": "第26卦·大畜（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_027.txt",
+      "title": "第27卦·頤（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_028.txt",
+      "title": "第28卦·大過（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_029.txt",
+      "title": "第29卦·坎（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_030.txt",
+      "title": "第30卦·離（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_031.txt",
+      "title": "第31卦·咸（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_032.txt",
+      "title": "第32卦·恒（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_033.txt",
+      "title": "第33卦·遯（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_034.txt",
+      "title": "第34卦·大壯（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_035.txt",
+      "title": "第35卦·晉（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_036.txt",
+      "title": "第36卦·明夷（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_037.txt",
+      "title": "第37卦·家人（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_038.txt",
+      "title": "第38卦·睽（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_039.txt",
+      "title": "第39卦·蹇（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_040.txt",
+      "title": "第40卦·解（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_041.txt",
+      "title": "第41卦·損（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_042.txt",
+      "title": "第42卦·益（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_043.txt",
+      "title": "第43卦·夬（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_044.txt",
+      "title": "第44卦·姤（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_045.txt",
+      "title": "第45卦·萃（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_046.txt",
+      "title": "第46卦·升（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_047.txt",
+      "title": "第47卦·困（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_048.txt",
+      "title": "第48卦·井（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_049.txt",
+      "title": "第49卦·革（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_050.txt",
+      "title": "第50卦·鼎（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_051.txt",
+      "title": "第51卦·震（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_052.txt",
+      "title": "第52卦·艮（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_053.txt",
+      "title": "第53卦·漸（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_054.txt",
+      "title": "第54卦·歸妹（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_055.txt",
+      "title": "第55卦·豐（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_056.txt",
+      "title": "第56卦·旅（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_057.txt",
+      "title": "第57卦·巽（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_058.txt",
+      "title": "第58卦·兌（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_059.txt",
+      "title": "第59卦·渙（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_060.txt",
+      "title": "第60卦·節（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_061.txt",
+      "title": "第61卦·中孚（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_062.txt",
+      "title": "第62卦·小過（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_063.txt",
+      "title": "第63卦·既濟（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_064.txt",
+      "title": "第64卦·未濟（卦爻辞与所附传文）"
+    },
+    {
+      "key": "KR1a0001_065.txt",
+      "title": "系辞上传"
+    },
+    {
+      "key": "KR1a0001_066.txt",
+      "title": "系辞下传"
+    },
+    {
+      "key": "KR1a0001_067.txt",
+      "title": "说卦传"
+    },
+    {
+      "key": "KR1a0001_068.txt",
+      "title": "序卦传"
+    },
+    {
+      "key": "KR1a0001_069.txt",
+      "title": "杂卦传"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "已人工查看上游目录并核对预期篇章数；目录快照与固定提交一并归档。",
+  "known_gaps": [],
+  "domains": [
+    "yijing"
+  ],
+  "global_core": true,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://krx.kanripo.org/edition/CBETA/KR6i0560/",
+    "https://www.hcts.uni-heidelberg.de/en/research/heidelberg-research-architecture/digital-humanities-in-east-asian-studies"
+  ],
+  "rights_verified": true,
+  "attribution": "古籍原著属公有领域；电子文本及编排来源 Kanseki Repository / Christian Wittern 与贡献者；依 CC BY-SA 4.0 保留署名与相同方式共享。",
+  "retrieved_at": "2026-10-14T03:56:52.199126+00:00",
+  "collation_status": "not_collated_against_scans",
+  "catalog_sha256": "3f24641163c17d8e5758d3dafd0973a6fede76c51d097530159715b7717cfeb3",
+  "edition_scope": "TLS 经传校录"
+}

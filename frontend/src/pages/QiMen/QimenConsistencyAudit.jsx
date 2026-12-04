@@ -1,3 +1,4 @@
+import ReadableText from '../../components/UI/ReadableText'
 /*
  * QimenConsistencyAudit — 局势一致性审核
  * 上层：确定性引擎检出的跨模块矛盾/张力（始终显示，按轻重着色）。
@@ -19,7 +20,7 @@ export default function QimenConsistencyAudit({ data }) {
   const headColor = s.矛盾 > 0 ? '#c0392b' : s.注意 > 0 ? '#d4880a' : '#27ae60'
 
   return (
-    <div className="card" style={{ borderLeft: `3px solid ${headColor}` }}>
+    <div className="card" style={{  }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
         flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.5rem' }}>
         <div className="card-title" style={{ margin: 0 }}>局势一致性审核</div>
@@ -33,7 +34,7 @@ export default function QimenConsistencyAudit({ data }) {
 
       <div style={{ fontSize: 'var(--text-sm)', color: headColor, fontFamily: 'var(--font-serif)',
         marginBottom: ca.findings?.length ? '0.6rem' : 0 }}>
-        {ca.verdict}
+        <ReadableText text={ca.verdict} />
       </div>
 
       {ca.findings?.length > 0 && (
@@ -41,8 +42,7 @@ export default function QimenConsistencyAudit({ data }) {
           {ca.findings.map((f, i) => {
             const sev = SEV[f.severity] || SEV.提示
             return (
-              <div key={i} style={{ padding: '0.5rem 0.7rem', background: sev.bg,
-                borderLeft: `2px solid ${sev.color}` }}>
+              <div key={i} style={{ padding: '0.5rem 0.7rem', background: sev.bg }}>
                 <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'baseline', flexWrap: 'wrap' }}>
                   <span style={{ color: sev.color, fontWeight: 700, fontSize: 'var(--text-sm)',
                     fontFamily: 'var(--font-serif)' }}>{sev.icon} {f.title}</span>
@@ -51,12 +51,12 @@ export default function QimenConsistencyAudit({ data }) {
                   </span>
                 </div>
                 <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)',
-                  fontFamily: 'var(--font-serif)', lineHeight: 1.7, marginTop: '0.2rem' }}>{f.detail}</div>
+                  fontFamily: 'var(--font-serif)', lineHeight: 1.7, marginTop: '0.2rem' }}><ReadableText text={f.detail} /></div>
                 {f.suggestion && (
                   <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)',
                     fontFamily: 'var(--font-serif)', lineHeight: 1.65, marginTop: '0.25rem',
                     paddingTop: '0.25rem', borderTop: '1px dashed var(--border)' }}>
-                    论法：{f.suggestion}
+                    论法：<ReadableText text={f.suggestion} />
                   </div>
                 )}
               </div>

@@ -1,0 +1,190 @@
+/* Overview only. Source comparison, shared mast and the other modules keep their plates. */
+[data-daybook="overview"] {
+  --day-sheet:var(--rf-white);
+  --day-edge:color-mix(in srgb,var(--rf-line) 88%,var(--rf-jade));
+  --day-tint:color-mix(in srgb,var(--rf-calendar) 76%,var(--day-sheet));
+  --day-stamp:#a64d3f;
+  --day-columns:minmax(0,2.15fr) minmax(15rem,1fr);
+  background:radial-gradient(ellipse at 50% 0,var(--rf-paper),transparent 67%),color-mix(in srgb,var(--rf-calendar) 72%,var(--rf-line));
+}
+[data-theme="dark"] [data-daybook="overview"] {--day-stamp:#e1aa96}
+[data-daybook="overview"] .rf-desk {width:min(71rem,calc(100% - 64px));padding:clamp(20px,2.3vw,36px) 0 38px}
+[data-daybook="overview"] .rf-main-spread {
+  min-height:0;padding:clamp(20px,2.25vw,34px);border:1px solid var(--day-edge);border-radius:5px;
+  background:var(--day-sheet);box-shadow:0 3px 0 -1px var(--day-sheet),0 4px 0 -1px var(--day-edge),0 12px 34px rgb(32 63 46 / 7%);
+}
+.rf-daily-head.daybook-head {display:flex;min-height:0;align-items:center;justify-content:space-between;margin:0 0 22px;padding:0;border:0}
+.daybook-head .daybook-heading {display:block}
+.daybook-heading p {margin:4px 0 0;color:var(--rf-muted);font:.875rem/1.65 var(--rf-sans)}
+.daybook-head .daybook-tools,.daybook-date-tools,.daybook-pager {display:flex;min-width:0;align-items:center;gap:8px}
+.daybook-pager {gap:0;border:1px solid var(--rf-line);border-radius:5px;background:var(--day-sheet)}
+.daybook-pager button,.daybook-tools .rf-today,.daybook-head .daily-guardian-share,.daybook-pager .rf-date-select {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:5px 12px;margin:0;border:0;background:none;
+  color:var(--rf-body);font:500 .8125rem/1.45 var(--rf-sans);white-space:nowrap;
+}
+.daybook-pager button {color:var(--rf-muted)}
+.daybook-pager-compact {display:none}
+.daybook-tools .rf-date-select {gap:9px;border-inline:1px solid var(--rf-line)}
+.daybook-tools .rf-date-select time {font-variant-numeric:tabular-nums}
+.daybook-tools .rf-date-select svg {width:.95rem;height:.95rem;flex:none}
+.daybook-pager button:hover:not(:disabled),.daybook-tools .rf-today:hover:not(:disabled) {background:var(--day-tint);color:var(--rf-jade)}
+.daybook-tools .rf-today {border-radius:4px}
+.daybook-tools .rf-today:disabled {color:var(--rf-faint);opacity:.72}
+.daybook-head .daily-guardian-share {background:var(--rf-jade);color:var(--day-sheet);border-radius:5px;padding-inline:16px;font-weight:600;text-decoration:none}
+.daybook-head .daily-guardian-share:hover:not(:disabled) {filter:brightness(1.08)}
+.daybook-head .daily-guardian-share:disabled {opacity:.6}
+.daybook-frontispiece,.daybook-columns.rf-day-columns {display:grid;grid-template-columns:var(--day-columns);min-width:0}
+.daybook-frontispiece {border:1px solid var(--day-edge);border-radius:3px;overflow:hidden;background:var(--day-tint)}
+.daybook-frontispiece:not(:has(.daybook-emblem)) {grid-template-columns:minmax(0,1fr)}
+.daybook-leaf {display:flex;flex-direction:column;justify-content:center;min-width:0;padding:clamp(18px,2.2vw,32px);background:linear-gradient(115deg,var(--day-tint),color-mix(in srgb,var(--day-tint) 45%,var(--day-sheet)))}
+.daybook-leaf-main {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(9rem,.85fr);gap:clamp(14px,2vw,32px);align-items:center}
+.daybook-date time,.daybook-caption small {color:var(--rf-muted);font:400 .8125rem/1.6 var(--rf-sans);font-variant-numeric:tabular-nums}
+.daybook-date time {letter-spacing:.025em}
+.daybook-lunar-line {display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:5px 0 7px}
+.daybook-date h2 {margin:0;color:var(--rf-ink);font:600 clamp(1.75rem,2.25vw,2.125rem)/1.32 var(--rf-serif);letter-spacing:.045em}
+.daybook-lunar-line>span {color:var(--day-stamp);border:1px solid color-mix(in srgb,var(--day-stamp) 52%,transparent);border-radius:2px;padding:0 4px;font:600 .75rem/1.6 var(--rf-serif)}
+.daybook-stems,.daybook-nayin {display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 11px}
+.daybook-date .daybook-stems {font:500 .9375rem/1.7 var(--rf-serif);color:var(--rf-body)}
+.daybook-nayin {gap:3px 8px;margin-top:6px}
+.daybook-nayin small,.daybook-nayin span {font:400 .75rem/1.65 var(--rf-sans);color:var(--rf-muted)}
+.daybook-nayin span+span::before {content:"·";margin-inline-end:8px;color:var(--rf-faint)}
+.daybook-scope {min-width:0;border-inline-start:1px solid var(--day-edge);padding-inline-start:clamp(12px,1.4vw,21px)}
+.daybook-scope strong {color:var(--rf-jade);font:600 1.0625rem/1.45 var(--rf-serif);letter-spacing:.035em}
+.daybook-scope p {margin:5px 0 0;color:var(--rf-body);font:400 .8125rem/1.8 var(--rf-sans)}
+.daybook-caption {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 9px;margin-top:17px;padding-top:12px;border-top:1px solid var(--day-edge)}
+.daybook-caption q {quotes:"「" "」";font:500 .9375rem/1.7 var(--rf-serif);color:var(--rf-date-ink)}
+.daybook-caption small {font-size:.75rem}
+.daybook-emblem {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;min-width:0;margin:0;padding:14px 15px;background:radial-gradient(ellipse at 35% 0,#326b56,#214f40 65%,#1d473a);color:#f5fbf5;text-align:center}
+.daybook-portrait {width:auto;max-width:100%;height:8.25rem;object-fit:contain}
+.daybook-dial {display:block;width:8.25rem;height:8.25rem;flex:none;overflow:visible}
+.daybook-dial-lines {stroke:#a7cbbb;stroke-width:.8}
+.daybook-dial-label {fill:#e3efe5;font:500 10px var(--rf-serif)}
+.daybook-dial-highlight {fill:#e8f4e8}.daybook-dial-pointer {fill:#f0bb93}
+.daybook-dial [data-current] text {fill:#194835;font-weight:700}
+.daybook-dial-center {fill:#fffdf2;font:500 36px var(--rf-serif)}.daybook-dial-key {fill:#cee2d4;font:500 8px var(--rf-sans)}
+.daybook-emblem figcaption {display:grid;gap:2px}
+.daybook-emblem strong {color:#fffaf1;font:600 .975rem/1.55 var(--rf-serif);letter-spacing:.06em}
+.daybook-emblem small {color:#d2e2d7;font:400 .75rem/1.55 var(--rf-sans)}
+.daybook-columns.rf-day-columns {margin:19px 0 0;gap:0;align-items:start}
+.daybook-columns .rf-left-reading,.daybook-columns .rf-right-reading {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;align-content:start;margin:0}
+.daybook-columns :is(.rf-left-reading,.rf-right-reading)>* {min-inline-size:0}
+.daybook-columns:not(:lang(zh)) :is(p,li,dt,dd,summary,button) {overflow-wrap:anywhere;hyphens:auto}
+.daybook-columns .rf-left-reading {gap:21px;padding-inline-end:clamp(16px,2vw,30px);container:day-reading / inline-size}
+.daybook-columns .rf-right-reading {gap:18px;padding:0 0 0 clamp(17px,2vw,30px);border:0;border-inline-start:1px solid var(--rf-line)}
+.daybook-indicators.rf-date-band {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;padding:0 0 15px;border-bottom:1px solid var(--rf-line);background:transparent}
+.daybook-indicators>div {padding-inline:11px}.daybook-indicators>div:first-child {padding-inline-start:0}
+.daybook-indicators>div+div {border-inline-start:1px solid var(--rf-line)}
+.daybook-indicators,.daybook-columns>* {min-inline-size:0}
+.daybook-indicators>div,.daybook-indicators :is(dt,dd,strong,small),.daybook-columns .rf-activity li {min-inline-size:0;overflow-wrap:anywhere;hyphens:auto}
+.daybook-indicators dt,.daybook-indicators dd small {color:var(--rf-muted);font:400 .75rem/1.6 var(--rf-sans)}
+.daybook-indicators dd {margin:0}
+.daybook-indicators dd strong {display:block;margin:3px 0;font-family:var(--rf-serif);color:var(--rf-date-ink)}
+.daybook-indicators dd small {display:block}
+.daybook-columns .rf-activities {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0}
+.daybook-columns .rf-activities[data-longer=yi] {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.daybook-columns .rf-activities[data-longer=ji] {grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.daybook-columns .rf-activity {min-width:0;padding:15px 17px 16px;border:0;border-radius:3px;background:color-mix(in srgb,var(--rf-mint) 63%,var(--day-sheet))}
+.daybook-columns .rf-activity.is-ji {background:color-mix(in srgb,var(--rf-plum) 7%,var(--day-sheet))}
+.daybook-columns .rf-activity header {justify-content:space-between;align-items:baseline;gap:.35rem .6rem}
+.daybook-columns .rf-activity header span {font:400 .75rem/1.5 var(--rf-sans);color:var(--rf-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.daybook-columns .rf-activity ul {min-height:0;margin:0;gap:.22rem .83rem;padding:.52rem 0 0}
+.daybook-columns .rf-activity li {font-weight:400;line-height:1.68;max-width:100%;overflow-wrap:anywhere}
+.daybook-columns .rf-activity .is-limit {font-weight:650}
+/* Wins over the site-wide results scale only inside this dated overview. */
+#root main [data-daybook="overview"] .daybook-columns .rf-activity header h2 {font-size:1.3125rem;line-height:1.25;letter-spacing:.025em}
+#root main [data-daybook="overview"] .daybook-columns .rf-activity li {font-size:.875rem}
+#root main [data-daybook="overview"] .daybook-columns .rf-reading blockquote {font-size:1.0625rem;line-height:1.85}
+.daybook-columns .rf-eyebrow,.daybook-columns .rf-sub-line small {font-size:.75rem;letter-spacing:.035em}
+.daybook-columns .rf-hour-heading {column-gap:.75rem}
+.daybook-columns .rf-hour-heading span {font-size:.8125rem}
+.daybook-columns .rf-hour-facts {display:grid;gap:.25rem}
+.daybook-columns .rf-hour-facts p {display:grid;align-items:baseline;grid-template-columns:auto minmax(0,1fr);gap:.6rem;margin:0;font-size:.875rem;line-height:1.75}
+.daybook-columns .rf-hour-facts b {margin:0}
+.daybook-columns .rf-hour-section header span {color:var(--rf-muted)}
+.daybook-columns .rf-activity li:not(:last-child)::after {content:none}
+.daybook-columns .rf-hour-section {padding:0;border:0}
+.daybook-columns .rf-hours {gap:4px;margin:12px 0}
+.daybook-columns .rf-hours button {min-height:44px}
+.daybook-columns .rf-hour-reading {border-radius:3px}
+.daybook-columns .rf-disclosure {margin:0}
+.daybook-columns .rf-case,.daybook-columns .rf-reading,.daybook-verse {min-width:0;margin:0;padding:0;border:0;background:none}
+.daybook-columns .rf-right-reading>:not(:first-child) {padding-top:15px;border-top:1px solid var(--rf-line)}
+.daybook-verse summary {color:var(--rf-muted);font:500 .875rem/1.65 var(--rf-serif);cursor:pointer}
+.daybook-verse p {margin:8px 0 0;font:400 .9375rem/1.85 var(--rf-serif);color:var(--rf-body)}
+.daybook-columns .rf-case h2,.daybook-columns .rf-reading h2 {margin:5px 0 8px}
+.daybook-columns .rf-case p,.daybook-columns .rf-reading p {text-wrap:pretty}
+.daybook-columns .rf-right-reading .rf-scope-note {margin:0;line-height:1.75}
+[data-daybook="overview"] .folio-supplement {margin-top:25px}
+@media(max-width:960px){
+  [data-daybook="overview"] {--day-columns:minmax(0,1.88fr) minmax(12rem,1fr)}
+  [data-daybook="overview"] .rf-desk {width:calc(100% - 38px)}
+  .daybook-heading p {max-width:20em}
+  .daybook-columns .rf-hours {grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-width:710px){
+  [data-daybook="overview"] .rf-desk {width:min(40rem,calc(100% - 22px));padding:14px 0 25px}
+  [data-daybook="overview"] .rf-main-spread {padding:clamp(12px,3.5vw,20px)}
+  .rf-daily-head.daybook-head {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:13px 10px;margin-bottom:15px}
+  .daybook-head .daybook-tools {display:contents}.daybook-date-tools {grid-area:2/1/3/-1;flex-wrap:wrap}
+  .daybook-head .daily-guardian-share {grid-area:1/2;justify-self:end;padding-inline:11px;white-space:normal}
+  .daybook-frontispiece,.daybook-columns.rf-day-columns {grid-template-columns:minmax(0,1fr)}
+  .daybook-leaf {padding:16px}
+  .daybook-emblem {flex-direction:row;justify-content:flex-start;text-align:start;gap:16px;padding:10px 16px}
+  .daybook-dial,.daybook-portrait {width:5.25rem;height:5.25rem}
+  .daybook-columns.rf-day-columns {row-gap:20px;margin-top:16px}
+  .daybook-columns .rf-left-reading {padding:0;gap:16px}
+  .daybook-columns .rf-right-reading {padding:18px 0 0;border:0;border-top:1px solid var(--rf-line);gap:15px}
+  .daybook-columns .rf-activities {gap:9px}
+  .daybook-columns .rf-activity {padding:12px}
+  .daybook-scope {padding-inline-start:14px}
+  .daybook-columns .rf-hour-section header {align-items:baseline;flex-wrap:wrap;gap:3px 9px}
+}
+@media(max-width:560px){
+  .daybook-date-tools {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
+  .daybook-pager {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .daybook-pager button {min-width:0;white-space:normal}
+  .daybook-pager-wide {display:none}.daybook-pager-compact {display:inline}
+  .daybook-pager button,.daybook-pager .rf-date-select {padding-inline:8px}
+  .daybook-leaf-main {grid-template-columns:minmax(0,1fr);gap:10px}
+  .daybook-scope {padding:9px 0 0;border-inline-start:0;border-block-start:1px solid var(--day-edge)}
+  .daybook-scope p {margin-top:2px}
+  .daybook-caption {margin-top:11px;padding-top:8px}
+  .daybook-indicators.rf-date-band {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}
+  .daybook-indicators>div:nth-child(odd) {border-inline-start:0;padding-inline-start:0}
+  .daybook-indicators dd small {text-wrap:balance}
+}
+@media(max-width:360px){
+  .daybook-columns,.daybook-columns .rf-left-reading,.daybook-columns .rf-right-reading {min-inline-size:0;max-inline-size:100%}
+  .daybook-columns .rf-sub-line,.daybook-columns .rf-activity header {flex-wrap:wrap}
+  .daybook-indicators:not(:lang(zh)) {grid-template-columns:minmax(0,1fr)}
+  .daybook-indicators:not(:lang(zh))>div {padding-inline:0;border-inline:0}
+  .daybook-pager button,.daybook-pager .rf-date-select {padding-inline:4px}
+  .daybook-pager .rf-date-select {gap:5px}
+  .daybook-tools .rf-today {padding-inline:5px}
+  .daybook-date-tools {gap:3px}
+  .daybook-date-tools:not(:lang(zh)) {display:flex;flex-wrap:wrap;justify-content:flex-end}
+  .daybook-date-tools:not(:lang(zh)) .daybook-pager {flex:1 0 min(100%,13rem);grid-template-columns:minmax(2.75rem,1fr) auto minmax(2.75rem,1fr)}
+  .daybook-columns .rf-activity {padding:10px}
+}
+@container day-reading (max-width:29rem) {
+  .daybook-columns .rf-activities,.daybook-columns .rf-activities[data-longer] {grid-template-columns:minmax(0,1fr);gap:.5rem}
+  .daybook-columns .rf-activity {display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem;padding:.7rem .85rem}
+  .daybook-columns .rf-activity:lang(zh) {grid-template-columns:2.65rem minmax(0,1fr);gap:.6rem}
+  .daybook-columns .rf-activity:lang(zh) header {flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:.15rem}
+  .daybook-columns .rf-activity ul {padding:.1rem 0 0;column-gap:.7rem}
+}
+/* The preview and the download use the very same PNG. Zoom scrolls inside the
+   paper viewport, never across the app or past the close/download controls. */
+.daily-share-dialog.daybook-share-proof {width:min(55rem,100%);max-height:calc(100dvh - 32px);padding:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--rf-line)}
+.daybook-share-proof>header {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 16px;padding:11px 17px;background:var(--rf-white);border-bottom:1px solid var(--rf-line)}
+.daybook-share-proof>header>div:first-child {display:flex;align-items:baseline;gap:9px}
+.daybook-share-proof h2 {font:600 1.0625rem/1.5 var(--rf-serif);margin:0}
+.daybook-share-proof time {color:var(--rf-muted);font:.8125rem/1.5 var(--rf-sans)}
+.daybook-share-proof .daily-share-actions {display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.daybook-share-proof .daily-share-actions :is(a,button) {border-radius:4px;padding:0 11px;font-size:.8125rem}
+.daybook-share-proof .daily-share-actions a,.daybook-share-proof [aria-pressed=true] {background:var(--rf-mint);color:var(--rf-date-ink)}
+.daybook-proof-scroll {padding:12px;min-height:0;max-height:74dvh;overflow:auto;overscroll-behavior:contain;background:var(--rf-calendar)}
+.daybook-proof-scroll:focus-visible {outline:2px solid var(--rf-jade);outline-offset:-2px}
+.daybook-proof-scroll img {display:block;width:auto;height:auto;max-width:100%;max-height:calc(74dvh - 24px);margin:auto}
+.daybook-proof-scroll[data-zoom=true] img {width:max(100%,50rem);max-width:none;max-height:none;margin:0}
+@media(max-width:560px){.daybook-share-proof>header{padding:8px 10px}.daybook-share-proof .daily-share-actions{gap:4px}.daybook-proof-scroll{padding:6px}}

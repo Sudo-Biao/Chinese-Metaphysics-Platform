@@ -134,7 +134,7 @@ export function renderZiwei(ctx, data, W, H) {
   }
 
   if (rating?.overall) {
-    drawCaption(ctx, 24, y, `命格 ${rating.overall} · 亮度评分 ${rating.score >= 0 ? '+' : ''}${rating.score?.toFixed(2) ?? ''}`, { size: 12, color: INK_2, weight: 600 })
+    drawCaption(ctx, 24, y, `亮度诊断带 ${rating.overall} · 工程诊断分 ${rating.score >= 0 ? '+' : ''}${rating.score?.toFixed(2) ?? ''}`, { size: 12, color: INK_2, weight: 600 })
     y += 20
   }
 
@@ -260,7 +260,7 @@ export function renderDate(ctx, data, W, H) {
     ctx.font = `700 40px ${SERIF}`
     ctx.fillStyle = VERMILION
     ctx.fillText(`${best.day}日`, 24, y + 36)
-    drawCaption(ctx, 24, y + 54, `${best.officer || ''}日${best.star ? ' · ' + best.star + '宿' : ''}${best.score !== undefined ? ' · 评分 ' + (best.score > 0 ? '+' : '') + best.score : ''}`, { size: 12, color: INK_2 })
+    drawCaption(ctx, 24, y + 54, `${best.officer || ''}日${best.star ? ' · ' + best.star + '宿' : ''}${best.score !== undefined ? ' · 同级诊断分 ' + (best.score > 0 ? '+' : '') + best.score : ''}`, { size: 12, color: INK_2 })
     y += 78
     drawHairline(ctx, 24, y, W - 48)
     y += 24

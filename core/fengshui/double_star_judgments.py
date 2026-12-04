@@ -125,10 +125,12 @@ DOUBLE_STAR_81: Dict[Tuple[int, int], Dict[str, Any]] = {
     },
     (2, 5): {
         "nature": "inauspicious_great", "short": "五黄二黑齐临，损主重病",
-        "detailed": "两大凶星汇聚，主家中长辈重病或死亡、家运衰败。运势再加流年五黄到此，必出大事。",
+        "detailed": "二五交加，古法断为罹死亡并生疾病，损主亦且重病。",
         "health": "急重病、死亡",
         "wealth": "家败财散", "relationships": "丧主之痛",
-        "source": "《沈氏玄空学》「二五交加，罹死亡并生疾病」",
+        "source": "《紫白诀》传本「二五交加，罹死亡并生疾病」",
+        "source_status": "传本原句已核对，具体版本页码待校勘",
+        "modern_safety_note": "此为古法原义；现实健康判断须依医学检查，不据此预测个人死亡。",
     },
     (2, 6): {
         "nature": "mixed", "short": "土金相生，但有寡阴之兆",
@@ -245,7 +247,7 @@ DOUBLE_STAR_81: Dict[Tuple[int, int], Dict[str, Any]] = {
     },
     (4, 4): {
         "nature": "auspicious", "short": "文昌重叠，状元之命",
-        "detailed": "四绿双叠，文气极盛。主大利读书、学术、考试，必出文人雅士。当令最贵。",
+        "detailed": "四绿为文曲、文昌之象，双叠古法主文教、科名与才艺；得令会吉尤显。",
         "health": "肝胆健康", "wealth": "文职得意",
         "relationships": "高雅", "source": "《飞星赋》",
     },
@@ -298,9 +300,11 @@ DOUBLE_STAR_81: Dict[Tuple[int, int], Dict[str, Any]] = {
         "detailed":"妇女乳房病、抑郁、淫荡。", "health":"乳腺、抑郁",
         "wealth":"破财", "relationships":"妇女不利", "source":"《飞星赋》" },
     (5, 5): { "nature":"inauspicious_great", "short":"五黄重叠，灾劫连连",
-        "detailed":"五黄双叠为最凶之象！主家败人亡、火灾水灾、绝症、绝嗣。绝对不可动土。",
+        "detailed":"五黄正煞，不拘临方到向，古法断为人口常损；双五黄叠临，其凶象加重。",
         "health":"绝症、死亡", "wealth":"家破", "relationships":"绝嗣",
-        "source":"《飞星赋》「五黄正煞，不拘临方到向，岁君大煞，加临亦凶」" },
+        "source":"《紫白诀》「五黄正煞，不拘临方到向，人口常损」",
+        "source_status":"传本原句已核对，具体版本页码待校勘",
+        "modern_safety_note":"此为古法原义；现实健康、施工与灾害风险须依专业证据判断。" },
     (5, 6): { "nature":"inauspicious", "short":"金泄五黄，反致头疾",
         "detailed":"六白金泄五黄土，本可解煞。但金被恶土所制，主头部疾病、肺病。",
         "health":"头痛、肺病", "wealth":"耗损",
@@ -462,39 +466,57 @@ DOUBLE_STAR_81: Dict[Tuple[int, int], Dict[str, Any]] = {
 }
 
 
-def get_double_star_judgment(mountain_star: int, facing_star: int, current_yun: int = 9) -> Dict[str, Any]:
-    """
-    返回一个山向双星组合的具体吉凶断语。
-    
-    Args:
-        mountain_star: 山星 (1-9)
-        facing_star: 向星 (1-9)
-        current_yun: 当令运数（影响吉凶的当令性）
-    
-    Returns:
-        dict 含 nature, short, detailed, health, wealth, relationships, source
-    """
-    key = (mountain_star, facing_star)
-    base = DOUBLE_STAR_81.get(key)
-    if not base:
-        return {
-            "nature": "neutral", "short": f"{mountain_star}{facing_star}组合",
-            "detailed": "此组合无特殊吉凶记载，依五行生克判断。",
-            "health": "", "wealth": "", "relationships": "", "source": "",
-        }
-    
-    # 当令调整：失运时凶象加重，得令时吉象加强
-    out = base.copy()
-    is_wang = (mountain_star == current_yun or facing_star == current_yun)
-    is_sui = (mountain_star == (current_yun + 1 if current_yun < 9 else 1) or 
-              facing_star == (current_yun + 1 if current_yun < 9 else 1))  # 生气方
-    
-    if is_wang and out["nature"].startswith("inauspicious"):
-        out["adjusted"] = "得令稍解凶"
-    elif (not is_wang) and out["nature"].startswith("auspicious"):
-        out["adjusted"] = "失运吉象减半"
-    
-    return out
+def get_double_star_judgment(mountain_star: int, facing_star: int,
+                             current_yun: int = 9,
+                             context: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """81对全部执行山向有序、时运、落宫、生克及现场条件；不传播未核旧表判词。"""
+    from core.fengshui.xuankong_luantou import _wangshuai
+    from core.fengshui.xuankong_advanced import _zibai_pair_conditions
+    if any(isinstance(n,bool) or n not in range(1,10) for n in (mountain_star,facing_star,current_yun)):
+        raise ValueError("山星、向星、元运须为一至九")
+    ctx = context or {}
+    m_ws,f_ws = _wangshuai(mountain_star,current_yun),_wangshuai(facing_star,current_yun)
+    interaction = get_wuxing_interaction(mountain_star,facing_star)
+    required = {"period":current_yun,"palace":ctx.get("palace"),"palace_direction":ctx.get("direction"),
+                "mountain_form":ctx.get("mountain_form"),"water_form":ctx.get("water_form"),
+                "use":ctx.get("use"),"time_layer":ctx.get("time_layer")}
+    missing = [name for name,value in required.items() if value in (None,"","unknown")]
+    central = ctx.get("palace")==5
+    if central:
+        missing = [name for name in missing if name not in ("mountain_form","water_form")]
+    clauses = _zibai_pair_conditions(mountain_star,facing_star,["mountain","facing"])
+    steps = [
+        {"name":"山向分职","result":f"山星{mountain_star}（{STAR_ELEMENT[mountain_star]}）、向星{facing_star}（{STAR_ELEMENT[facing_star]}），角色不可互换。"},
+        {"name":"时运分别","result":f"分析第{current_yun}运：山星{m_ws['tag']}，向星{f_ws['tag']}。"},
+        {"name":"双星生克","result":interaction["direction"]+"；"+interaction["desc"]},
+    ]
+    palace = ctx.get("palace")
+    if isinstance(palace, int) and not isinstance(palace, bool) and 1 <= palace <= 9:
+        for n,label in ((mountain_star,"山星"),(facing_star,"向星")):
+            relation = get_wuxing_interaction(n,palace)
+            steps.append({"name":label+"与落宫","result":f"{label}{n}与{palace}宫（{STAR_ELEMENT[palace]}）："+relation["direction"]})
+    for row in ctx.get("site_conditions") or []:
+        steps.append({"name":row["name"],"result":row["explanation"],
+                      "matched":row["matched"],"observed":row["observed"]})
+    if ctx.get("annual_star") in range(1,10):
+        annual = ctx["annual_star"]
+        steps.append({"name":"流年叠临","result":f"流年{annual}星另叠此宫，不替换宅盘山{mountain_star}、向{facing_star}。"})
+        clauses += _zibai_pair_conditions(mountain_star,annual,["mountain","annual"])
+        clauses += _zibai_pair_conditions(facing_star,annual,["facing","annual"])
+    return {"nature":"neutral","nature_scope":"calculated_conditions_not_event_prediction",
+        "short":f"山{mountain_star}·向{facing_star}｜{interaction['direction']}",
+        "detailed":" ".join(s["result"] for s in steps[:3]),
+        "adjusted":f"山星{m_ws['tag']}、向星{f_ws['tag']}；当令只是条件，须与落宫及实际形势逐项核合。",
+        "health":"","wealth":"","relationships":"",
+        "source":"玄空山向、时运及五行计算；古文条目另列底本与适用范围",
+        "source_status":"calculated_method_with_separate_textual_evidence",
+        "conclusion_status":"provisional_missing_context" if missing else "conditional_context_supplied",
+        "conditions":required,"missing_conditions":missing,"reasoning_steps":steps,
+        "classical_conditions":clauses,"site_observation":ctx.get("site_observation",{}),
+        "mountain_period":m_ws,"facing_period":f_ws,"birth_period":ctx.get("birth_period"),
+        "limitations":["逐项计算不等于古籍对81组合逐条都有定论；未核旧表不再作为答文事实。",
+                       "用户观察不是专业现场核验；建筑、道路等现代类比另保留条件。",
+                       "古文原句与现代解释分列，不从双星直接推断疾病、死亡、财富或家庭事件。"]}
 
 
 def get_wuxing_interaction(star_a: int, star_b: int) -> Dict[str, str]:
@@ -511,7 +533,7 @@ def get_wuxing_interaction(star_a: int, star_b: int) -> Dict[str, str]:
     KE    = {"木":"土", "火":"金", "土":"水", "金":"木", "水":"火"}  # 克
     
     if e_a == e_b:
-        return {"relation":"比和", "direction":"比和", "desc": f"{e_a}{e_b}同气，力量倍增（吉凶皆放大）"}
+        return {"relation":"比和", "direction":"比和", "desc": f"{e_a}{e_b}同类；效力须核时运与形势，不设无出处的倍增系数"}
     if SHENG[e_a] == e_b:
         return {"relation":"生", "direction":f"{star_a}({e_a})生{star_b}({e_b})", "desc":f"{star_a}泄气于{star_b}，{star_b}得力"}
     if SHENG[e_b] == e_a:

@@ -103,7 +103,7 @@ console.log('='.repeat(70))
 [依据：飞星派飞化·命宫离心自化忌]`
   const html = render(React.createElement(StructuredAiOutput, { text, streaming: false }))
   // 不同 section 应该用不同颜色
-  assert(html.includes('#c8a04a') || html.includes('#C8A04A'), '主星亮度评级金色')
+  assert(html.includes('#6f675b'), '旧“主星亮度评级”来源别名使用中性色')
   assert(html.includes('#9b59b6') || html.includes('#9B59B6'), '经典格局紫色')
   assert(html.includes('#e74c3c') || html.includes('#E74C3C'), '冲宫连锁红色')
   assert(html.includes('#27ae60') || html.includes('#27AE60'), '飞星派飞化绿色')

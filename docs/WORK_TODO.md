@@ -561,7 +561,7 @@
 ### GitHub Actions
 - .github/workflows/ci.yml：backend job(pip + make test + make metrics) + frontend-guards job(make guards)。
 ### 顺带修复（CI 接入暴露的两个真问题）
-- 前端守护硬编码绝对路径 /home/claude/bagua_project_build → 改 __dirname 相对路径，去 symlink 依赖，可移植。
+- 前端守护从写死的本机构建目录改为相对 `__dirname` 定位，不再依赖符号链接。
 - **空值守护静默失效**：babel.parseSync 用 presets:['@babel/preset-react']，环境缺该 preset →
   每文件解析失败(setExitCode 2 返回空)→ 假"0 违规 ✓"却退出 2，实则一个文件都没真解析。
   修：去 presets、加 configFile:false+babelrc:false，仅用 parser 的 jsx 插件 → 真正解析全部 66 文件、退出 0。

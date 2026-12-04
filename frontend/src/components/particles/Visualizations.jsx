@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useCallback, useMemo } from 'react'
+import React, { useRef, useEffect, useCallback } from 'react'
 
 /* ═══════════════════════════════════════════════════════════════
    细腻粒子引擎
@@ -23,7 +23,7 @@ function nz(x,y){
 }
 
 // ─── Hook ────────────────────────────────────────────────────────
-function useCanvas(ref,fn,deps=[]){
+function useCanvas(ref,fn){
   const frame=useRef(0)
   useEffect(()=>{
     const c=ref.current;if(!c)return
@@ -33,7 +33,7 @@ function useCanvas(ref,fn,deps=[]){
     const go=ts=>{const r=c.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);fn(ctx,r.width,r.height,ts*.001);frame.current=requestAnimationFrame(go)}
     frame.current=requestAnimationFrame(go)
     return()=>{cancelAnimationFrame(frame.current);ro.disconnect()}
-  },[ref,fn,...deps])
+  },[ref,fn])
 }
 
 // ─── Ink dot (core draw primitive) ───────────────────────────────
@@ -56,6 +56,8 @@ function bz(t,p0,p1,cp){
 
 const WXR={木:[74,122,90],火:[160,78,50],土:[140,120,76],金:[90,90,120],水:[64,90,120]}
 const HUAR={'化禄':[160,60,42],'化权':[64,90,120],'化科':[64,110,80],'化忌':[110,68,120]}
+const ZIWEI_LAYOUT=[[11,10,9,8],[0,-1,-1,7],[1,-1,-1,6],[2,3,4,5]]
+const LO_SHU_ORDER=[4,9,2,3,5,7,8,1,6]
 
 // ═══════════════════════════════════════════════════════════════
 // ❶ 紫微 · 四化绢丝飞线
@@ -65,11 +67,9 @@ export function ZiweiVis({ palaces=[], feihua=[], soulIdx=0, layer='natal' }){
   const ref=useRef(null)
   const ps=useRef([])
   const dust=useRef([])
-  const ZW=[[11,10,9,8],[0,-1,-1,7],[1,-1,-1,6],[2,3,4,5]]
-
   const pPos=useCallback((idx,w,h)=>{
     const M=4,CW=(w-M*2)/4,CH=(h-M*2)/4
-    for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(ZW[r][c]===idx)return{x:M+c*CW+CW/2,y:M+r*CH+CH/2}
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(ZIWEI_LAYOUT[r][c]===idx)return{x:M+c*CW+CW/2,y:M+r*CH+CH/2}
     return{x:w/2,y:h/2}
   },[])
 
@@ -83,8 +83,6 @@ export function ZiweiVis({ palaces=[], feihua=[], soulIdx=0, layer='natal' }){
       const isSelfOut = fhType === '离心自化'
       const isSelfIn  = fhType === '向心自化'
       const isFly     = fhType === '普通飞宫'
-      const self = isSelfOut || isSelfIn  // 都是同宫起化
-      
       // 粒子数：离心自化 = 喷散较多，向心自化 = 内收较少，普通 = 中等
       const count = isSelfOut ? 14 : isSelfIn ? 10 : 25
       for(let i=0;i<count;i++){
@@ -160,7 +158,7 @@ export function ZiweiVis({ palaces=[], feihua=[], soulIdx=0, layer='natal' }){
     })
   },[palaces,soulIdx,pPos])
 
-  useCanvas(ref,draw,[feihua,layer])
+  useCanvas(ref,draw)
   return <canvas ref={ref} style={{width:"100%",aspectRatio:"5/1",maxWidth:320,display:"block",margin:"0 auto 4px",opacity:0.6}}/>
 }
 
@@ -228,7 +226,7 @@ export function LiuyaoVis({ yaos=[] }){
     })
   },[yaos])
 
-  useCanvas(ref,draw,[yaos])
+  useCanvas(ref,draw)
   return <canvas ref={ref} style={{width:"100%",aspectRatio:"6/1",maxWidth:360,display:"block",margin:"0 auto 4px",opacity:0.6}}/>
 }
 
@@ -293,9 +291,9 @@ export function BaziVis({ pillars=[], dayun=[] }){
       dot(ctx,px,py,p.sz*1.8,p.col,a*.4)
       dot(ctx,px,py,p.sz,p.col,a)
     })
-  },[pillars,dayun])
+  },[dayun])
 
-  useCanvas(ref,draw,[pillars,dayun])
+  useCanvas(ref,draw)
   return <canvas ref={ref} style={{width:"100%",aspectRatio:"6/1",maxWidth:380,display:"block",margin:"0 auto 4px",opacity:0.6}}/>
 }
 
@@ -306,13 +304,12 @@ export function BaziVis({ pillars=[], dayun=[] }){
 export function QimenVis({ palaces=[] }){
   const ref=useRef(null)
   const ps=useRef([])
-  const order=[4,9,2,3,5,7,8,1,6]
 
   useEffect(()=>{
     const arr=[]
     for(let i=0;i<90;i++){
       const fi=Math.floor(Math.random()*9), ti=Math.floor(Math.random()*9)
-      const fp=palaces.find(p=>p.position===order[fi])
+      const fp=palaces.find(p=>p.position===LO_SHU_ORDER[fi])
       const col=fp?.is_auspicious?[74,122,90]:fp?.is_auspicious===false?[168,88,64]:[130,126,118]
       arr.push({
         fr:Math.floor(fi/3),fc:fi%3, tr:Math.floor(ti/3),tc:ti%3,
@@ -327,7 +324,7 @@ export function QimenVis({ palaces=[] }){
     const M=4,CW=(w-M*2)/3,CH=(h-M*2)/3
 
     // palace ambient glow
-    order.forEach((pos,gi)=>{
+    LO_SHU_ORDER.forEach((pos,gi)=>{
       const r=Math.floor(gi/3),c=gi%3
       const p=palaces.find(pp=>pp.position===pos)
       if(!p) return
@@ -352,7 +349,7 @@ export function QimenVis({ palaces=[] }){
     })
   },[palaces])
 
-  useCanvas(ref,draw,[palaces])
+  useCanvas(ref,draw)
   return <canvas ref={ref} style={{width:"100%",aspectRatio:"3/1",maxWidth:280,display:"block",margin:"0 auto 4px",opacity:0.6}}/>
 }
 
@@ -363,7 +360,6 @@ export function QimenVis({ palaces=[] }){
 export function FengshuiVis({ palaces=[] }){
   const ref=useRef(null)
   const orbit=useRef([])
-  const order=[4,9,2,3,5,7,8,1,6]
 
   useEffect(()=>{
     const arr=[]
@@ -397,12 +393,11 @@ export function FengshuiVis({ palaces=[] }){
 
     // palace cells glow
     const CW=Math.min(w,h)*.22
-    order.forEach((pos,gi)=>{
+    LO_SHU_ORDER.forEach((pos,gi)=>{
       const r=Math.floor(gi/3),c=gi%3
       const px=cx+(c-1)*CW*1.1, py=cy+(r-1)*CW*1.1
       const pp=palaces.find(p=>p.position===pos)
       if(!pp) return
-      const ms=pp.mountain_star,fs=pp.facing_star
       // subtle cell glow
       const a=.02+Math.sin(t*1.2+gi)*.008
       dot(ctx,px,py,CW*.35,[140,130,110],a)
@@ -418,6 +413,6 @@ export function FengshuiVis({ palaces=[] }){
     dot(ctx,cx,cy,2,[180,60,40],.12)
   },[palaces])
 
-  useCanvas(ref,draw,[palaces])
+  useCanvas(ref,draw)
   return <canvas ref={ref} style={{width:"100%",aspectRatio:"3/1",maxWidth:260,display:"block",margin:"0 auto 4px",opacity:0.6}}/>
 }

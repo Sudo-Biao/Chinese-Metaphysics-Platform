@@ -2,9 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { clickable } from '../../utils/a11y'
 import { Seal, MODULES, STONES, WXC, Mtn, InkBorder } from '../../components/UI/Shared'
 import AiInterpretPanel from '../../components/UI/AiInterpretPanel'
-import { ZiweiVis, LiuyaoVis, BaziVis, QimenVis, FengshuiVis } from '../../components/particles/Visualizations'
-import { baziApi, ziweiApi, qimenApi, fengshuiApi, liuyaoApi, knowledgeApi } from '../../api/client'
-import { useNotifyStore } from '../../store/settingsStore'
+import { ZiweiVis, LiuyaoVis, QimenVis, FengshuiVis } from '../../components/particles/Visualizations'
+import BaziChartGuide from '../Bazi/BaziChartGuide'
+import { apiErrorMessage, apiFetch, readJsonResponse, baziApi, ziweiApi, qimenApi, fengshuiApi, liuyaoApi, knowledgeApi } from '../../api/client'
+import { useNotifyStore, useSettingsStore } from '../../store/settingsStore'
 
 // ─── Helper: API call with loading ───────────────────────────────
 
@@ -17,7 +18,7 @@ function useApi(apiFn) {
     try { const r = await apiFn(...args); setData(r); return r }
     catch (e) { notify(e.message, 'error') }
     finally { setLoading(false) }
-  }, [apiFn])
+  }, [apiFn, notify])
   return { data, loading, execute, setData }
 }
 
@@ -34,13 +35,14 @@ function Loading() {
 function BaziPanel({ birth }) {
   const { data, loading, execute } = useApi(baziApi.chart)
   const fortune = useApi(baziApi.fortune)
+  const executeFortune = fortune.execute
 
-  useEffect(() => { if (birth?.year) execute(birth) }, [birth])
+  useEffect(() => { if (birth?.year) execute(birth) }, [birth, execute])
   useEffect(() => {
     if (data && birth?.year) {
-      fortune.execute({ ...birth, from_year: new Date().getFullYear(), to_year: new Date().getFullYear() + 5 })
+      executeFortune({ ...birth, from_year: new Date().getFullYear(), to_year: new Date().getFullYear() + 5 })
     }
-  }, [data])
+  }, [data, birth, executeFortune])
 
   if (loading || !data) return <Loading/>
 
@@ -49,8 +51,7 @@ function BaziPanel({ birth }) {
 
   return (
     <div>
-      {/* Particle visualization */}
-      <BaziVis pillars={pillars.map(k=>data[k]).filter(Boolean)} dayun={data.dayun||[]}/>
+      <BaziChartGuide chart={data}/>
 
       {/* Four pillars */}
       <div style={{ display:"flex", gap:0, justifyContent:"center", marginBottom:14 }}>
@@ -136,7 +137,7 @@ function ZiweiPanel({ birth }) {
       const dt = `${birth.year}-${String(birth.month).padStart(2,'0')}-${String(birth.day).padStart(2,'0')}`
       execute({ solar_date:dt, birth_hour_index:hourIdx, gender:birth.gender==='female'?'女':'男' })
     }
-  }, [birth])
+  }, [birth, execute])
 
   if (loading || !data) return <Loading/>
 
@@ -235,7 +236,7 @@ function DayunPanel({ birth }) {
       const yr = new Date().getFullYear()
       execute({ ...birth, from_year: yr - 1, to_year: yr + 10 })
     }
-  }, [birth])
+  }, [birth, execute])
   if (loading || !data) return <Loading/>
 
   const dayun = data.dayun || []
@@ -279,12 +280,11 @@ function DayunPanel({ birth }) {
 
 function QimenPanel() {
   const { data, loading, execute } = useApi(qimenApi.now)
-  useEffect(() => { execute() }, [])
+  useEffect(() => { execute() }, [execute])
   if (loading || !data) return <Loading/>
 
   const palaces = data.palaces || []
   const order = [4,9,2,3,5,7,8,1,6]
-  const qc = { true:"var(--accent)", false:"var(--danger)" }
 
   return (
     <div>
@@ -497,7 +497,7 @@ function KnowledgePanel() {
 // ─── 问答 ────────────────────────────────────────────────────────
 
 function AgentPanel({ birth }) {
-  const { apiBaseUrl, llmProvider, llmKey, llmModel, llmBaseUrl } = useSettingsStore.getState ? useSettingsStore.getState() : {}
+  const { llmProvider, llmKey, llmModel, llmBaseUrl, llmStyle, locale, translationEnabled, showOriginalClassics } = useSettingsStore.getState ? useSettingsStore.getState() : {}
   const [question, setQuestion] = useState('')
   const [text, setText] = useState('')
   const [streaming, setStreaming] = useState(false)
@@ -506,11 +506,15 @@ function AgentPanel({ birth }) {
     if (!question.trim() || !llmKey) return
     setStreaming(true); setText('')
     try {
-      const resp = await fetch(`${apiBaseUrl}/api/v1/agent/consult`, {
+      const resp = await apiFetch('/api/v1/agent/consult', {
         method:'POST',
-        headers:{ 'Content-Type':'application/json','X-LLM-Key':llmKey,'X-LLM-Provider':llmProvider||'anthropic','X-LLM-Model':llmModel||'claude-sonnet-4-6','X-LLM-Base-Url':llmBaseUrl||'' },
+        headers:{ 'Content-Type':'application/json','X-LLM-Key':llmKey,'X-LLM-Provider':llmProvider||'anthropic','X-LLM-Model':llmModel||'claude-sonnet-4-6','X-LLM-Base-Url':llmBaseUrl||'','X-LLM-Style':llmStyle||'','X-Locale':locale||'zh-CN','X-Translation-Enabled':translationEnabled===false?'0':'1','X-Show-Original-Classics':showOriginalClassics===false?'0':'1' },
         body:JSON.stringify({ question, context: birth ? { birth } : null }),
       })
+      if (!resp.ok) {
+        const payload = await readJsonResponse(resp).catch(() => ({}))
+        throw new Error(apiErrorMessage(payload, resp.status))
+      }
       const reader = resp.body.getReader(), decoder = new TextDecoder()
       let buf = ''
       while (true) {
@@ -532,7 +536,7 @@ function AgentPanel({ birth }) {
   return (
     <div>
       {text && (
-        <div style={{ padding:"12px 14px",borderLeft:"2px solid var(--accent)",borderBottom:"1px solid var(--faint)",marginBottom:12,fontSize:13,lineHeight:1.85,color:"var(--sub)",fontFamily:"var(--font-serif)",whiteSpace:"pre-wrap" }}>
+        <div style={{ padding:"12px 14px",borderBottom:"1px solid var(--faint)",marginBottom:12,fontSize:13,lineHeight:1.85,color:"var(--sub)",fontFamily:"var(--font-serif)",whiteSpace:"pre-wrap" }}>
           {text}
           {streaming && <span style={{ display:"inline-block",width:2,height:"1em",background:"var(--accent)",marginLeft:2,animation:"blink-cursor .8s step-end infinite" }}/>}
         </div>

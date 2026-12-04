@@ -38,7 +38,7 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
     # ① 山向格局
     bits = [f"三盘合断得「{verdict}」"]
     if zsyn.get("available"):
-        bits.append(f"综合力量评「{zsyn.get('composite_label','')}」（{zsyn.get('composite_desc','')[:24]}）")
+        bits.append(f"综合力量评「{zsyn.get('composite_label','')}」（{zsyn.get('composite_desc','')}）")
     lenses.append({
         "id": "geju", "title": "山向格局", "icon": "盘",
         "modules": ["三盘格局", "力量推理链"],
@@ -67,9 +67,9 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
     if zs:
         bits.append(f"正神在{zs.get('zhengshen_dir','')}（宜静宜高），零神在{zs.get('lingshen_dir','')}（宜动宜水）")
     if cm.get("desc"):
-        bits.append("城门：" + cm["desc"][:36])
+        bits.append("城门：" + cm["desc"])
     if shoushan.get("desc"):
-        bits.append("收山出煞：" + str(shoushan["desc"])[:30])
+        bits.append("收山出煞：" + str(shoushan["desc"]))
     lenses.append({
         "id": "zhengling", "title": "正零城门", "icon": "门",
         "modules": ["正零神", "城门", "收山出煞"],
@@ -113,16 +113,18 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
     bits = []
     if remedies:
         rtexts = [r if isinstance(r, str) else r.get("desc", r.get("text", "")) for r in remedies]
-        bits.append("化解：" + "；".join(t[:24] for t in rtexts[:2]))
+        bits.append("化解：" + "；".join(t for t in rtexts[:2]))
     if annual:
         atexts = [a if isinstance(a, str) else a.get("desc", a.get("text", "")) for a in annual]
-        bits.append("流年警示：" + "；".join(t[:24] for t in atexts[:2]))
+        bits.append("流年警示：" + "；".join(t for t in atexts[:2]))
     if taisui.get("dir") or taisui.get("desc"):
-        bits.append("太岁：" + str(taisui.get("desc", taisui.get("dir", "")))[:24])
+        bits.append("太岁：" + str(taisui.get("desc", taisui.get("dir", ""))))
     lenses.append({
         "id": "huajie", "title": "化解流年", "icon": "解",
         "modules": ["化解法", "流年警示", "太岁"],
-        "text": "从化解流年论——" + ("；".join(bits) if bits else "本运无须特别化解") + "。凶煞之位以化解物制之，流年飞星叠加须随年调整。",
+        "text": "从化解流年论——" + ("；".join(bits) if bits else "本运无须特别化解")
+                + ("" if bits and bits[-1].endswith(("。", "！", "？")) else "。")
+                + "凶煞之位以化解物制之，流年飞星叠加须随年调整。",
     })
 
     coverage = {}

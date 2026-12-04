@@ -32,11 +32,13 @@ def build_perspectives(result: Dict[str, Any]) -> Dict[str, Any]:
     # ① 门主灶三要
     bits = [f"门主局：{mzj.get('ming','')}（{mzj.get('younian','')}·{mzj.get('level','')}）"]
     if zaoju.get("quality"):
-        bits.append(f"灶局：主灶{zaoju.get('zhu_zao_star','')}、门灶{zaoju.get('men_zao_star','')}、灶口{zaoju.get('mouth_star','')}（{zaoju.get('quality','')}）")
+        bits.append(f"灶局：主灶{zaoju.get('zhu_zao_star') or '未记录'}、门灶{zaoju.get('men_zao_star') or '未记录'}（{zaoju['quality']}）")
+        mouth = zaoju.get('mouth_star')
+        bits.append(f"灶口：{mouth}" if mouth else "灶口：本次未返回判定，不将灶座判断代作灶口结果")
     lenses.append({
         "id": "sanyao", "title": "门主灶三要", "icon": "要",
         "modules": ["门主局", "灶局", "三要关系"],
-        "text": "从门主灶三要论——" + "；".join(bits) + "。门纳气、主居人、灶养命，三者游年相得为吉宅之本。",
+        "text": "从门主灶三要论——\n\n" + "\n\n".join(bits) + "\n\n门纳气、主居人、灶养命，三者游年相得为吉宅之本。",
     })
 
     # ② 人宅相配
@@ -91,7 +93,7 @@ def build_perspectives(result: Dict[str, Any]) -> Dict[str, Any]:
     # ⑥ 楼层穿宫
     bits = []
     if fl:
-        bits.append("楼层：" + (fl.get("desc") or fl.get("summary") or str(fl))[:36])
+        bits.append("楼层：" + (fl.get("desc") or fl.get("summary") or "已有楼层记录，尚未生成解释；请结合楼层明细核对"))
     else:
         bits.append("未输入楼层，宜补以断楼层五行生克")
     lenses.append({

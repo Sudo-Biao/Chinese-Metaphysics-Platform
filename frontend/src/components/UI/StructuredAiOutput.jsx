@@ -13,9 +13,11 @@
  *   <StructuredAiOutput text={streamingText} streaming={isStreaming} onCitationClick={fn} />
  */
 import React, { useState, useMemo } from 'react'
+import ReadableText from './ReadableText'
 
-// 章节标题正则：## 第X步：标题
-const SECTION_RE = /^##\s+(第[一二三四五六七八九十]+步[：:][^\n]*)$/gm
+// 章节标题正则：兼容翻译 Agent 输出的多语言“步骤”标题
+const STEP_HEADING = '(?:第[一二三四五六七八九十]+步|Step\\s+\\d+|Étape\\s+\\d+|Paso\\s+\\d+|Schritt\\s+\\d+|Passo\\s+\\d+|Шаг\\s+\\d+|ステップ\\s*\\d+|\\d+\\s*단계|الخطوة\\s+\\d+|चरण\\s+\\d+)'
+const SECTION_RE = new RegExp(`^#{1,3}\\s+((?:${STEP_HEADING}[：:\\-—])?[^\\n]+)$`, 'gm')
 
 // 引用标签正则：[依据：section·item]
 const CITATION_RE = /\[依据[：:]\s*([^·\]]+)·([^\]]+)\]/g
@@ -25,7 +27,8 @@ const BOLD_RE = /\*\*([^*]+?)\*\*/g
 
 // section name → 颜色映射
 const SECTION_COLOR = {
-  '主星亮度评级': '#c8a04a',
+  '主星亮度评级': '#6f675b', // 旧接口别名
+  '主星亮度诊断': '#6f675b',
   '经典格局':     '#9b59b6',
   '飞星派飞化':   '#27ae60',
   '冲宫连锁':     '#e74c3c',
@@ -45,7 +48,7 @@ function parseSections(text) {
   // 找出所有标题的 (start, title) 对
   const titlePoints = []
   let m
-  const re = /^##\s+(第[一二三四五六七八九十]+步[：:][^\n]*)$/gm
+  const re = new RegExp(SECTION_RE.source, 'gm')
   while ((m = re.exec(text)) !== null) {
     titlePoints.push({ idx: m.index, title: m[1], headerEnd: re.lastIndex })
   }
@@ -79,19 +82,13 @@ function parseSections(text) {
 // ─────────────────────────────────────────────────────────
 function renderBody(body, onCitationClick) {
   if (!body) return null
-  const lines = body.split('\n')
-  return lines.map((line, lineIdx) => (
-    <div key={lineIdx} style={{ marginBottom: line.trim() ? '0.35rem' : 0 }}>
-      {renderInline(line, onCitationClick)}
-    </div>
-  ))
+  return <ReadableText text={body} renderInline={text => renderInline(text, onCitationClick)} />
 }
 
 function renderInline(text, onCitationClick) {
   if (!text) return null
 
   // 用一个 token 化方法：先找所有 citation 和 bold 的位置
-  const tokens = []  // {type: 'text'|'bold'|'cite', start, end, content?}
   const allMatches = []
 
   let m
@@ -126,7 +123,7 @@ function renderInline(text, onCitationClick) {
     } else if (mm.type === 'cite') {
       const color = SECTION_COLOR[mm.section] || '#7f8c8d'
       nodes.push(
-        <span
+        <button type="button"
           key={`c${i}`}
           onClick={() => onCitationClick?.(mm.section, mm.item)}
           style={{
@@ -136,14 +133,15 @@ function renderInline(text, onCitationClick) {
             fontSize: '0.7rem', fontWeight: 600,
             color, background: `${color}12`,
             border: `1px solid ${color}55`,
-            borderRadius: 0,
+            borderRadius: 'var(--r-xs)',
             cursor: 'pointer',
             verticalAlign: 'baseline',
+            fontFamily: 'inherit',
           }}
           title={`点击查看：${mm.section} → ${mm.item}`}
         >
           {mm.section}·{mm.item}
-        </span>
+        </button>
       )
     }
     cursor = mm.end
@@ -217,9 +215,10 @@ export default function StructuredAiOutput({ text, streaming, onCitationClick })
         }
         return (
           <div key={i} style={{ marginBottom: '0.85rem' }}>
-            <div
+            <button type="button" aria-expanded={!isCollapsed}
               onClick={() => toggle(i)}
               style={{
+                width: '100%', border: 0, background: 'transparent', textAlign: 'left',
                 fontWeight: 700,
                 fontSize: 'var(--text-base)',
                 color: 'var(--text-primary)',
@@ -234,7 +233,7 @@ export default function StructuredAiOutput({ text, streaming, onCitationClick })
             >
               <span style={{ fontSize: '0.75rem', color: 'var(--accent)' }}>{isCollapsed ? '▶' : '▼'}</span>
               <span style={{ color: 'var(--accent)' }}>{section.title}</span>
-            </div>
+            </button>
             {!isCollapsed && (
               <div style={{ paddingLeft: '0.6rem' }}>
                 {renderBody(section.body, onCitationClick)}

@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _qixing(s, y):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     r = TestClient(app).post("/api/v1/fengshui/xuankong",
         json={"sitting_mountain": s, "year": y}).json()["data"]

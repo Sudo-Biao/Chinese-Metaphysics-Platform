@@ -109,20 +109,12 @@ def interpret_single_chong_event(
     fh_type = event.get("fh_type", "")
     
     layer_prefix = {"natal": "本命", "decade": "大限", "annual": "流年"}.get(layer, "")
-    person = PALACE_TO_PERSON.get(chong, chong)
-    impact = HUA_DIR_MEANING.get(hua, "受影响")
-    
-    # 自化冲：能量在原宫直接释放
-    if fh_type in ("离心自化", "向心自化"):
-        return (
-            f"{layer_prefix}{from_p} 自化{hua[-1]}（{star}） 冲【{chong}】"
-            f" — {person}{impact}（{fh_type}）"
-        )
-    
-    return (
-        f"{layer_prefix}{from_p} {hua}{star} → {target} 冲【{chong}】"
-        f" — {person}{impact}"
-    )
+    if fh_type in ("离心自化", "向心自化") or (from_p and target == from_p):
+        return (f"{layer_prefix}{from_p} {hua}{star} → {target}（{fh_type or '同宫自化'}）。"
+                "按本项目所选飞化规则，自化不另立冲对宫事件；不能据此生成对宫的人事结果。")
+    return (f"{layer_prefix}{from_p} {hua}{star} → {target}；"
+            f"项目所选飞化规则标记其对宫【{chong}】（{fh_type}）。"
+            "这是起落宫与对宫位置链，须另核制化，不能从宫名转成个体事件。")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -310,7 +302,7 @@ def analyze_chong_chains(
         if cnt >= 2:
             theme = PALACE_THEME_SHORT.get(palace, palace)
             top_warnings.append(
-                f"⚠ 【{palace}】被冲 {cnt} 次，{theme}相关事项有多重风险，需重点关注"
+                f"【{palace}】有 {cnt} 条冲宫路径；{theme}为该宫传统主题，路径数量不是风险程度。"
             )
     
     # 多层冲：同一被冲宫在多层下角色不同时的连锁警示
@@ -328,11 +320,11 @@ def analyze_chong_chains(
             if "annual" in ml:
                 parts.append(f"流年{ml['annual']['palace_name'].replace('流年', '')}")
             
-            themes = list(set([ml[l]["theme"] for l in layers_with_data]))
+            themes = list(dict.fromkeys(ml[l]["theme"] for l in layers_with_data))
             if len(themes) >= 2:
                 top_warnings.append(
                     f"⚠ 同一冲宫连锁：{ '/'.join(parts) } — "
-                    f"影响主题跨【{ '/'.join(themes) }】，连锁效应明显"
+                    f"宫位主题跨【{ '/'.join(themes) }】，分别核对层次，不推定实际连锁事件"
                 )
     
     return {
@@ -395,8 +387,8 @@ def format_chong_chains_for_prompt(chains_result: Dict[str, Any]) -> str:
     
     lines.append("")
     lines.append("  说明：")
-    lines.append("    · 冲宫连锁是飞星派最重要语象 — 同一冲宫在多层下角色不同时，影响主题随之扩散")
-    lines.append("    · 例：'疾厄宫化忌冲命宫' 若大限层此命宫=大限官禄，则该十年健康影响事业")
-    lines.append("    · 多个化忌冲同一宫位（次数 ≥ 2）= 此宫主题重灾区，必须重点防范")
+    lines.append("    · 冲宫连锁记录同一位置在本命、大限、流年的不同宫职；各层证据单列。")
+    lines.append("    · 疾厄、官禄等宫职是传统主题，不得仅从叠宫名称生成健康影响事业等事件。")
+    lines.append("    · 次数仅统计链路，不衡量凶险、概率或应验时间；完整飞星底本尚待校勘。")
     
     return "\n".join(lines)

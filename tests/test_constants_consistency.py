@@ -9,6 +9,7 @@ import ast
 import os
 import re
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,7 +23,7 @@ GAN = set("甲乙丙丁戊己庚辛壬癸")
 def _iter_dict_literals(path):
     """产出文件中所有 {str:str} 字面量 dict。"""
     try:
-        tree = ast.parse(open(path, encoding="utf-8").read())
+        tree = ast.parse(Path(path).read_text(encoding="utf-8"))
     except Exception:
         return
     for node in ast.walk(tree):

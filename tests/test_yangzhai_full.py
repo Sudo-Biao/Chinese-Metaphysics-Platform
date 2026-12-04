@@ -9,7 +9,7 @@ from core.fengshui.yangzhai_audit import audit_consistency
 
 
 def _house(birth_year=None, gender=None):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     body = {"men": "坎", "zhu": "巽", "zao": "震"}
@@ -24,28 +24,33 @@ def test_mingua_match_occupant_aware():
     dong = _house(1990, "male")   # 坎命东四
     xi = _house(1976, "male")     # 乾命西四
     md, mx = dong["mingua_match"], xi["mingua_match"]
-    assert md["compatible"] and md["match_quality"] == "吉"
-    assert (not mx["compatible"]) and mx["match_quality"] == "凶"
+    assert md["compatible"] and not mx["compatible"]
+    assert md["match_quality"] == mx["match_quality"] == "中"
+    assert md["men_younian"] != mx["men_younian"]
 
 
 def test_overview_quality_flips_by_occupant():
     """同一上吉之宅，质量随主人翻转。"""
     dong = synthesize_overview(_house(1990, "male"))
     xi = synthesize_overview(_house(1976, "male"))
-    assert dong["quality"] == "吉" and xi["quality"] == "凶"
+    assert dong["quality"] == xi["quality"] == "中"
+    assert dong != xi  # 命卦事实仍变化，但不能覆盖门主灶
 
 
 def test_synthesis_mingua_weight():
     s_dong = synthesize_zhaixiang(_house(1990, "male"))
     s_xi = synthesize_zhaixiang(_house(1976, "male"))
     # 同内格，人宅不配应显著拉低综合力
-    assert s_dong["composite_score"] > s_xi["composite_score"]
-    assert any("人宅相配" in f["module"] for f in s_dong["factors"])
+    assert s_dong["composite_score"] is s_xi["composite_score"] is None
+    assert s_dong["factors"] != s_xi["factors"]
+    assert any("命卦相配" in f["module"] for f in s_dong["factors"])
 
 
 def test_audit_catches_grade_vs_person():
     a = audit_consistency(_house(1976, "male"))   # 内格吉但人宅不配
-    assert "grade_vs_person" in {f["id"] for f in a["findings"]}
+    assert "person_layer_separate" in {f["id"] for f in a["findings"]}
+    house = _house(1976, "male"); house["score"] = 100
+    assert "weighted_grade" in {f["id"] for f in audit_consistency(house)["findings"]}
 
 
 def test_perspectives_no_orphans():

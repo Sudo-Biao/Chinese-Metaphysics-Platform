@@ -1,0 +1,46 @@
+{
+  "edition_id": "dunjia-yanyi-kanripo-kr3g0048",
+  "repository": "https://github.com/kanripo/KR3g0048",
+  "source_revision": "e26b129b0c57f5cb7f3efcc1e36bcb7922f02c39",
+  "expected_units": [
+    {
+      "key": "KR3g0048_000.txt",
+      "title": "遁甲演義 提要"
+    },
+    {
+      "key": "KR3g0048_001.txt",
+      "title": "遁甲演義 卷一"
+    },
+    {
+      "key": "KR3g0048_002.txt",
+      "title": "遁甲演義 卷二"
+    },
+    {
+      "key": "KR3g0048_003.txt",
+      "title": "遁甲演義 卷三"
+    },
+    {
+      "key": "KR3g0048_004.txt",
+      "title": "遁甲演義 卷四"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "已人工查看上游目录并核对预期篇章数；目录快照与固定提交一并归档。",
+  "known_gaps": [],
+  "domains": [
+    "qimen"
+  ],
+  "global_core": false,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://krx.kanripo.org/edition/CBETA/KR6i0560/",
+    "https://www.hcts.uni-heidelberg.de/en/research/heidelberg-research-architecture/digital-humanities-in-east-asian-studies"
+  ],
+  "rights_verified": true,
+  "attribution": "古籍原著属公有领域；电子文本及编排来源 Kanseki Repository / Christian Wittern 与贡献者；依 CC BY-SA 4.0 保留署名与相同方式共享。",
+  "retrieved_at": "2026-10-14T03:56:53.973784+00:00",
+  "collation_status": "not_collated_against_scans",
+  "catalog_sha256": "db9896d0569a5215f3882101392ce5492ca8a9524c3653efdf8609aa93cf1da4",
+  "edition_scope": "四库全书·文渊阁，提要及四卷"
+}

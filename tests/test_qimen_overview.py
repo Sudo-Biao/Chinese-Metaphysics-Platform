@@ -5,7 +5,7 @@ from core.qimen.overview import synthesize_overview
 
 
 def _layout(purpose=None, question=""):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     body = {"year": 2026, "month": 6, "day": 24, "hour": 14, "minute": 0, "question": question}

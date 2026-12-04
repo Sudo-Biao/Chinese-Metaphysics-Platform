@@ -1,11 +1,17 @@
-import React, { useState } from 'react'
+import { useUiCopy } from '../../i18n/useUiCopy'
+import SectionInterpretation from '../../components/UI/SectionInterpretation'
+import ResultWorkspace from '../../components/UI/ResultWorkspace'
+import React, { useEffect, useState } from 'react'
 import AiInterpretPanel from '../../components/UI/AiInterpretPanel'
 import { FengshuiVis } from '../../components/particles/Visualizations'
 import { fengshuiApi } from '../../api/client'
 import { useAsyncAction } from '../../hooks/useAsyncAction'
 import XuankongPanel from './XuankongPanel'
+import '../ChartPlates/Folio.css'
 import YangzhaiSanyaoPanel from './YangzhaiSanyaoPanel'
 import HouseReportPanel from './HouseReportPanel'
+import CompletenessNotice from '../../components/UI/CompletenessNotice'
+import BirthBoundaryFields, { BirthBoundaryResult } from './BirthBoundaryFields'
 
 const DIRECTIONS = ['南','北','东','西','东南','西北','东北','西南']
 const Q_COLOR = { '吉':'var(--jade)', '大吉':'var(--jade)', '凶':'var(--red-light)', '大凶':'var(--red)', '中':'var(--text-muted)' }
@@ -66,36 +72,70 @@ const PERSONAL_DIR_NAMES = {
   huohai:   { zh:'祸害', good:false },
 }
 
+function initialWorkbench() {
+  const id = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view')
+  return ['xuankong','yangzhai'].includes(id) ? id : 'bazhai'
+}
 export default function FengShuiPage() {
+  const ui=useUiCopy()
+
+  const [workbench, setWorkbench] = useState(initialWorkbench)
+  useEffect(() => {
+    const restore = () => setWorkbench(initialWorkbench())
+    window.addEventListener('popstate',restore)
+    return () => window.removeEventListener('popstate',restore)
+  }, [])
+  const openWorkbench = id => {
+    const next = new URL(window.location.href)
+    if (id === 'bazhai') next.searchParams.delete('view')
+    else next.searchParams.set('view',id)
+    next.hash=''
+    window.history.pushState(window.history.state,'',next.pathname+next.search)
+    setWorkbench(id)
+    window.scrollTo?.({top:0,behavior:'instant'})
+  }
   const [form, setForm]   = useState({ birth_year:1990, gender:'male', house_facing:'南' })
   const [result, setResult] = useState(null)
+  const [resultForm, setResultForm] = useState(null)
   const [tab, setTab]     = useState('bazhai')   // bazhai | flying | personal | theory
   const { loading, error, run: runAsync } = useAsyncAction()
 
   const run = async () => {
     const data = await runAsync(() => fengshuiApi.analysis(form), { successMsg: '分析完成' })
-    if (data) setResult(data)
+    if (data) {
+      setResult(data)
+      setResultForm({ ...form })
+    }
   }
 
   const sectorMap = {}
-  result?.auspicious_sectors?.forEach(s => { sectorMap[s.direction] = { ...s, kind:'auspicious' } })
-  result?.inauspicious_sectors?.forEach(s => { sectorMap[s.direction] = { ...s, kind:'inauspicious' } })
+  const allSectors = result?.all_sectors?.length ? result.all_sectors : [
+    ...(result?.auspicious_sectors || []), ...(result?.inauspicious_sectors || []), ...(result?.neutral_sectors || []),
+  ]
+  allSectors.forEach(s => { sectorMap[s.direction] = { ...s, kind: s.quality === '吉' ? 'auspicious' : ['凶', '大凶'].includes(s.quality) ? 'inauspicious' : 'neutral' } })
   const flyingStars = result?.annual_flying_stars?.direction_stars || {}
   const personalDirs = result?.personal_directions || {}
 
+  if (workbench !== 'bazhai') return <div className="page cp-folio cp-feng">
+    {workbench === 'xuankong' ? <XuankongPanel requireSubmit/> : <YangzhaiSanyaoPanel standalone/>}
+    <div className="cp-tools"><button type="button" onClick={() => openWorkbench('bazhai')}>返回八宅与其他风水方法</button></div></div>
+
   return (
-    <div className="page">
-      <div className="page-header">
+    <div className="page cp-folio cp-feng cp-bazhai">
+      <div className="cp-mast">
         <div>
-          <div className="page-title">风水分析</div>
-          <div className="page-subtitle">
-            八宅派 · 玄空飞星 · 个人吉方 · 《八宅明镜》《沈氏玄空学》
-          </div>
+          <h1>{ui("风水")}</h1>
+          <p>八宅以宅向与命卦取方，玄空以元运与山向排盘。</p>
+        </div>
+        <div className="cp-method-links" role="group" aria-label="其他风水工作台">
+          <button type="button" className="cp-link" onClick={() => openWorkbench('xuankong')}>{ui("进入玄空宅盘 ↗")}</button>
+          <button type="button" className="cp-link" onClick={() => openWorkbench('yangzhai')}>{ui("进入阳宅三要 ↗")}</button>
         </div>
       </div>
 
       <div className="page-body">
-        <div className="page-cols">
+        <BirthBoundaryResult data={result} />
+        <ResultWorkspace result={result} loading={loading} error={error} title="方位与宅盘" module="fengshui" parameters={resultForm}>
           {/* ── Left: Input ── */}
           <div style={{ display:'flex', flexDirection:'column', gap:'1rem', minWidth: 0 }}>
             <div className="card">
@@ -103,15 +143,16 @@ export default function FengShuiPage() {
               <div style={{ display:'flex', flexDirection:'column', gap:'0.75rem' }}>
                 <div className="form-group">
                   <label>出生年份</label>
-                  <input type="number" min="1900" max="2010" value={form.birth_year}
+                  <input type="number" min="1800" max="2100" value={form.birth_year}
                     onChange={e => setForm(f=>({...f,birth_year:Number(e.target.value)}))} />
                 </div>
                 <div className="form-group">
-                  <label>性别</label>
+                  <BirthBoundaryFields value={form} onChange={setForm} />
+                  <label>{ui("性别")}</label>
                   <div style={{ display:'flex', gap:'0.5rem', marginTop:'0.2rem' }}>
                     {[['male','男命'],['female','女命']].map(([v,l]) => (
                       <button key={v} className={`btn ${form.gender===v?'btn-primary':''}`}
-                        style={{ flex:1 }} onClick={() => setForm(f=>({...f,gender:v}))}>{l}</button>
+                        style={{ flex:1 }} onClick={() => setForm(f=>({...f,gender:v}))}>{ui(l)}</button>
                     ))}
                   </div>
                 </div>
@@ -119,7 +160,7 @@ export default function FengShuiPage() {
                   <label>房屋朝向（坐山取宅卦）</label>
                   <div style={{ fontSize:'0.66rem', color:'var(--text-muted)',
                     marginBottom:'0.3rem', lineHeight:1.5, wordBreak:'break-word' }}>
-                    朝向 = 大门方位；宅卦取"坐"
+                    朝向为房屋正面所向，不等于大门落宫；宅卦取坐山
                   </div>
                   <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.3rem', marginTop:'0.2rem' }}>
                     {DIRECTIONS.map(d => (
@@ -127,7 +168,7 @@ export default function FengShuiPage() {
                         onClick={() => setForm(f=>({...f,house_facing:d}))}
                         style={{ textAlign:'left', padding:'0.35rem 0.45rem',
                           minWidth: 0, overflow: 'hidden' }}>
-                        <div style={{ fontWeight:600, fontSize:'0.72rem' }}>朝{d}</div>
+                        <div style={{ fontWeight:600, fontSize:'0.72rem' }}>{ui('朝'+d)}</div>
                         <div style={{ fontSize:'0.6rem', opacity:0.75, whiteSpace:'nowrap',
                           overflow:'hidden', textOverflow:'ellipsis' }}>
                           坐{FACING_TO_SITTING[d]}·{FACING_TO_HOUSE_GUA[d]}宅
@@ -137,6 +178,7 @@ export default function FengShuiPage() {
                   </div>
                 </div>
               </div>
+              <SectionInterpretation title={<> 分析参数 </>} />
             </div>
 
             <button className="btn btn-primary btn-full btn-lg" onClick={run} disabled={loading}>
@@ -184,7 +226,7 @@ export default function FengShuiPage() {
             {/* Five Yellow warning for current year */}
             <div className="card card-danger" style={{ padding:'0.65rem 0.8rem', minWidth: 0, overflow: 'hidden' }}>
               <div style={{ fontWeight:700, color:'var(--accent)', marginBottom:'0.3rem', fontSize:'0.72rem' }}>
-                ⚠ 2026 年三煞提示
+                ⚠ {new Date().getFullYear()} 年动态方位提示
               </div>
               <p style={{ fontSize:'0.66rem', color:'var(--text-muted)', fontFamily:'var(--font-serif)',
                 lineHeight:1.6, wordBreak:'break-word', margin: 0 }}>
@@ -195,24 +237,21 @@ export default function FengShuiPage() {
 
           {/* ── Right: Result ── */}
           <div>
-            {loading && <div className="loading"><div className="spinner"/><p>计算风水局势…</p></div>}
+            {loading && !result && <div className="loading"><div className="spinner"/><p>计算风水局势…</p></div>}
 
             {!loading && !result && (
-              <div className="card" style={{ padding:'3rem 2rem', textAlign:'center' }}>
-                <div style={{ fontSize:'3.5rem', marginBottom:'1rem', opacity:0.18, fontFamily:'var(--font-display)' }}>
-                  龙穴砂水
-                </div>
-                <p style={{ fontFamily:'var(--font-serif)', color:'var(--text-muted)', fontSize:'var(--text-base)', lineHeight:1.8 }}>
-                  请输入出生年份、性别和房屋朝向，<br/>系统将综合八宅派和玄空飞星进行分析
-                </p>
-                <p style={{ fontSize:'var(--text-xs)', color:'var(--text-faint)', marginTop:'0.75rem', fontFamily:'var(--font-serif)' }}>
-                  《青囊经》：内气萌生，外气成形，内外相乘，风水自成
-                </p>
-              </div>
+              <aside className="cp-setup"><span className="cp-kicker">选择工作台</span><h2>宅向与命卦，分层来看。</h2>
+                <ol><li>本页依出生年份、性别与房屋朝向排八宅方位；朝向与坐山不可互换。</li>
+                  <li>如需三元玄空，可直接进入玄空宅盘，只填写宅向与入伙年份，不必先做八宅。</li>
+                  <li>现场山水、房屋用途与时间层需要另核，不从单一方位推断全宅情形。</li></ol>
+                <div className="cp-method-links"><button className="cp-link" type="button" onClick={() => openWorkbench('xuankong')}>改用玄空宅盘 ↗</button>
+                  <button className="cp-link" type="button" onClick={() => openWorkbench('yangzhai')}>改读门主灶 ↗</button></div>
+              </aside>
             )}
 
-            {!loading && result && (
+            {result && resultForm && (
               <>
+                <CompletenessNotice data={result} />
                 {/* Summary */}
                 <div className="card card-glow" style={{ marginBottom:'1rem' }}>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', flexWrap:'wrap', gap:'0.75rem' }}>
@@ -224,7 +263,7 @@ export default function FengShuiPage() {
                         </span>
                       </div>
                       <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', fontFamily:'var(--font-mono)' }}>
-                        朝向{form.house_facing} · 坐{result.house_sitting || FACING_TO_SITTING[form.house_facing]} · {result.house_gua_name || FACING_TO_HOUSE_GUA[form.house_facing]}宅（{result.house_group || (result.house_group === 'east_group' ? '东四宅' : '西四宅')}）
+                        朝向{resultForm.house_facing} · 坐{result.house_sitting || FACING_TO_SITTING[resultForm.house_facing]} · {result.house_gua_name || FACING_TO_HOUSE_GUA[resultForm.house_facing]}宅（{result.house_group || (result.house_group === 'east_group' ? '东四宅' : '西四宅')}）
                       </div>
                     </div>
                     <span className={`badge ${result.is_compatible ? 'badge-jade' : 'badge-red'}`}>
@@ -260,7 +299,8 @@ export default function FengShuiPage() {
                   <div style={{ display:'flex', flexDirection:'column', gap:'1rem' }}>
                     {/* Compass grid */}
                     <div className="card">
-                      <div className="card-title">八宅九星罗盘</div>
+                      <div className="card-title" data-result-plate>八宅九星罗盘</div>
+                      {Object.keys(sectorMap).length !== 8 && <p role="status" className="result-workspace-status">此响应未包含完整八方，缺失位置不作推断，请更新服务后重新计算。</p>}
                       <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'4px', maxWidth:'380px', margin:'0 auto' }}>
                         {COMPASS_CELLS.flat().map(dir => {
                           if (dir === '中') return (
@@ -291,19 +331,19 @@ export default function FengShuiPage() {
                           )
                         })}
                       </div>
+                      <SectionInterpretation title={<> 八宅九星罗盘 </>} />
                     </div>
 
                     {/* Detail list */}
                     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.75rem' }}>
-                      {[...(result.auspicious_sectors||[]), ...(result.inauspicious_sectors||[])].map((s, i) => (
-                        <div key={i} className="card" style={{ padding:'0.85rem 1rem',
-                          borderLeft:`3px solid ${s.quality?.includes('吉') ? 'var(--jade)' : 'var(--accent)'}` }}>
+                      {allSectors.map((s, i) => (
+                        <div key={i} className="card" style={{ padding:'0.85rem 1rem' }}>
                           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'0.35rem' }}>
                             <span style={{ fontWeight:700, color:'var(--text-primary)', fontFamily:'var(--font-title)', letterSpacing:'0.05em' }}>
                               {s.direction} · {s.star || s.star_name}
                               {s.classical_name && <span style={{ fontSize:'0.65rem', color:'var(--text-faint)', fontWeight:400, marginLeft:'0.4rem' }}>{s.classical_name}</span>}
                             </span>
-                            <span className={`badge ${s.quality?.includes('吉')?'badge-jade':'badge-red'}`}>{s.quality}</span>
+                            <span className={`badge ${s.quality?.includes('吉')?'badge-jade':s.quality?.includes('凶')?'badge-red':'badge-gold'}`}>{s.quality}</span>
                           </div>
                           <p style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', fontFamily:'var(--font-serif)', lineHeight:1.65, margin:0 }}>
                             {s.meaning || s.description || s.classical_meaning}
@@ -332,7 +372,7 @@ export default function FengShuiPage() {
                 {/* ── TAB: 飞星 — 玄空飞星专业版 ── */}
                 {tab === 'flying' && (
                   <div style={{ display:'flex', flexDirection:'column', gap:'1rem' }}>
-                    <XuankongPanel />
+                    <XuankongPanel requireSubmit embedded />
                     
                     {/* 流年紫白（保留作为辅助参考） */}
                     <details>
@@ -394,8 +434,8 @@ export default function FengShuiPage() {
                     <div className="card">
                       <div className="card-title">个人命卦四吉四凶方位</div>
                       <p style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', fontFamily:'var(--font-serif)', lineHeight:1.7, marginBottom:'0.85rem' }}>
-                        《八宅明镜》：生气·天医·延年·伏位为四吉方（宜床位·书桌·大门）；
-                        绝命·五鬼·六煞·祸害为四凶方（忌床位·大门·久坐）。
+                        八宅规则摘要（非逐字引文）：生气、天医、延年、伏位与绝命、五鬼、六煞、祸害是传统分类；
+                        实际安置仍须结合宅向、门主灶、空间功能与形势。
                       </p>
                       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.5rem' }}>
                         {Object.entries(personalDirs)
@@ -426,6 +466,7 @@ export default function FengShuiPage() {
                           )
                         })}
                       </div>
+                      <SectionInterpretation title={<> 个人命卦四吉四凶方位 </>} />
                     </div>
                     {/* Practical tips */}
                     <div className="card">
@@ -442,6 +483,7 @@ export default function FengShuiPage() {
                           <span style={{ color:'var(--text-secondary)', fontFamily:'var(--font-serif)', lineHeight:1.7 }}>{item.desc}</span>
                         </div>
                       ))}
+                      <SectionInterpretation title={<> 实用布局建议 </>} />
                     </div>
                   </div>
                 )}
@@ -455,13 +497,14 @@ export default function FengShuiPage() {
                         <p style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-base)', color:'var(--text-secondary)', lineHeight:1.88 }}>
                           {result.advice}
                         </p>
+                        <SectionInterpretation title={<> 综合布局建议 </>} />
                       </div>
                     )}
                     {/* Fengshui principles */}
                     <div className="card">
                       <div className="card-title">风水核心原则</div>
                       {[
-                        { t:'藏风聚气', c:'《葬经》：气乘风则散，界水则止。风水之道，藏风聚气为上，明堂宽大，四水归堂' },
+                        { t:'藏风聚气', c:'《葬经》有“气乘风则散，界水则止”；其后关于明堂、水势的判断须按具体形局另证。' },
                         { t:'山水格局', c:'左青龙（东）高而蜿蜒，右白虎（西）低而驯顺，前朱雀（南）宽阔，后玄武（北）靠山' },
                         { t:'水法聚财', c:'水流缓曲而来为进财，直冲而去为破财，玉带环绕为大富之局，反弓背离为破败' },
                         { t:'室内煞气', c:'门冲梁压镜煞开门见灶等室内煞气，影响气场流通，须化解' },
@@ -472,18 +515,19 @@ export default function FengShuiPage() {
                           <span style={{ color:'var(--text-secondary)', fontFamily:'var(--font-serif)', lineHeight:1.75 }}>{item.c}</span>
                         </div>
                       ))}
+                      <SectionInterpretation title={<> 风水核心原则 </>} />
                     </div>
                   </div>
                 )}
 
                 {/* AI */}
                 <div style={{ marginTop:'1rem' }}>
-                  <AiInterpretPanel module="fengshui" data={result} extraContext={`朝向${form.house_facing}`} />
+                  <AiInterpretPanel module="fengshui" data={result} extraContext={`朝向${resultForm.house_facing}`} />
                 </div>
               </>
             )}
           </div>
-        </div>
+        </ResultWorkspace>
       </div>
     </div>
   )

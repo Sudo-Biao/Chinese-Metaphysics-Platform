@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _ys(purpose, m=3, d=20):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app).post("/api/v1/qimen/layout",
         json={"year": 2026, "month": m, "day": d, "hour": 14, "purpose": purpose}).json()["data"]["yong_shen"]
@@ -37,10 +37,12 @@ def test_judgment_dedi_wuxing_correct():
 
 
 def test_guansi_no_palace_judgment():
-    """官司/胜负/寻人自有专断，不挂落宫多维断语。"""
+    """角色参与者保留各自宫层，不用单宫分数替代双方。"""
     for purpose in ["官司", "胜负", "寻人"]:
         ys = _ys(purpose)
-        assert "judgment_dimensions" not in ys or not ys.get("judgment_dimensions")
+        assert ys.get("judgment_dimensions")
+        assert ys.get("participants")
+        assert all(p.get("conditions", {}).get("dimensions") for p in ys["participants"])
 
 
 if __name__ == "__main__":

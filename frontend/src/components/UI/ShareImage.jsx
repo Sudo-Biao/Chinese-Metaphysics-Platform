@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react'
+import useDialogFocus from '../../hooks/useDialogFocus'
 import { initCanvas } from '../../utils/shareCanvasKit'
 import { RENDERERS } from '../../utils/shareRenderers'
 
@@ -21,39 +22,47 @@ const HAS_DATA = {
 
 export default function ShareImage({ data, module = 'bazi', onClose }) {
   const canvasRef = useRef(null)
-  const [ready, setReady] = useState(false)
-
   const renderer = RENDERERS[module]
   const hasData = HAS_DATA[module]?.(data)
+  const dialogRef = useRef(null)
+  const [renderError, setRenderError] = useState(false)
+  useDialogFocus(dialogRef, onClose, hasData)
 
   useEffect(() => {
     if (!canvasRef.current || !data || !renderer || !hasData) return
     const [W, H] = SIZE[module] || [640, 480]
-    const ctx = initCanvas(canvasRef.current, W, H)
     try {
+      const ctx = initCanvas(canvasRef.current, W, H)
       renderer(ctx, data, W, H)
-      setReady(true)
+      canvasRef.current.style.width = `min(90vw, ${W}px, calc(80vh * ${W / H}))`
+      // Report the outcome of synchronizing the external canvas renderer.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setRenderError(false)
     } catch (e) {
       // 静默失败保护：某一模块字段缺失不应白屏崩溃，仅不生成分享图
       console.error('ShareImage render failed:', module, e)
+      setRenderError(true)
     }
-  }, [data, module])
+  }, [data, module, renderer, hasData])
 
   const download = () => {
-    const link = document.createElement('a')
-    link.download = `${FILE_PREFIX[module] || '排盘'}_${Date.now()}.png`
-    link.href = canvasRef.current.toDataURL('image/png')
-    link.click()
+    try {
+      const link = document.createElement('a')
+      link.download = `${FILE_PREFIX[module] || '排盘'}_${Date.now()}.png`
+      link.href = canvasRef.current.toDataURL('image/png')
+      link.click()
+    } catch { setRenderError(true) }
   }
 
   if (!hasData) return null
 
   return (
-    <div style={{ position:'fixed', inset:0, zIndex:9999, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:12 }}
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="排盘分享图" tabIndex={-1} style={{ position:'fixed', inset:0, zIndex:9999, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:12 }}
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <canvas ref={canvasRef} style={{ maxWidth:'90vw', maxHeight:'80vh', border:'1px solid rgba(255,255,255,0.2)' }} />
+      {renderError && <p role="alert" style={{ color:'#fff', padding:16 }}>分享图生成失败，请关闭后重新生成。原始排盘结果不受影响。</p>}
+      <canvas ref={canvasRef} aria-label="当前排盘结果分享图" style={{ display:renderError ? 'none' : 'block', maxWidth:'90vw', maxHeight:'80vh', border:'1px solid rgba(255,255,255,0.2)' }} />
       <div style={{ display:'flex', gap:8 }}>
-        <button onClick={download} disabled={!ready} style={{ padding:'8px 20px', background:'var(--accent)', color:'#fff', border:'none', fontSize:13, fontWeight:600, cursor: ready ? 'pointer' : 'default', opacity: ready ? 1 : 0.5 }}>
+        <button onClick={download} disabled={renderError} style={{ padding:'8px 20px', background:'var(--accent)', color:'#fff', border:'none', fontSize:13, fontWeight:600, cursor:'pointer' }}>
           ⬇ 下载图片
         </button>
         <button onClick={onClose} style={{ padding:'8px 20px', background:'rgba(255,255,255,0.15)', color:'#fff', border:'1px solid rgba(255,255,255,0.3)', fontSize:13, cursor:'pointer' }}>

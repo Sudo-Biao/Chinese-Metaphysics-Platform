@@ -13,18 +13,20 @@ def _types(r):
 
 
 def test_hui_tou_sheng():
-    """午(火)化卯(木)：木生火 = 回头生（偏吉）。"""
+    """午(火)化卯(木)：木生火 = 回头生；未辨角色不能直接断吉。"""
     r = analyze_one_hua("午", "卯")
     assert "回头生" in _types(r)
-    assert r["score"] > 0
+    assert r["score"] is None
+    assert all(f["established"] is False for f in r["facets"])
 
 
 def test_hui_tou_ke_with_fanyin():
-    """午化子：水克火=回头克，且子午冲=反吟 → 大凶。"""
+    """午化子：水克火=回头克，且子午冲=反吟；并列条件而非固定大凶。"""
     r = analyze_one_hua("午", "子")
     t = _types(r)
     assert "回头克" in t and "反吟" in t
-    assert r["tendency"] == "化变大凶"
+    assert "待合用元忌仇" in r["tendency"]
+    assert r["score"] is None
 
 
 def test_jin_shen():

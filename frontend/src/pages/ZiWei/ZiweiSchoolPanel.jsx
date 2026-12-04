@@ -42,7 +42,7 @@ function SanhePanel({ palaces, insights, soulIdx }) {
   const soulMajors = (soul.major_stars || []).map(s => `${s.name}(${s.brightness || '?'})`)
 
   return (
-    <div className="card" style={{ padding: '0.85rem 1rem', borderLeft: '3px solid #f39c12' }}>
+    <div className="card" style={{ padding: '0.85rem 1rem' }}>
       <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: '#d35400', marginBottom: '0.5rem' }}>
         三合派解读 · 三方四正格局分析
       </div>
@@ -54,7 +54,7 @@ function SanhePanel({ palaces, insights, soulIdx }) {
           <strong style={{ color: '#c0392b' }}>{soulMajors.length > 0 ? soulMajors.join(' + ') : '空宫'}</strong>
           <span style={{ color: 'var(--text-faint)', marginLeft: '8px' }}>
             {soulMajors.length === 0 ? '空宫借对宫看' :
-             soulMajors.length === 2 ? '双主同宫，论格局须合参' : '单一主星，本宫主导明确'}
+             soulMajors.length === 2 ? '双主同宫，论格局须合参' : '单主坐宫，仍核同宫、会照与制化'}
           </span>
         </div>
       </div>
@@ -88,7 +88,7 @@ function SanhePanel({ palaces, insights, soulIdx }) {
       {insights?.patterns && (insights.patterns.good?.length > 0 || insights.patterns.bad?.length > 0) && (
         <div style={{ marginBottom: '0.6rem' }}>
           <div style={{ color: 'var(--text-muted)', fontSize:'var(--text-2xs)', marginBottom: '4px' }}>
-            经典格局（三合派核心评断依据）
+            经典格局候选（须核逐项条件）
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {(insights.patterns.good || []).map((g, i) => (
@@ -112,11 +112,11 @@ function SanhePanel({ palaces, insights, soulIdx }) {
       {/* 煞星会照分析 */}
       <div>
         <div style={{ color: 'var(--text-muted)', fontSize:'var(--text-2xs)', marginBottom: '4px' }}>
-          煞星会照（六煞星：火铃羊陀空劫，三合派论凶之关键）
+          煞星会照位置（火铃羊陀空劫；与专条例外分别核验）
         </div>
         {shaInSanfang.length === 0 ? (
           <div style={{ fontSize:'var(--text-xs)', color: '#27ae60' }}>
-            ✓ 三方四正无煞星会照，格局清纯
+            所列三方四正未见六煞星会照；不能因此直接认定格局清纯
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
@@ -124,7 +124,7 @@ function SanhePanel({ palaces, insights, soulIdx }) {
               <div key={i} style={{ fontSize:'var(--text-xs)', color: '#8e44ad' }}>
                 ⚠ {s.palace}宫见 {s.stars.join('、')}
                 <span style={{ color: 'var(--text-faint)', marginLeft: '6px' }}>
-                  {s.stars.length >= 2 ? '双煞冲撞，需化解' : '单煞，可论增气或减分'}
+                  {'核具体星曜、同宫/会照和专条例外，不按数量定破格'}
                 </span>
               </div>
             ))}
@@ -157,11 +157,9 @@ function FeixingPanel({ insights, feihuaChains }) {
   const soulIncoming = safeSummary.soul_incoming || []
 
   // 双忌叠加 + 命宫被冲
-  const doubleJi = safeSummary.double_ji || []
-  const soulChong = safeSummary.soul_chong || []
 
   return (
-    <div className="card" style={{ padding: '0.85rem 1rem', borderLeft: '3px solid #9b59b6' }}>
+    <div className="card" style={{ padding: '0.85rem 1rem' }}>
       <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: '#7d3c98', marginBottom: '0.5rem' }}>
         飞星派解读 · 宫干四化网络与自化
       </div>
@@ -178,7 +176,7 @@ function FeixingPanel({ insights, feihuaChains }) {
               离心自化（{selfOutPalaces.length} 宫）
             </div>
             <div style={{ fontSize:'var(--text-2xs)', color: 'var(--text-muted)', marginTop: '2px' }}>
-              本宫干使本宫星化：能量喷散、本宫之事过度操作
+              以起化宫为参照：宫干所化之星落回本宫
             </div>
             {selfOutPalaces.length > 0 && (
               <div style={{ fontSize:'var(--text-xs)', marginTop: '4px', color: 'var(--text-primary)' }}>
@@ -192,7 +190,7 @@ function FeixingPanel({ insights, feihuaChains }) {
               向心自化（{selfInPalaces.length} 宫）
             </div>
             <div style={{ fontSize:'var(--text-2xs)', color: 'var(--text-muted)', marginTop: '2px' }}>
-              对宫干使本宫星化：能量内收、来自对宫的影响
+              以起化宫为参照：宫干所化之星落在对宫
             </div>
             {selfInPalaces.length > 0 && (
               <div style={{ fontSize:'var(--text-xs)', marginTop: '4px', color: 'var(--text-primary)' }}>
@@ -207,7 +205,7 @@ function FeixingPanel({ insights, feihuaChains }) {
       {qcList.length > 0 && (
         <div style={{ marginBottom: '0.6rem' }}>
           <div style={{ color: 'var(--text-muted)', fontSize:'var(--text-2xs)', marginBottom: '4px' }}>
-            质能变（生年四化 + 自化同宫 — 事必发生）
+            质能变（生年四化 + 自化的位置重叠，作用须另核）
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
             {qcList.map((q, i) => (
@@ -215,7 +213,7 @@ function FeixingPanel({ insights, feihuaChains }) {
                 fontSize:'var(--text-xs)', color: 'var(--text-primary)',
                 padding: '3px 7px',
                 background: 'rgba(243,156,18,0.06)',
-                borderLeft: '2px solid #f39c12',
+
               }}>
                 ◆ <strong>{q.palace}</strong>：{q.star} {q.hua}（{q.fh_type}）
               </div>
@@ -228,7 +226,7 @@ function FeixingPanel({ insights, feihuaChains }) {
       {luJiWar.length > 0 && (
         <div style={{ marginBottom: '0.6rem' }}>
           <div style={{ color: 'var(--text-muted)', fontSize:'var(--text-2xs)', marginBottom: '4px' }}>
-            禄忌交战（化忌入本命化禄宫 — 虚禄财损）
+            禄忌位置交叠（化忌入生年禄宫，制化未定）
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
             {luJiWar.map((w, i) => (
@@ -244,10 +242,10 @@ function FeixingPanel({ insights, feihuaChains }) {
       {soulIncoming.length > 0 && (
         <div>
           <div style={{ color: 'var(--text-muted)', fontSize:'var(--text-2xs)', marginBottom: '4px' }}>
-            命宫飞入（{soulIncoming.length} 条 — 一生格局之根）
+            命宫飞入（{soulIncoming.length} 条 — 按起宫逐条核对）
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '3px' }}>
-            {soulIncoming.slice(0, 8).map((i, idx) => (
+            {soulIncoming.map((i, idx) => (
               <div key={idx} style={{ fontSize:'var(--text-2xs)', color: 'var(--text-secondary)' }}>
                 · {i.from} {i.hua}{i.star} → 命
               </div>
@@ -266,24 +264,24 @@ function FeixingPanel({ insights, feihuaChains }) {
             <div key={'b'+i} style={{ fontSize:'var(--text-2xs)', color: '#c0392b', lineHeight: 1.7,
               fontFamily: 'var(--font-serif)', marginBottom: '3px' }}>◆ {b.desc}</div>
           ))}
-          {feihuaChains.ji_chains?.slice(0,2).map((c, i) => (
+          {feihuaChains.ji_chains.map((c, i) => (
             <div key={'j'+i} style={{ fontSize:'var(--text-2xs)', color: 'var(--text-secondary)', lineHeight: 1.7,
               fontFamily: 'var(--font-serif)', marginBottom: '3px' }}>
               <span style={{ color:'#c0392b' }}>忌</span> {c.names.join(' → ')}{c.is_cycle?' ⟳':''}
             </div>
           ))}
-          {feihuaChains.lu_chains?.slice(0,1).map((c, i) => (
+          {feihuaChains.lu_chains.map((c, i) => (
             <div key={'l'+i} style={{ fontSize:'var(--text-2xs)', color: 'var(--text-secondary)', lineHeight: 1.7,
               fontFamily: 'var(--font-serif)', marginBottom: '3px' }}>
               <span style={{ color:'#27ae60' }}>禄</span> {c.names.join(' → ')}
             </div>
           ))}
-          {feihuaChains.mutual?.filter(m => m.nature !== '中').slice(0,3).map((m, i) => (
+          {feihuaChains.mutual.map((m, i) => (
             <div key={'m'+i} style={{ fontSize:'var(--text-2xs)',
               color: m.nature==='吉'?'#27ae60':'#c0392b', lineHeight: 1.7,
               fontFamily: 'var(--font-serif)', marginBottom: '3px' }}>⇄ {m.desc}</div>
           ))}
-          {feihuaChains.focus?.slice(0,1).map((f, i) => (
+          {feihuaChains.focus.map((f, i) => (
             <div key={'f'+i} style={{ fontSize:'var(--text-2xs)', color: 'var(--accent)', lineHeight: 1.7,
               fontFamily: 'var(--font-serif)', marginTop: '3px' }}>◈ {f.desc}</div>
           ))}
@@ -296,38 +294,31 @@ function FeixingPanel({ insights, feihuaChains }) {
 // ──────────────────────────────────────────────────────
 // 四化派面板：生年四化禄权科忌落宫
 // ──────────────────────────────────────────────────────
-function SihuaPanel({ palaces, soulIdx, baziOverlay, birthSihua }) {
+function SihuaPanel({ palaces, birthSihua }) {
   if (!palaces || palaces.length < 12) return null
 
   // 找出含生年四化的星（main_stars 中 mutagen 字段）
   const sihuaMap = { '禄': null, '权': null, '科': null, '忌': null }
   for (const p of palaces) {
     for (const s of (p.major_stars || [])) {
-      if (s.mutagen && sihuaMap.hasOwnProperty(s.mutagen)) {
+      if (s.mutagen && Object.prototype.hasOwnProperty.call(sihuaMap, s.mutagen)) {
         sihuaMap[s.mutagen] = { star: s.name, palace: p.name, palaceIdx: p.index,
                                 stem: p.heavenly_stem, branch: p.earthly_branch }
       }
     }
     // 也看辅星（左辅右弼文昌文曲可能含化禄/权/科/忌）
     for (const s of (p.minor_stars || [])) {
-      if (s.mutagen && sihuaMap.hasOwnProperty(s.mutagen) && !sihuaMap[s.mutagen]) {
+      if (s.mutagen && Object.prototype.hasOwnProperty.call(sihuaMap, s.mutagen) && !sihuaMap[s.mutagen]) {
         sihuaMap[s.mutagen] = { star: s.name, palace: p.name, palaceIdx: p.index,
                                 stem: p.heavenly_stem, branch: p.earthly_branch }
       }
     }
   }
 
-  // 来因宫：四化派理论 — 生年天干所在宫位
-  const yearStem = baziOverlay?.sizhu_jieqi?.year?.[0]
-  let laiyinPalace = null
-  if (yearStem) {
-    for (const p of palaces) {
-      if (p.heavenly_stem === yearStem) {
-        laiyinPalace = p
-        break
-      }
-    }
-  }
+  // 来因宫仅消费后端定位，禁止前端按第一处同干另算。
+  const yearStem = birthSihua?.year_stem || ''
+  const laiyin = birthSihua?.laiyin
+  const laiyinPalace = laiyin?.available ? palaces.find(p => p.name === laiyin.palace) : null
 
   // 四化派核心解读：12 宫位关键性
   const PALACE_MEANING = {
@@ -338,20 +329,19 @@ function SihuaPanel({ palaces, soulIdx, baziOverlay, birthSihua }) {
   }
 
   const HUA_INFO = {
-    '禄': { color: '#27ae60', label: '化禄', desc: '此宫为先天财气与福气所在' },
-    '权': { color: '#f39c12', label: '化权', desc: '此宫为先天主导力与才能所在' },
-    '科': { color: '#2980b9', label: '化科', desc: '此宫为先天贵人名声所在' },
-    '忌': { color: '#e74c3c', label: '化忌', desc: '此宫为先天执念与功课所在' },
+    '禄': { color: '#27ae60', label: '化禄', desc: '此宫有生年化禄记录，核星宫与实际制化' },
+    '权': { color: '#f39c12', label: '化权', desc: '此宫有生年化权记录，核星宫与实际制化' },
+    '科': { color: '#2980b9', label: '化科', desc: '此宫有生年化科记录，核星宫与实际制化' },
+    '忌': { color: '#e74c3c', label: '化忌', desc: '此宫有生年化忌记录，核庙陷、同宫、会照与例外' },
   }
 
   return (
-    <div className="card" style={{ padding: '0.85rem 1rem', borderLeft: '3px solid #e74c3c' }}>
+    <div className="card" style={{ padding: '0.85rem 1rem' }}>
       <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: '#c0392b', marginBottom: '0.5rem' }}>
-        四化派解读 · 生年四化（先天禀赋）
+        四化派解读 · 生年四化（年干映射）
       </div>
       <div style={{ fontSize:'var(--text-2xs)', color: 'var(--text-muted)', marginBottom: '0.6rem', lineHeight: 1.5 }}>
-        四化派核心理论：出生年天干所触发的禄权科忌，落入哪四个宫位，
-        即决定了一个人**与生俱来的运势重心**。这四宫不会因大限流年而改变。
+        本页列出生年天干所起禄权科忌的实际星曜与宫位。本命映射不随视图改变，大限与流年另有对应层；不能只由四化名称确定人生结果。
       </div>
 
       {/* 4 化落宫 */}
@@ -391,7 +381,7 @@ function SihuaPanel({ palaces, soulIdx, baziOverlay, birthSihua }) {
       {/* 解读：4 化所代表的人生主线 */}
       <div style={{ marginBottom: '0.6rem' }}>
         <div style={{ color: 'var(--text-muted)', fontSize:'var(--text-2xs)', marginBottom: '4px' }}>
-          先天命运重心（四化派论命主线）
+          各化的本命位置与核验入口
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           {Object.entries(HUA_INFO).map(([hua, info]) => {
@@ -399,7 +389,7 @@ function SihuaPanel({ palaces, soulIdx, baziOverlay, birthSihua }) {
             if (!data) return null
             return (
               <div key={hua} style={{ fontSize:'var(--text-xs)', lineHeight: 1.5,
-                paddingLeft: '8px', borderLeft: `2px solid ${info.color}` }}>
+                paddingLeft: '8px' }}>
                 <strong style={{ color: info.color }}>{info.label}入{data.palace}</strong>
                 <span style={{ color: 'var(--text-muted)' }}> — {info.desc.replace('此宫', PALACE_MEANING[data.palace])}</span>
               </div>
@@ -409,17 +399,17 @@ function SihuaPanel({ palaces, soulIdx, baziOverlay, birthSihua }) {
       </div>
 
       {/* 来因宫 */}
+      {!laiyinPalace && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>来因宫：后端未提供唯一定位；不由前端另算。</p>}
       {laiyinPalace && (
         <div>
           <div style={{ color: 'var(--text-muted)', fontSize:'var(--text-2xs)', marginBottom: '4px' }}>
-            来因宫（四化派钦天理论 — 生年天干所在宫位，是命主因果之源）
+            来因宫（按后端所选定位法，非生年忌宫别名）
           </div>
           <div style={{ fontSize:'var(--text-xs)', color: 'var(--text-primary)',
-            padding: '4px 8px', background: 'rgba(155,89,182,0.05)',
-            borderLeft: '2px solid #9b59b6' }}>
+            padding: '4px 8px', background: 'rgba(155,89,182,0.05)' }}>
             <strong>{yearStem}</strong> 干坐 <strong>{laiyinPalace.name}</strong>
             <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>
-              ← 命主此生因果起于「{PALACE_MEANING[laiyinPalace.name] || laiyinPalace.name}」
+              {laiyin.desc}
             </span>
           </div>
         </div>
@@ -433,7 +423,7 @@ function SihuaPanel({ palaces, soulIdx, baziOverlay, birthSihua }) {
           </div>
           <div style={{ fontSize:'var(--text-xs)', color: 'var(--text-primary)',
             padding: '4px 8px', background: 'rgba(212,160,64,0.06)',
-            borderLeft: '2px solid var(--accent)', lineHeight: 1.7,
+             lineHeight: 1.7,
             fontFamily: 'var(--font-serif)' }}>
             {birthSihua.lu_ji_geju}
           </div>

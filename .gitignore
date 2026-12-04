@@ -1,26 +1,41 @@
 # Python
 .venv/
-venv/
+.corpus_ocr_venv/
 __pycache__/
 *.pyc
 *.pyo
-*.pyd
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.sqlite-*
+/userdata/
+/data/
+/artifacts/
+/output/
+/logs/
+/tmp/
+knowledge/corpus/data/scans/
+knowledge/corpus/data/ocr_drafts/
+knowledge/corpus/data/text_bundles/
+.pytest_cache/
+*.pid
+.run/
 
 # Node
 frontend/node_modules/
 frontend/dist/
-
-# Database
-*.sqlite3
-*.db
+tests/.test_build/
+.pytest_tmp_*/
+data/localization_cache*.sqlite3
 
 # Logs
 *.log
@@ -30,7 +45,3 @@ frontend/dist/
 .vscode/
 .idea/
 *.swp
-
-# OS
-.DS_Store
-Thumbs.db

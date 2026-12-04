@@ -12,7 +12,7 @@ from core.ziwei.birth_sihua import (
 
 
 def _chart(year=1985, month=3, day=15, hour=10, gender="male"):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     return c.post("/api/v1/ziwei/chart", json={
@@ -66,7 +66,7 @@ def test_lu_ji_geju():
     d = _chart()
     panel = build_birth_sihua_panel(d)
     assert panel["lu_ji_geju"]
-    assert any(k in panel["lu_ji_geju"] for k in ("同宫", "对冲", "福源", "成串"))
+    assert any(k in panel["lu_ji_geju"] for k in ("同宫", "对宫", "分落"))
 
 
 def test_interpret_rows():
@@ -76,7 +76,7 @@ def test_interpret_rows():
     interp = interpret_birth_sihua(bs)
     assert len(interp["rows"]) == 4
     for r in interp["rows"]:
-        assert r["hua"] and r["star"] and r["palace"] and r["nature"] in ("吉", "凶")
+        assert r["hua"] and r["star"] and r["palace"] and r["nature"] == "条件合参" and r["established"] is None
 
 
 def test_panel_in_chart_api():

@@ -10,6 +10,8 @@ global.navigator = dom.window.navigator
 const React = require('react')
 const ReactDOMServer = require('react-dom/server')
 const fs = require('fs')
+const path = require('path')
+const PROJECT_ROOT = path.resolve(__dirname, '..')
 
 let passed = 0, failed = 0
 function assert(cond, msg) {
@@ -18,7 +20,7 @@ function assert(cond, msg) {
 }
 
 // 检查 ZiWeiPage.jsx 源码中是否已包含文墨天机风格的字段渲染
-const src = fs.readFileSync('/home/claude/bagua_project_build/frontend/src/pages/ZiWei/ZiWeiPage.jsx', 'utf8')
+const src = fs.readFileSync(path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei/ZiWeiPage.jsx'), 'utf8')
 
 console.log('='.repeat(70))
 console.log('TEST 1: 单星 StarChip 组件')
@@ -54,7 +56,7 @@ assert(src.match(/minHeight:\s*['"]160px/), '宫位高度 >= 160px（信息密�
 console.log('\n' + '='.repeat(70))
 console.log('TEST 4: 中宫信息板（文墨风格）— 现已拆到 ZiweiCenterPanel.jsx')
 console.log('='.repeat(70))
-const centerSrc = fs.readFileSync('/home/claude/bagua_project_build/frontend/src/pages/ZiWei/ZiweiCenterPanel.jsx', 'utf8')
+const centerSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei/ZiweiCenterPanel.jsx'), 'utf8')
 assert(centerSrc.includes('紫微斗数'), '中宫标题')
 assert(centerSrc.includes('pillars') || centerSrc.includes('p.gz'), '中宫显示四柱')
 assert(centerSrc.includes('命主') && centerSrc.includes('身主'), '命主身主显示')

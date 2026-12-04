@@ -1,0 +1,78 @@
+{
+  "edition_id": "sanming-tonghui-kanripo-kr3g0042",
+  "repository": "https://github.com/kanripo/KR3g0042",
+  "source_revision": "efe780a4f6fd835f4e2d769ffc8f79b7099db3b1",
+  "expected_units": [
+    {
+      "key": "KR3g0042_000.txt",
+      "title": "三命通會 提要"
+    },
+    {
+      "key": "KR3g0042_001.txt",
+      "title": "三命通會 卷一"
+    },
+    {
+      "key": "KR3g0042_002.txt",
+      "title": "三命通會 卷二"
+    },
+    {
+      "key": "KR3g0042_003.txt",
+      "title": "三命通會 卷三"
+    },
+    {
+      "key": "KR3g0042_004.txt",
+      "title": "三命通會 卷四"
+    },
+    {
+      "key": "KR3g0042_005.txt",
+      "title": "三命通會 卷五"
+    },
+    {
+      "key": "KR3g0042_006.txt",
+      "title": "三命通會 卷六"
+    },
+    {
+      "key": "KR3g0042_007.txt",
+      "title": "三命通會 卷七"
+    },
+    {
+      "key": "KR3g0042_008.txt",
+      "title": "三命通會 卷八"
+    },
+    {
+      "key": "KR3g0042_009.txt",
+      "title": "三命通會 卷九"
+    },
+    {
+      "key": "KR3g0042_010.txt",
+      "title": "三命通會 卷十"
+    },
+    {
+      "key": "KR3g0042_011.txt",
+      "title": "三命通會 卷十一"
+    },
+    {
+      "key": "KR3g0042_012.txt",
+      "title": "三命通會 卷十二"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "已人工查看上游目录并核对预期篇章数；目录快照与固定提交一并归档。",
+  "known_gaps": [],
+  "domains": [
+    "bazi"
+  ],
+  "global_core": false,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://krx.kanripo.org/edition/CBETA/KR6i0560/",
+    "https://www.hcts.uni-heidelberg.de/en/research/heidelberg-research-architecture/digital-humanities-in-east-asian-studies"
+  ],
+  "rights_verified": true,
+  "attribution": "古籍原著属公有领域；电子文本及编排来源 Kanseki Repository / Christian Wittern 与贡献者；依 CC BY-SA 4.0 保留署名与相同方式共享。",
+  "retrieved_at": "2026-10-14T03:56:53.638729+00:00",
+  "collation_status": "not_collated_against_scans",
+  "catalog_sha256": "27222b201955128d7fe7b9844565d6dde7d344f7fb0ec1e5cac54dbb20c527b6",
+  "edition_scope": "四库全书·文渊阁，提要及十二卷"
+}

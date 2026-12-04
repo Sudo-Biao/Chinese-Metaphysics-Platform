@@ -498,4 +498,6 @@ def build_graph():
     edges.append({"source":"支_戌","target":"支_未","relation":"刑"})
     edges.append({"source":"支_未","target":"支_丑","relation":"刑"})
 
-    return {"nodes": nodes, "edges": edges}
+    from .graph_evidence import attach_graph_evidence
+    evidence = attach_graph_evidence(nodes, edges)
+    return {"nodes": nodes, "edges": edges, **evidence}

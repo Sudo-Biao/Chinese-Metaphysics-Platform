@@ -93,9 +93,12 @@ def test_locate_jia_via_zhifu():
     """甲遁旬首：定位甲应归值符宫。"""
     res = _enriched()
     loc = _locate_stem(res, "甲")
-    zf = next((p["palace_name"] for p in res["palaces"] if p.get("is_zhifu")), None)
-    assert loc["tian"] == zf
-    assert "值符" in loc["via"]
+    assert loc["tian"] is None and loc["di"] is None
+    assert "地支不足" in loc["via"]
+    for branch, yi in (("子", "戊"), ("午", "辛")):
+        loc = _locate_stem(res, "甲", branch)
+        actual = next(p["palace_name"] for p in res["palaces"] if p.get("tian_pan") == yi)
+        assert loc["tian"] == actual
 
 
 def test_locate_stem_real():

@@ -20,6 +20,7 @@ B-1: 八字地支刑冲合害自动检测引擎。
 """
 from __future__ import annotations
 from typing import Any, Dict, List, Optional, Set, Tuple
+from core.constants import CANGGAN, TIANGAN_WUXING, WUXING_SHENG, WUXING_KE
 
 # ─────────────────────────────────────────────────────────────
 # 1. 地支关系字典（成对/三组关系）
@@ -145,11 +146,12 @@ def detect_liu_he(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
                     "branches": [branches[i][1], branches[j][1]],
                     "pillars": [PILLAR_NAMES[branches[i][0]], PILLAR_NAMES[branches[j][0]]],
                     "wuxing": wuxing,
-                    "auspicious": True,
+                    "auspicious": None,
+                    "transformation_established": None,
                     "interpretation": (
                         f"{PILLAR_NAMES[branches[i][0]]}{branches[i][1]}"
-                        f"与{PILLAR_NAMES[branches[j][0]]}{branches[j][1]}六合化{wuxing}"
-                        f"，主和合、贵人，宜合作"
+                        f"与{PILLAR_NAMES[branches[j][0]]}{branches[j][1]}六合，传统化气候选为{wuxing}"
+                        "；合象成立不等于合化、合绊或吉凶已经裁决"
                     ),
                 })
     return events
@@ -174,10 +176,11 @@ def detect_san_he(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
                                     PILLAR_NAMES[branches[j][0]],
                                     PILLAR_NAMES[branches[k][0]]],
                         "wuxing": wuxing,
-                        "auspicious": True,
+                        "auspicious": None,
+                        "transformation_established": None,
                         "interpretation": (
                             f"{'、'.join([branches[i][1], branches[j][1], branches[k][1]])}"
-                            f"三支齐聚，三合{wuxing}局，主气势凝聚、力量倍增"
+                            f"三支齐聚，三合{wuxing}局结构完整；透干、月令、冲合牵制另列核验"
                         ),
                     })
     
@@ -199,10 +202,11 @@ def detect_san_he(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
                         "branches": [branches[i][1], branches[j][1]],
                         "pillars": [PILLAR_NAMES[branches[i][0]], PILLAR_NAMES[branches[j][0]]],
                         "wuxing": wuxing,
-                        "auspicious": True,
+                        "auspicious": None,
+                        "transformation_established": None,
                         "interpretation": (
                             f"{branches[i][1]}{branches[j][1]}半合{wuxing}"
-                            f"，若大运或流年遇到补齐的第三支则全合"
+                            "；岁运补足第三支仅使结构齐全，不能省略月令与制化条件"
                         ),
                     })
                     break
@@ -226,10 +230,11 @@ def detect_san_hui(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
                                     PILLAR_NAMES[branches[j][0]],
                                     PILLAR_NAMES[branches[k][0]]],
                         "wuxing": wuxing,
-                        "auspicious": True,
+                        "auspicious": None,
+                        "transformation_established": None,
                         "interpretation": (
                             f"{'、'.join([branches[i][1], branches[j][1], branches[k][1]])}"
-                            f"三会{wuxing}方，五行气势极旺，比三合更强"
+                            f"三会{wuxing}方结构齐全；不设固定倍数或无条件强弱排序"
                         ),
                     })
     return events
@@ -248,10 +253,10 @@ def detect_liu_chong(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
                 # 日月冲、年时冲等重点解读
                 positions = {branches[i][0], branches[j][0]}
                 key_chong = (
-                    "日月相冲（中年动荡）" if "day_pillar" in positions and "month_pillar" in positions
-                    else "年月相冲（少年家境波动）" if "year_pillar" in positions and "month_pillar" in positions
-                    else "日时相冲（晚年/子嗣有变）" if "day_pillar" in positions and "hour_pillar" in positions
-                    else "年时相冲（首末相冲，根基不稳）" if "year_pillar" in positions and "hour_pillar" in positions
+                    "日月相冲" if "day_pillar" in positions and "month_pillar" in positions
+                    else "年月相冲" if "year_pillar" in positions and "month_pillar" in positions
+                    else "日时相冲" if "day_pillar" in positions and "hour_pillar" in positions
+                    else "年时相冲" if "year_pillar" in positions and "hour_pillar" in positions
                     else "相冲"
                 )
                 events.append({
@@ -259,10 +264,10 @@ def detect_liu_chong(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
                     "branches": [branches[i][1], branches[j][1]],
                     "pillars": [p1, p2],
                     "key": key_chong,
-                    "auspicious": False,
+                    "auspicious": None,
                     "interpretation": (
                         f"{p1}{branches[i][1]}与{p2}{branches[j][1]}六冲"
-                        f"（{key_chong}）— 主动荡、变化、克冲，吉星受冲减力，凶星受冲反激"
+                        f"（{key_chong}）；逐支藏干、月令及会合牵制合参，不直接指定年龄或六亲事件"
                     ),
                 })
     return events
@@ -282,21 +287,24 @@ def detect_xing(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
         for i, b in enumerate(branch_only):
             if b in xing_set:
                 present.append(i)
-        if len(present) >= 2:
+        distinct = {branch_only[i] for i in present}
+        if len(distinct) >= 2:
             # 取出所有出现的支和柱
             shown_branches = [branch_only[i] for i in present]
             shown_pillars = [PILLAR_NAMES[pillar_only[i]] for i in present]
             events.append({
-                "type": "三刑" if len(present) >= 3 else "刑（部分三刑）",
+                "type": "三刑" if len(distinct) == 3 else "刑（部分三刑）",
                 "branches": shown_branches,
                 "pillars": shown_pillars,
                 "subtype": xing_name,
-                "auspicious": False,
+                "auspicious": None,
+                "missing_branches": [b for b in "子丑寅卯辰巳午未申酉戌亥" if b in xing_set - distinct],
+                "naming_variant": "《三命通会》正文称寅巳申无恩、丑戌未恃势；同篇引《三车一览》对调其名，支组相同，不混作两种关系。",
                 "interpretation": (
                     f"{'、'.join(shown_branches)}见{xing_name}"
                     f"（"
-                    + ("三刑齐聚" if len(present) >= 3 else "三刑见两支")
-                    + "）— 主刑伤、官非、人际冲突"
+                    + ("三刑齐聚" if len(distinct) == 3 else "三刑见两种支")
+                    + "）；重见一支不能补齐另一支，是否成用须看官印、扶助与制化"
                 ),
             })
     
@@ -310,10 +318,10 @@ def detect_xing(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
                     "branches": [branches[i][1], branches[j][1]],
                     "pillars": [PILLAR_NAMES[branches[i][0]], PILLAR_NAMES[branches[j][0]]],
                     "subtype": "无礼之刑",
-                    "auspicious": False,
+                    "auspicious": None,
                     "interpretation": (
                         f"{branches[i][1]}{branches[j][1]}互刑（无礼之刑）"
-                        f"— 主人际关系紧张、犯小人"
+                        "；记录子卯位置及藏干作用，不据此断人际事件"
                     ),
                 })
     
@@ -329,10 +337,10 @@ def detect_xing(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
                 "branches": [dz] * len(plist),
                 "pillars": plist,
                 "subtype": f"{dz}自刑",
-                "auspicious": False,
+                "auspicious": None,
                 "interpretation": (
                     f"{dz}自刑（{'/'.join(plist)}皆为{dz}）"
-                    f"— 主自我冲突、内耗，情绪反复"
+                    "；按本法记自刑结构，制化与现实应事不可由重复次数替代"
                 ),
             })
     return events
@@ -350,11 +358,11 @@ def detect_hai(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
                     "type": "相害",
                     "branches": [branches[i][1], branches[j][1]],
                     "pillars": [PILLAR_NAMES[branches[i][0]], PILLAR_NAMES[branches[j][0]]],
-                    "auspicious": False,
+                    "auspicious": None,
                     "interpretation": (
                         f"{PILLAR_NAMES[branches[i][0]]}{branches[i][1]}"
                         f"与{PILLAR_NAMES[branches[j][0]]}{branches[j][1]}相害"
-                        f"— 暗损、内伤、阴损，影响六亲缘分"
+                        "；与同柱位的会合、冲刑及用神作用并列核对，不独立定六亲损益"
                     ),
                 })
     return events
@@ -368,17 +376,15 @@ def detect_po(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
         for j in range(i + 1, n):
             pair = frozenset({branches[i][1], branches[j][1]})
             if pair in LIU_PO:
-                # 若已经构成六合或六冲，跳过相破
-                if pair in LIU_HE or pair in LIU_CHONG:
-                    continue
                 events.append({
                     "type": "相破",
                     "branches": [branches[i][1], branches[j][1]],
                     "pillars": [PILLAR_NAMES[branches[i][0]], PILLAR_NAMES[branches[j][0]]],
-                    "auspicious": False,
+                    "auspicious": None,
+                    "coexisting_combination": pair in LIU_HE,
                     "interpretation": (
                         f"{branches[i][1]}{branches[j][1]}相破"
-                        f"— 破坏、损耗（次要语象）"
+                        "；采用六破表的结构记录，合与破可并列，不以其中一种自动删除另一种"
                     ),
                 })
     return events
@@ -387,6 +393,42 @@ def detect_po(branches: List[Tuple[str, str]]) -> List[Dict[str, Any]]:
 # ─────────────────────────────────────────────────────────────
 # 4. 主入口
 # ─────────────────────────────────────────────────────────────
+
+def _condition_context(chart, events):
+    """补入实际月令、透藏和交叉作用，而不是给关系名称贴吉凶标签。"""
+    from .analyzer import get_shishen
+    month = (chart.get('month_pillar') or {}).get('dizhi', '')
+    dm = chart.get('day_master') or (chart.get('day_pillar') or {}).get('tiangan', '')
+    month_stem = (CANGGAN.get(month) or [''])[0]
+    month_wx = TIANGAN_WUXING.get(month_stem)
+    for index, event in enumerate(events):
+        keys = [key for key, label in PILLAR_NAMES.items() if label in event['pillars']]
+        hidden = []
+        for key in keys:
+            pillar = chart[key]
+            for order, stem in enumerate(CANGGAN.get(pillar.get('dizhi'), [])):
+                hidden.append({'pillar':PILLAR_NAMES[key], 'branch':pillar['dizhi'], 'stem':stem,
+                    'level':('本气','中气','余气')[order],
+                    'ten_god':get_shishen(dm, stem) if dm in TIANGAN_WUXING else None,
+                    'exposed_at':[PILLAR_NAMES[k] for k in PILLAR_NAMES if k != 'day_pillar'
+                                  and (chart.get(k) or {}).get('tiangan') == stem]})
+        cross = [{'type':other['type'], 'branches':other['branches'], 'pillars':other['pillars']}
+                 for j,other in enumerate(events) if j != index and set(other['pillars']) & set(event['pillars'])]
+        event['condition_context'] = {'month_branch':month, 'month_main_stem':month_stem,
+            'hidden_stems':hidden, 'coexisting_relations':cross,
+            'effect_established':None,
+            'method_boundary':'月支本气是季令结构事实，不等于已精确裁定司令或合化；同位关系并列，不能自动合解冲、刑害成灾。'}
+        wx = event.get('wuxing')
+        if wx:
+            relation = ('同气' if month_wx == wx else '月令本气生候选化气' if WUXING_SHENG.get(month_wx) == wx
+                        else '月令本气克候选化气' if WUXING_KE.get(month_wx) == wx
+                        else '候选化气生月令本气' if WUXING_SHENG.get(wx) == month_wx
+                        else '候选化气克月令本气' if WUXING_KE.get(wx) == month_wx else '未定')
+            event['condition_context'].update({'candidate_element':wx, 'monthly_relation':relation,
+                'candidate_exposed_at':[PILLAR_NAMES[k] + (chart.get(k) or {}).get('tiangan','')
+                    for k in PILLAR_NAMES if TIANGAN_WUXING.get((chart.get(k) or {}).get('tiangan')) == wx],
+                'candidate_root_locations':[row for row in hidden if TIANGAN_WUXING[row['stem']] == wx]})
+    return events
 
 def analyze_all_relations(chart: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -417,27 +459,33 @@ def analyze_all_relations(chart: Dict[str, Any]) -> Dict[str, Any]:
     xing_events  = detect_xing(branches)
     hai_events   = detect_hai(branches)
     po_events    = detect_po(branches)
+    _condition_context(chart, he_events + chong_events + xing_events + hai_events + po_events)
     
     # 生成关键警示和吉象
     key_warnings: List[str] = []
     key_blessings: List[str] = []
     
     for e in chong_events:
-        key_warnings.append(f"⚠ {e['interpretation']}")
+        key_warnings.append(e['interpretation'])
     for e in xing_events:
-        key_warnings.append(f"⚠ {e['interpretation']}")
-    for e in hai_events[:2]:  # 害较轻，前2条
-        key_warnings.append(f"· {e['interpretation']}")
+        key_warnings.append(e['interpretation'])
+    for e in hai_events + po_events:
+        key_warnings.append(e['interpretation'])
     
     # 三合/三会优先于六合
     for e in he_events:
         if e["type"] in ("三合局", "三会方"):
-            key_blessings.append(f"✦ {e['interpretation']}")
+            key_blessings.append(e['interpretation'])
     for e in he_events:
-        if e["type"] == "六合":
-            key_blessings.append(f"· {e['interpretation']}")
+        if e["type"] in ("六合", "半三合"):
+            key_blessings.append(e['interpretation'])
     
     return {
+        'scope':'结构与条件合参，非人生事件判决',
+        'source':{'work':'三命通会', 'chapter':'卷二·论支元三合、六合、三刑、冲击',
+            'book_id':'sanming-tonghui', 'source_unit':'KR3g0042_002',
+            'original':'凡見刑不可便以凶論',
+            'explanation':'刑组名称的两说在原篇均有记载；本盘逐项列透藏、季令与交叉关系，不按合吉刑凶计分。'},
         "he":    he_events,
         "chong": chong_events,
         "xing":  xing_events,
@@ -481,10 +529,10 @@ def analyze_dayun_liunian_trigger(
                 "type": "冲",
                 "trigger": f"{target_label}{target_branch}",
                 "target": f"{pname}{natal_dz}",
-                "auspicious": False,
+                "auspicious": None,
                 "interpretation": (
                     f"{target_label}{target_branch}冲{pname}{natal_dz}"
-                    f" — 触发该柱所代表的人事动荡"
+                    "；与本命旺衰、会合及制化合参，不直接指定人事事件"
                 ),
             })
         if pair in LIU_HE:
@@ -493,11 +541,11 @@ def analyze_dayun_liunian_trigger(
                 "type": "合",
                 "trigger": f"{target_label}{target_branch}",
                 "target": f"{pname}{natal_dz}",
-                "auspicious": True,
+                "auspicious": None,
                 "wuxing": wx,
                 "interpretation": (
-                    f"{target_label}{target_branch}合{pname}{natal_dz}化{wx}"
-                    f" — 触发合化、贵人、机缘"
+                    f"{target_label}{target_branch}合{pname}{natal_dz}，化气候选{wx}"
+                    "；合化、合绊及解冲分开核验"
                 ),
             })
         # 半合
@@ -507,7 +555,7 @@ def analyze_dayun_liunian_trigger(
                     "type": "半合",
                     "trigger": f"{target_label}{target_branch}",
                     "target": f"{pname}{natal_dz}",
-                    "auspicious": True,
+                    "auspicious": None,
                     "wuxing": wx,
                     "interpretation": (
                         f"{target_label}{target_branch}与{pname}{natal_dz}半合{wx}"
@@ -519,9 +567,9 @@ def analyze_dayun_liunian_trigger(
                 "type": "害",
                 "trigger": f"{target_label}{target_branch}",
                 "target": f"{pname}{natal_dz}",
-                "auspicious": False,
+                "auspicious": None,
                 "interpretation": (
-                    f"{target_label}{target_branch}害{pname}{natal_dz} — 暗损、阴亏"
+                    f"{target_label}{target_branch}与{pname}{natal_dz}相害；不由单一关系定损益"
                 ),
             })
         if target_branch == natal_dz and target_branch in ZI_XING:
@@ -529,8 +577,8 @@ def analyze_dayun_liunian_trigger(
                 "type": "自刑",
                 "trigger": f"{target_label}{target_branch}",
                 "target": f"{pname}{natal_dz}",
-                "auspicious": False,
-                "interpretation": f"{target_label}{target_branch}遇本命同支{natal_dz}（自刑）— 内耗加重",
+                "auspicious": None,
+                "interpretation": f"{target_label}{target_branch}遇本命同支{natal_dz}（自刑结构）；是否成用另核",
             })
     
     return triggers
@@ -549,18 +597,18 @@ def format_relations_for_prompt(result: Dict[str, Any]) -> str:
              + summary.get("total_xing", 0) + summary.get("total_hai", 0)
              + summary.get("total_po", 0))
     if total == 0:
-        return "【地支刑冲合害】无明显刑冲合害关系，命盘相对平和。"
+        return "【地支刑冲合害】本检测表无明显刑冲合害关系；不据此推断命盘平和或人生顺利。"
     
     lines = [f"【地支刑冲合害】（共 {total} 项关系，论命必参）"]
     
     if summary.get("key_blessings"):
-        lines.append("  ◆ 吉象：")
-        for b in summary["key_blessings"][:6]:
+        lines.append("  ◆ 会合结构（非自动吉象）：")
+        for b in summary["key_blessings"]:
             lines.append(f"    {b}")
     
     if summary.get("key_warnings"):
-        lines.append("  ◆ 警示：")
-        for w in summary["key_warnings"][:8]:
+        lines.append("  ◆ 冲刑害破结构（非自动凶象）：")
+        for w in summary["key_warnings"]:
             lines.append(f"    {w}")
     
     # 简要明细
@@ -581,8 +629,11 @@ def format_relations_for_prompt(result: Dict[str, Any]) -> str:
     
     lines.append("")
     lines.append("  说明：")
-    lines.append("    · 合主和，冲主散，刑主伤，害主损，破主败 — 但需视所合冲的是用神还是忌神判吉凶")
-    lines.append("    · 合掉用神 = 用神被合住反受其害；冲掉忌神 = 凶星受冲反为吉")
-    lines.append("    · 大运流年触发本命的刑冲合害时，应期才真正显现")
+    lines.append("    · 关系存在、制化有效、现实应事分三层；不存在合必吉、冲刑必凶或固定应期。")
+    import json
+    for group in ('he','chong','xing','hai','po'):
+        for event in result.get(group, []):
+            lines.append(json.dumps({'关系':event['type'], '柱位':event['pillars'],
+                '实际条件':event.get('condition_context',{})}, ensure_ascii=False))
     
     return "\n".join(lines)

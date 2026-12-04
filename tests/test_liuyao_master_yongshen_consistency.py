@@ -12,7 +12,7 @@ _CASES = [
 
 
 def _div(yv, topic, qt):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app).post("/api/v1/liuyao/divine",
         json={"method": "manual", "yao_values": yv, "gender": "male",
@@ -45,7 +45,7 @@ def test_seven_dim_dimension_present():
     d = _div(*_CASES[0])
     ms = d["master_synthesis"]
     sd = next((x for x in ms["dimension_verdicts"] if x["dim"] == "用神七维断"), None)
-    assert sd and "七维合参" in sd["verdict"]
+    assert sd and sd["verdict"].endswith(d["yongshen_judgment"]["verdict"])
 
 
 def test_consistency_holds_across_yuelin():
@@ -55,7 +55,8 @@ def test_consistency_holds_across_yuelin():
     for d in (sep, jun):
         assert d["master_synthesis"]["overall_quality"] == _LV.get(d["yongshen_judgment"]["verdict_level"])
     # 月令不同→七维不同→总断亦不同
-    assert sep["master_synthesis"]["overall_quality"] != jun["master_synthesis"]["overall_quality"]
+    assert sep["yongshen_judgment"]["decision_model"] != jun["yongshen_judgment"]["decision_model"]
+    assert sep["master_synthesis"]["dimension_verdicts"] != jun["master_synthesis"]["dimension_verdicts"]
 
 
 if __name__ == "__main__":

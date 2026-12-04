@@ -14,19 +14,21 @@ export const STONES = {
   lichidong:{ name:"荔枝冻", bg:"linear-gradient(140deg,#f8f0f0 0%,#f0e0e8 25%,#e8d8e0 50%,#f0e8f0 75%,#f4eae8 100%)", glow:"rgba(240,224,232,0.4)", text:"#4a3040", textSub:"#7a5868", ink:"#4a3040", inkLight:"rgba(74,48,64,0.08)", vein:"rgba(220,180,200,0.25)" },
   heitian:  { name:"黑田石", bg:"linear-gradient(140deg,#2a2a28 0%,#1a1a18 30%,#3a3028 55%,#222220 80%,#1a1a18 100%)", glow:"rgba(40,40,30,0.4)", text:"#e8d8c0", textSub:"#a09080", ink:"#e8d8c0", inkLight:"rgba(232,216,192,0.10)", vein:"rgba(60,50,40,0.3)" },
   zhusha:   { name:"朱砂石", bg:"linear-gradient(140deg,#c83828 0%,#b03020 30%,#d04030 50%,#a82818 75%,#c03828 100%)", glow:"rgba(200,56,40,0.35)", text:"#fff0e0", textSub:"#f0d0b0", ink:"#fff0e0", inkLight:"rgba(255,240,224,0.12)", vein:"rgba(180,50,30,0.3)" },
+  yushan:   { name:"玉山石", bg:"linear-gradient(140deg,#dbe8dc 0%,#b9d0c0 32%,#d8e3d4 58%,#a9c3b4 82%,#d9e5dc 100%)", glow:"rgba(80,130,103,0.25)", text:"#244d3b", textSub:"#527363", ink:"#244d3b", inkLight:"rgba(36,77,59,0.10)", vein:"rgba(72,120,94,0.22)" },
 }
 
 export const MODULES = [
-  { id:"guardian",  stone:"zhusha",   glyph:"守", name:"守护",   desc:"每日推送" },
-  { id:"agent",     stone:"lichidong",glyph:"问", name:"问答",   desc:"AI解读" },
-  { id:"yijing",    stone:"heitian",  glyph:"易", name:"易经",   desc:"知识图谱" },
-  { id:"bazi",      stone:"tianhuang", glyph:"柱", name:"八字",   desc:"四柱格局" },
-  { id:"ziwei",     stone:"jixue",    glyph:"星", name:"紫微",   desc:"十二宫星" },
-  { id:"dayun",     stone:"shoushan", glyph:"运", name:"运程",   desc:"大运流年" },
-  { id:"qimen",     stone:"qingtian", glyph:"门", name:"奇门",   desc:"九宫八门" },
-  { id:"liuyao",    stone:"furong",   glyph:"卦", name:"六爻",   desc:"纳甲占断" },
-  { id:"fengshui",  stone:"balin",    glyph:"宅", name:"飞星",   desc:"玄空风水" },
-  { id:"knowledge", stone:"changhua", glyph:"典", name:"典籍",   desc:"古籍检索" },
+  { id:"sanqing",   stone:"heitian",   glyph:"敬", name:"三清",   desc:"每日上香礼敬" },
+  { id:"guardian",  stone:"zhusha",   glyph:"守", name:"日课",   desc:"每日历注" },
+  { id:"agent",     stone:"lichidong",glyph:"问", name:"问答",   desc:"证据辅助解读" },
+  { id:"yijing",    stone:"yushan",   glyph:"易", name:"易学",   desc:"卦爻知识图谱" },
+  { id:"bazi",      stone:"tianhuang", glyph:"柱", name:"八字",   desc:"四柱条件合参" },
+  { id:"ziwei",     stone:"jixue",    glyph:"星", name:"紫微",   desc:"十二宫与四化" },
+  { id:"dayun",     stone:"shoushan", glyph:"择", name:"择日",   desc:"用事条件筛选" },
+  { id:"qimen",     stone:"qingtian", glyph:"门", name:"奇门",   desc:"九宫时空模型" },
+  { id:"liuyao",    stone:"furong",   glyph:"卦", name:"六爻",   desc:"纳甲条件占断" },
+  { id:"fengshui",  stone:"balin",    glyph:"宅", name:"风水",   desc:"玄空与阳宅" },
+  { id:"knowledge", stone:"changhua", glyph:"典", name:"典籍",   desc:"原文与规则检索" },
 ]
 
 export const WXC = { 木:"#4a7a5a", 火:"#b05838", 土:"#a08a5a", 金:"#6a6a8a", 水:"#4a6a8a" }
@@ -68,18 +70,17 @@ export function Mtn({ color = "rgba(140,136,125,0.1)", h = 30, style }) {
   )
 }
 
-// ─── Ink Border ──────────────────────────────────────────────────
+// ─── Quiet text surface ──────────────────────────────────────────
 
 export function InkBorder({ color = "var(--faint)", children, style, active }) {
   return (
     <div style={{
       position:"relative", padding:"12px 14px",
-      borderLeft:`2px solid ${active ? "var(--accent)" : color}`,
+
       borderBottom:`1px solid ${color}`,
       background: active ? "rgba(207,59,44,0.03)" : "transparent",
       transition:"all .2s", ...style,
     }}>
-      <div style={{position:"absolute",top:-2,left:-4,width:5,height:5,background:active?"var(--accent)":color,transform:"rotate(45deg)"}}/>
       {children}
     </div>
   )

@@ -8,7 +8,7 @@ from core.date_selection.consistency_audit import audit_consistency
 
 
 def _sel(purpose="结婚"):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     return c.post("/api/v1/date-selection/select",
@@ -27,7 +27,8 @@ def test_synthesis_integrates():
     s = synthesize_zeri(_sel("动土"))
     mods = {f["module"] for f in s["factors"]}
     assert "建除十二神" in mods
-    assert s["composite_label"] in ("上吉之日", "吉日可用", "平和之日", "次日宜慎", "凶日勿用")
+    assert s["composite_label"] in ("优先候选", "条件候选", "条件相杂", "有待复核", "未入候选")
+    assert s["diagnostic_only"] and not s["decision_model"]["score_decides"]
 
 
 def test_synonym_matching_huangli():

@@ -67,7 +67,7 @@ console.log('='.repeat(70))
 {
   const html = render(React.createElement(BaziInsightsBar, { data: mockData }))
   assert(html.includes('用神'), '用神卡片')
-  assert(html.includes('特殊格局深度识别'), '特殊格局卡片')
+  assert(html.includes('特殊结构 · 逐项合参'), '特殊结构卡片')
   assert(html.includes('地支刑冲合害'), '刑冲合害卡片')
   assert(html.includes('神煞速览'), '神煞卡片')
   assert(html.includes('财官印三全'), '吉格名称')
@@ -97,8 +97,8 @@ console.log('='.repeat(70))
   // 凶格 → 红色 #e74c3c
   assert(html.toLowerCase().includes('#e74c3c'), '凶格红色')
   // 吉格符号
-  assert(html.includes('✦'), '吉格符号 ✦')
-  assert(html.includes('⚠'), '凶格符号 ⚠')
+  assert(html.includes('不等于成格'), '结构命中不包装成格')
+  assert(!html.includes('✦') && !html.includes('⚠'), '不以共现符号定吉凶')
 }
 
 console.log('\n' + '='.repeat(70))
@@ -121,7 +121,7 @@ console.log('='.repeat(70))
     relations: mockData.relations,
   }
   const html = render(React.createElement(BaziInsightsBar, { data: partialData }))
-  assert(!html.includes('特殊格局深度识别'), 'total=0 时不渲染')
+  assert(!html.includes('特殊结构 · 逐项合参'), 'total=0 时不渲染')
   assert(html.includes('用神'), '其他卡片仍渲染')
 }
 

@@ -1,19 +1,31 @@
-import React, { useState, useEffect, useCallback, Component } from 'react'
+import { useUiCopy } from '../../i18n/useUiCopy'
+import React, { useState, useCallback, useEffect, useRef, Component } from 'react'
+import useDialogFocus from '../../hooks/useDialogFocus'
+import PageState from '../../components/UI/PageState'
 import { clickable } from '../../utils/a11y'
+import DataRenderer from './KnowledgeData'
 import AiInterpretPanel from '../../components/UI/AiInterpretPanel'
+import SectionInterpretation from '../../components/UI/SectionInterpretation'
 import { useNotifyStore } from '../../store/settingsStore'
 import ClassicalCompendiumPanel from './ClassicalCompendiumPanel'
+import BookLibraryPanel from './BookLibraryPanel'
+import KnowledgeDossier from './KnowledgeDossier.jsx'
+import LineIcon from '../../components/UI/LineIcon.jsx'
+import { knowledgeApi } from '../../api/client'
+import { catalogTheme, catalogCover, initialKnowledgeView } from './catalogPresentation'
 import './KnowledgePage.css'
+import './CatalogFolio.css'
 
 /* ─────────────────────────────── ErrorBoundary ─────────────────────────────── */
 class ErrorBoundary extends Component {
   constructor(p) { super(p); this.state = { err: null } }
   static getDerivedStateFromError(e) { return { err: e } }
+  componentDidCatch(error) { console.error('Knowledge rendering failed', error) }
   render() {
     if (this.state.err) return (
       <div className="kp-error">
         <span>⚠</span>
-        <p>{this.state.err.message}</p>
+        <p>当前资料暂时无法显示，请重试或重新打开该条目。</p>
         <button onClick={() => this.setState({ err: null })}>重试</button>
       </div>
     )
@@ -278,7 +290,7 @@ const CATALOG = [
   },
   {
     id: 'qm_yanbo', category: '奇门遁甲', icon: '波', iconBg: 'linear-gradient(135deg,#4a6a8a 0%,#5a7a9a 100%)',
-    title: '《烟波钓叟赋》', titleEn: 'Yanbo Classical Text',
+    title: '《烟波钓叟赋》相关口诀', titleEn: 'Formulas in the Yanbo Diaosou Fu',
     source: '《烟波钓叟赋》', tags: ['口诀', '经典', '全文'], level: '精通', levelNum: 4,
     desc: '奇门遁甲最重要的经典口诀集，三奇得使·伏吟反吟·八门吉凶·值符值使，12条核心口诀。',
     endpoint: '/api/v1/knowledge/classical/qimen-yanbo',
@@ -506,7 +518,7 @@ const CATALOG = [
     id: 'jiuyun_zeri', category: '风水地理', icon: '运', iconBg: 'linear-gradient(135deg,#b5a07a 0%,#9a2410 100%)',
     title: '三元九运择日布局', titleEn: 'Nine Cycles Date Selection',
     source: '《沈氏玄空学》《紫白诀》', tags: ['九运','2024-2043','飞星择日'], level: '高级', levelNum: 3,
-    desc: '2024年九运起，离火（南方）当令，坐北向南为旺山旺向；2026年五黄入中宫，各飞星方位宜忌，配合三元九运择日布局。',
+    desc: '2024年九运起，离火（南方）当令；2026年一白入中、五黄到正南。具体山向吉凶仍须结合建宅年、精确坐向与现场形势。',
     endpoint: '/api/v1/knowledge/classical/fengshui-extended',
   },
 ]
@@ -520,135 +532,138 @@ const LEVEL_META = {
   '精通': { color: '#6a4f8a', bg: 'rgba(106,79,138,0.12)', num: 4 },
 }
 
-// 12 个分类各自独立配色（此前 6 色复用于 12 类，"星宿天文/高级系统/深度专题"三类同色，
-// 分类筛选按钮实质上无法用颜色区分——现改为每类互不相同，色相均匀展开）
-const CAT_META = {
-  '基础理论': { color: '#2f8f63' },   // 木绿 · 根基
-  '天干地支': { color: '#c1953a' },   // 土金 · 历法
-  '八卦易学': { color: '#3a7ab5' },   // 水蓝 · 易理
-  '星宿天文': { color: '#7a5aa8' },   // 紫罗兰 · 星象
-  '十神神煞': { color: '#a83550' },   // 绯红 · 神煞
-  '四柱命理': { color: '#b8623a' },   // 赭石 · 命局
-  '六爻占卜': { color: '#c07888' },   // 芙蓉粉 · 纳甲（与六爻印石呼应）
-  '奇门遁甲': { color: '#3f8a72' },   // 青田绿 · 奇门（与奇门印石呼应）
-  '风水地理': { color: '#9070b0' },   // 巴林紫 · 堪舆（与玄空印石呼应）
-  '高级系统': { color: '#4b5058' },   // 玄青 · 精深
-  '实战断法': { color: '#ac6320' },   // 赤橙 · 实断
-  '深度专题': { color: '#8a4080' },   // 玄紫 · 专论
-}
-
 /* ─────────────────────────────── Main Page ─────────────────────────────── */
 export default function KnowledgePage() {
-  const [view, setView]       = useState('catalog')  // catalog | compendium
+  const ui=useUiCopy()
+
+  const pageSize = typeof window !== 'undefined' && window.innerWidth <= 700 ? 8 : 16
+  const [view, setView]       = useState(() => initialKnowledgeView(typeof window === 'undefined' ? '' : window.location.search))
   const [cat, setCat]         = useState('全部')
   const [search, setSearch]   = useState('')
   const [openCard, setOpenCard] = useState(null)
   const [cardData, setCardData] = useState({})
-  const [loading, setLoading]  = useState(false)
+  const [loadingCards, setLoadingCards] = useState({})
+  const requests = useRef(new Set())
+  const mounted = useRef(true)
+  const [cardErrors, setCardErrors] = useState({})
   const [levelFilter, setLevel] = useState('全部')
+  const [visibleCount, setVisibleCount] = useState(pageSize)
   const { notify } = useNotifyStore()
-
-  const API_BASE = (() => {
-    try { return JSON.parse(localStorage.getItem('bagua-settings')||'{}')?.state?.apiBaseUrl ?? '' }
-    catch { return '' }
-  })()
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
 
   const filtered = CATALOG.filter(c => {
     const matchCat   = cat === '全部' || c.category === cat
     const matchLv    = levelFilter === '全部' || c.level === levelFilter
-    const matchSearch = !search || c.title.includes(search) || c.desc.includes(search) || c.tags.some(t => t.includes(search))
+    const term = search.trim().toLowerCase()
+    const labels=[c.title,c.category,c.desc,...c.tags]
+    const matchSearch = !term || [c.titleEn,...labels,...labels.map(ui)].join(' ').toLowerCase().includes(term)
     return matchCat && matchLv && matchSearch
   })
+  useEffect(() => { setVisibleCount(pageSize) }, [cat, search, levelFilter, pageSize])
+  const visibleCards = filtered.slice(0, visibleCount)
+
+  function changeView(next) {
+    setView(next)
+    const url = new URL(window.location.href)
+    url.searchParams.set('view', next)
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+  }
 
   const openDetail = useCallback(async (card) => {
     setOpenCard(card)
-    if (cardData[card.id]) return
-    setLoading(true)
+    if (cardData[card.id] || requests.current.has(card.id)) return
+    requests.current.add(card.id)
+    setCardErrors(errors => ({ ...errors, [card.id]: '' }))
+    setLoadingCards(items => ({ ...items, [card.id]: true }))
     try {
-      const r = await fetch(API_BASE + card.endpoint)
-      if (!r.ok) throw new Error('HTTP ' + r.status)
-      const j = await r.json()
-      setCardData(d => ({ ...d, [card.id]: j.data }))
+      const data = await knowledgeApi.detailEndpoint(card.endpoint)
+      if (mounted.current) setCardData(d => ({ ...d, [card.id]: data }))
     } catch (e) {
+      if (!mounted.current) return
+      setCardErrors(errors => ({ ...errors, [card.id]: e.message }))
       notify('加载失败: ' + e.message, 'error')
-    } finally { setLoading(false) }
-  }, [cardData, API_BASE, notify])
+    } finally {
+      requests.current.delete(card.id)
+      if (mounted.current) setLoadingCards(items => ({ ...items, [card.id]: false }))
+    }
+  }, [cardData, notify])
 
   return (
-    <div className="page kp-page">
-      {/* ── Header ── */}
+    <div className="page kp-page kp-folio">
       <div className="kp-header">
         <div className="kp-header-left">
-          <h1 className="kp-title">命理知识库</h1>
-          <span className="kp-subtitle">Classical Metaphysics Encyclopedia · {CATALOG.length} 个模块</span>
+          <h1 className="kp-title">{ui("典籍")}</h1>
         </div>
-        <div className="kp-header-right">
+        <div className="kp-folio-heading-tools"><span className="kp-subtitle">{ui("目录专题与原典正文分开阅读")}</span>
+        {view === 'catalog' && <details className="kp-folio-search"><summary>检索与筛选{(search||levelFilter!=='全部')?' · 已启用':''}</summary><div className="kp-header-right">
           <div className="kp-search-wrap">
-            <span className="kp-search-icon">🔍</span>
-            <input className="kp-search" placeholder="搜索知识…" value={search}
+            <span className="kp-search-icon"><LineIcon name="search" size={17} /></span>
+            <input className="kp-search" aria-label="搜索知识专题" placeholder="搜索知识、规则或关键词…" value={search}
               onChange={e => setSearch(e.target.value)} />
           </div>
-          <select className="kp-level-select" value={levelFilter} onChange={e => setLevel(e.target.value)}>
-            {['全部','入门','中级','高级','精通'].map(l => <option key={l}>{l}</option>)}
+          <select className="kp-level-select" aria-label="筛选学习程度" value={levelFilter} onChange={e => setLevel(e.target.value)}>
+            {['全部','入门','中级','高级','精通'].map(l => <option key={l} value={l}>{ui(l)}</option>)}
           </select>
-        </div>
+          <LibraryStatus onOpen={() => changeView('books')} />
+        </div></details>}</div>
       </div>
 
       <div className="kp-body">
         {/* ── View 切换：知识目录 / 典籍精读 ── */}
-        <div style={{
-          display: 'flex', gap: '0.5rem', marginBottom: '1rem',
-          padding: '0.4rem', background: 'var(--bg-subtle)',
-          borderRadius: 'var(--r-md)', width: 'fit-content',
-        }}>
+        <div className="kp-library-toolbar">
+        <div className="kp-view-switch" role="group" aria-label={ui("知识库视图")}>
           {[
-            { id: 'catalog', label: '📋 知识目录', sub: `${CATALOG.length} 模块` },
-            { id: 'compendium', label: '📚 典籍精读', sub: '10 大经典' },
+            { id: 'catalog', label: '知识目录', sub: `${CATALOG.length} 专题`, icon: 'catalog' },
+            { id: 'books', label: '全本书库', sub: '原典与版本', icon: 'book' },
+            { id: 'compendium', label: '专题导读', sub: '项目整理', icon: 'book' },
           ].map(v => (
             <button key={v.id}
-              onClick={() => setView(v.id)}
-              style={{
-                padding: '0.5rem 1rem',
-                background: view === v.id ? 'var(--accent)' : 'transparent',
-                color: view === v.id ? '#fff' : 'var(--text-secondary)',
-                border: 'none', borderRadius: 'var(--r-sm)',
-                cursor: 'pointer', fontWeight: 600,
-                fontFamily: 'var(--font-serif)', fontSize: '0.88rem',
-                transition: 'all 0.2s',
-              }}>
-              {v.label}
-              <span style={{ marginLeft: '0.4rem', fontSize: '0.7rem', opacity: 0.75 }}>
-                {v.sub}
-              </span>
+              onClick={() => changeView(v.id)}
+              className={`kp-view-button ${view === v.id ? 'active' : ''}`}
+              aria-pressed={view === v.id}>
+              {ui(v.label)}
             </button>
           ))}
+        </div>
         </div>
         
         {/* ── 典籍精读视图 ── */}
         {view === 'compendium' && <ClassicalCompendiumPanel />}
+        {view === 'books' && <BookLibraryPanel />}
         
         {/* ── 知识目录视图 ── */}
         {view === 'catalog' && <>
         {/* ── Category chips ── */}
-        <div className="kp-cats">
+        <div className="kp-cats" role="group" aria-label={ui("筛选知识分类")}>
           {CATEGORIES.map(c => (
             <button key={c} className={`kp-cat-chip ${cat===c?'active':''}`}
-              onClick={() => setCat(c)}>{c}</button>
+              style={{ '--category-color': c === '全部' ? 'var(--text-primary)' : catalogTheme(c).ink }}
+              aria-pressed={cat === c} onClick={() => setCat(c)}><i aria-hidden="true" />{ui(c)}</button>
           ))}
         </div>
 
         {/* ── Results count ── */}
-        <div className="kp-results-info">
-          <span className="kp-count">{filtered.length}</span> 个模块
-          {cat !== '全部' && <span className="kp-tag-pill" style={{ '--c': CAT_META[cat]?.color }}>{cat}</span>}
+        <div className="kp-results-info" role="status">
+          <span><strong className="kp-count">{filtered.length}</strong> {ui("个专题")}</span>
+          {cat !== '全部' && <span className="kp-tag-pill" style={{ '--c': catalogTheme(cat).ink }}>{ui(cat)}</span>}
+          <span className="kp-catalog-note">{ui("书名为出处线索，版本与核验状态见全本书库。")}</span>
         </div>
 
         {/* ── Card grid ── */}
-        <div className="kp-grid">
-          {filtered.map(card => (
+        <div className="kp-grid" aria-label="知识专题卡片">
+          {visibleCards.map(card => (
             <KnowledgeCard key={card.id} card={card} onClick={() => openDetail(card)} />
           ))}
         </div>
+        {!filtered.length && <PageState title="未找到匹配的专题" onRetry={() => { setSearch(''); setCat('全部'); setLevel('全部') }} retryLabel="清除筛选">可尝试更短的关键词，或切换分类与学习程度。</PageState>}
+        {visibleCount < filtered.length && (
+          <div className="kp-load-more">
+            <button onClick={() => setVisibleCount(count => Math.min(count + pageSize, filtered.length))}>
+              {ui("继续展开")} <strong>{Math.min(pageSize, filtered.length - visibleCount)}</strong> {ui("个专题")}
+              <span>{visibleCount} / {filtered.length}</span>
+            </button>
+          </div>
+        )}
         </>}
       </div>
 
@@ -657,8 +672,11 @@ export default function KnowledgePage() {
         <DetailModal
           card={openCard}
           data={cardData[openCard.id]}
-          loading={loading}
+          loading={!!loadingCards[openCard.id]}
+          error={cardErrors[openCard.id]}
           onClose={() => setOpenCard(null)}
+          onOpenRelated={openDetail}
+          onRetry={() => openDetail(openCard)}
         />
       )}
     </div>
@@ -666,94 +684,104 @@ export default function KnowledgePage() {
 }
 
 /* ─────────────────────────────── Knowledge Card ─────────────────────────── */
+const catalogOrder = new Map(CATALOG.map((entry,index)=>[entry.id,index]))
 function KnowledgeCard({ card, onClick }) {
-  const lv = LEVEL_META[card.level]
-  const catColor = CAT_META[card.category]?.color || 'var(--accent)'
-
-  return (
-    <div className="kp-card" {...clickable(onClick)}>
-      {/* Preview area */}
-      <div className="kp-card-preview" style={{ background: card.iconBg }}>
-        <div className="kp-preview-glyph">{card.icon}</div>
-        <div className="kp-preview-dots">
-          {[...Array(6)].map((_,i) => <span key={i} className="kp-dot"/>)}
-        </div>
-        <div className="kp-preview-source">{card.source}</div>
-      </div>
-
-      {/* Content */}
-      <div className="kp-card-body">
-        <h3 className="kp-card-title">{card.title}</h3>
-        <p className="kp-card-en">{card.titleEn}</p>
-
-        {/* Tags row */}
-        <div className="kp-card-tags">
-          <span className="kp-tag-cat" style={{ '--c': catColor }}>{card.category}</span>
-          {card.tags.slice(0, 3).map(t => (
-            <span key={t} className="kp-tag-small">{t}</span>
-          ))}
-          <span className="kp-tag-level" style={{ '--c': lv.color, '--bg': lv.bg }}>
-            <span className="kp-lv-num">{lv.num}</span>
-            {card.level}
-          </span>
-        </div>
-
-        {/* Description */}
-        <p className="kp-card-desc">{card.desc}</p>
-
-        {/* Footer */}
-        <div className="kp-card-footer">
-          <span className="kp-card-cta">查看详情 →</span>
-        </div>
-      </div>
+  const ui=useUiCopy()
+  const [cover,glyph] = catalogCover(catalogOrder.get(card.id))
+  const theme = catalogTheme(card.category)
+  const topic = card.tags.find(tag => tag !== card.category && !card.title.includes(tag)) || card.tags.find(tag => tag !== card.category)
+  return <div className="kp-card" data-cover={card.id} style={{ '--card-cover':cover, '--card-glyph':glyph, '--category-color': theme.ink }}
+    {...clickable(onClick, { label: ui('阅读') + ' ' + ui(card.title) })}>
+    <div className="kp-card-cover">
+      <span className="kp-card-source" title={ui('书名为出处线索，版本与核验状态见全本书库。')}>{card.source}</span>
+      <span className="kp-card-icon" aria-hidden="true">{card.icon}</span>
+      <span className="kp-card-cover-mark" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</span>
     </div>
-  )
+    <div className="kp-card-content">
+    <div className="kp-card-heading">
+      <h3 className="kp-card-title">{ui(card.title)}</h3>
+    </div>
+    <div className="kp-card-topics">
+      <span className="kp-card-category">{ui(card.category)}</span>{topic&&<span className="kp-card-topic">{ui(topic)}</span>}
+    </div>
+    <p className="kp-card-desc">{ui(card.desc)}</p>
+    <div className="kp-card-footer">
+      <span className="kp-card-level">{ui(card.level)}</span>
+      <span className="kp-card-cta">{ui("查看详情")}</span>
+    </div>
+    </div>
+  </div>
+}
+
+function LibraryStatus({ onOpen }) {
+  const [coverage, setCoverage] = useState(null)
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    let active = true
+    knowledgeApi.bookCoverage().then(data => { if (active) setCoverage(data) })
+      .catch(() => { if (active) setError(true) })
+    return () => { active = false }
+  }, [])
+  return <button className="kp-library-status" type="button" onClick={onOpen} aria-label="查看全本书库与核验状态">
+    <LineIcon name="book" size={18} />
+    <span>{coverage ? <><b>{coverage.book_count}</b> 部登记 · <b>{coverage.inventory_complete_count}</b> 部目录齐备<small>目录齐备不等于完成校勘</small></> : error ? '书库状态暂不可用 · 打开重试' : '正在读取书库状态…'}</span>
+    <span className="kp-library-status-link">正文与版本 <span aria-hidden="true">→</span></span>
+  </button>
 }
 
 /* ─────────────────────────────── Detail Modal ─────────────────────────── */
-function DetailModal({ card, data, loading, onClose }) {
+function DetailModal({ card, data, loading, error, onClose, onOpenRelated, onRetry }) {
+  const ui=useUiCopy()
   const lv = LEVEL_META[card.level]
+  const dialogRef = useRef(null)
+  const bodyRef = useRef(null)
+  useDialogFocus(dialogRef, onClose)
+  useEffect(() => { bodyRef.current?.scrollTo?.(0, 0) }, [card.id])
 
   return (
     <div className="kp-modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="kp-modal">
+      <div className="kp-modal" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="knowledge-detail-title" tabIndex={-1}>
         {/* Modal header */}
-        <div className="kp-modal-header" style={{ background: card.iconBg }}>
+        <div className="kp-modal-header">
           <div className="kp-modal-header-inner">
             <div className="kp-modal-icon">{card.icon}</div>
             <div>
-              <div className="kp-modal-title">{card.title}</div>
-              <div className="kp-modal-en">{card.titleEn}</div>
+              <h2 className="kp-modal-title" id="knowledge-detail-title">{ui(card.title)}</h2>
+              <div className="kp-modal-en" lang={ui(card.title)===card.title?'en':'zh-CN'}>{ui(card.title)===card.title?card.titleEn:card.title}</div>
               <div style={{ display:'flex', gap:'0.4rem', marginTop:'0.5rem', flexWrap:'wrap' }}>
                 <span className="kp-modal-source">{card.source}</span>
                 <span className="kp-tag-level" style={{ '--c': lv.color, '--bg': 'rgba(255,255,255,0.2)' }}>
-                  <span className="kp-lv-num">{lv.num}</span> {card.level}
+                  <span className="kp-lv-num">{lv.num}</span> {ui(card.level)}
                 </span>
               </div>
             </div>
           </div>
-          <button className="kp-modal-close" onClick={onClose}>✕</button>
+          <button className="kp-modal-close" aria-label="关闭专题阅读" onClick={onClose}>✕</button>
         </div>
 
         {/* Modal body */}
-        <div className="kp-modal-body">
-          {loading && <div className="loading"><div className="spinner"/><p>加载知识库…</p></div>}
-          {!loading && !data && (
-            <div className="kp-modal-placeholder">
-              <p style={{ color:'var(--text-muted)', fontFamily:'var(--font-serif)', textAlign:'center', padding:'2rem' }}>
-                {card.desc}
-              </p>
-            </div>
-          )}
-          {!loading && data && (
-            <ErrorBoundary>
-              <DataRenderer data={data} card={card} />
+        <div className="kp-modal-body" ref={bodyRef}>
+          {error && <PageState title="专题资料加载失败" alert onRetry={onRetry}>{error}。下面仍可浏览项目编写的导读；不表示接口原文已载入。</PageState>}
+          <p className="kp-reading-boundary">本页为项目整理的专题资料，书名表示来源线索，不代表已逐字校核。完整原典与版本状态请到全本书库查阅。</p>
+          {card.tags.length>0&&<p className="kp-detail-topics">{card.tags.map(ui).join(' · ')}</p>}
+          {loading && <PageState title="正在读取专题资料" loading>{ui(card.title)}</PageState>}
+          {data && (
+            <ErrorBoundary key={card.id}>
+              <details className="kp-raw-data" open>
+                <summary><div><b>专题资料</b><small>接口返回的完整字段与条目 · 保留原有文字</small></div><i>⌄</i></summary>
+                <div className="kp-raw-data-body"><DataRenderer data={data} card={card} /></div>
+              </details>
+              <SectionInterpretation module="knowledge" data={{ [card.id]: data }} title={`${card.title}的概念与条目`} extraContext={`${card.category} — ${card.title}；以服务端所检正文核对，不把项目导读当作原典`} />
+              <details className="kp-reading-guide"><summary>项目导读 · 适用范围、关联专题与证据状态</summary>
+                <KnowledgeDossier card={card} data={data} catalog={CATALOG} loading={loading} error={error} onOpenRelated={onOpenRelated}/>
+              </details>
               <div style={{ marginTop:'1.5rem' }}>
                 <AiInterpretPanel module="knowledge" data={{ [card.id]: data }}
                   extraContext={`${card.category} — ${card.title}`} />
               </div>
             </ErrorBoundary>
           )}
+          {!data && !loading && <KnowledgeDossier card={card} data={data} catalog={CATALOG} loading={loading} error={error} onOpenRelated={onOpenRelated}/>}
         </div>
       </div>
     </div>
@@ -761,243 +789,3 @@ function DetailModal({ card, data, loading, onClose }) {
 }
 
 /* ─────────────────────────────── Data Renderer ─────────────────────────── */
-function DataRenderer({ data, card }) {
-  if (!data) return null
-
-  // 64 hexagrams array
-  if (Array.isArray(data)) return <ArrayRenderer items={data} card={card} />
-
-  // Nested: gua_list array inside object (64gua endpoint)
-  if (data.gua_list && Array.isArray(data.gua_list)) return (
-    <div>
-      {data.koujue && (
-        <div style={{ padding:'0.75rem 1rem', background:'var(--accent-bg)', border:'1px solid var(--accent-dim)',
-          borderRadius:'var(--r-md)', marginBottom:'1rem', fontFamily:'var(--font-serif)',
-          fontSize:'var(--text-sm)', color:'var(--text-secondary)', lineHeight:1.88, whiteSpace:'pre-line' }}>
-          <strong style={{ color:'var(--accent)' }}>文王六十四卦顺序口诀：</strong><br/>
-          {data.koujue}
-        </div>
-      )}
-      <ArrayRenderer items={data.gua_list} card={card} />
-    </div>
-  )
-
-  // 28 mansions object  
-  if (card.id === 'xiu28' && typeof data === 'object' && !Array.isArray(data)) {
-    const entries = Object.entries(data)
-    const [page28, setPage28] = useState(0)
-    const PER = 7
-    const slice = entries.slice(page28*PER, (page28+1)*PER)
-    return (
-      <div>
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(230px,1fr))', gap:'0.75rem' }}>
-          {slice.map(([xiu, info]) => {
-            const isAusp = info.吉凶?.includes('吉') && !info.吉凶?.includes('大凶')
-            return (
-              <div key={xiu} className="kp-data-card" style={{ borderLeft:`3px solid ${isAusp?'var(--jade)':'var(--accent)'}` }}>
-                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline' }}>
-                  <div className="kp-dc-title">{xiu}宿</div>
-                  <span className={`badge ${isAusp?'badge-jade':'badge-red'}`} style={{ fontSize:'9px' }}>{info.吉凶}</span>
-                </div>
-                <div style={{ fontSize:'var(--text-xs)', color:'var(--text-faint)', display:'flex', gap:'0.5rem', flexWrap:'wrap' }}>
-                  {info.禽星 && <span style={{ color:'var(--cyan)', fontFamily:'var(--font-mono)' }}>{info.禽星}</span>}
-                  {info.宫 && <span>{info.宫}</span>}
-                  {info.五行 && <span>{info.五行}行</span>}
-                  {info.地支 && <span>{info.地支}</span>}
-                  {info.七曜 && <span>{info.七曜}</span>}
-                </div>
-                {info.歌诀 && <p className="kp-dc-text" style={{ fontStyle:'italic' }}>{info.歌诀}</p>}
-                {(info.宜?.length > 0 || info.忌?.length > 0) && (
-                  <div style={{ fontSize:'var(--text-xs)', lineHeight:1.7 }}>
-                    {info.宜?.length > 0 && <div><span style={{ color:'var(--jade)', fontWeight:600 }}>宜</span> <span style={{ color:'var(--text-secondary)' }}>{info.宜.join('、')}</span></div>}
-                    {info.忌?.length > 0 && <div><span style={{ color:'var(--red)', fontWeight:600 }}>忌</span> <span style={{ color:'var(--text-secondary)' }}>{info.忌.join('、')}</span></div>}
-                  </div>
-                )}
-                {info.出生命运 && <p className="kp-dc-text" style={{ color:'var(--orange)' }}>{info.出生命运}</p>}
-                {info.天文 && <p className="kp-dc-text" style={{ borderTop:'1px solid var(--border)', paddingTop:'0.3rem', marginTop:'0.2rem' }}>{info.天文}</p>}
-                {info.说卦对应 && <p className="kp-dc-text">{info.说卦对应}</p>}
-              </div>
-            )
-          })}
-        </div>
-        <div className="kp-pagination">
-          {[...Array(Math.ceil(entries.length/PER))].map((_,i) => (
-            <button key={i} className={`kp-page-btn ${i===page28?'active':''}`} onClick={() => setPage28(i)}>
-              {['青龙','玄武','白虎','朱雀'][i]}
-            </button>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  // Bagua xiangyi special renderer
-  if (card.id === 'bagua_xiangyi' && data.xiangyi) {
-    return (
-      <div>
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(165px,1fr))', gap:'0.65rem', marginBottom:'1rem' }}>
-          {Object.entries(data.xiangyi).map(([gua, info]) => (
-            <div key={gua} className="kp-data-card" style={{ borderLeft:'3px solid var(--accent-dim)' }}>
-              <div style={{ display:'flex', gap:'0.4rem', alignItems:'center', marginBottom:'0.3rem' }}>
-                <span style={{ fontFamily:'var(--font-display)', fontSize:'1.4rem', color:'var(--accent)', lineHeight:1 }}>{info.符号}</span>
-                <div>
-                  <div className="kp-dc-title">{gua}</div>
-                  <div style={{ fontSize:'9px', color:'var(--text-faint)' }}>{info.五行} · {info.阴阳}</div>
-                </div>
-              </div>
-              <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', fontFamily:'var(--font-serif)', lineHeight:1.6, marginBottom:'0.25rem' }}>
-                自然：{info.自然 || '—'} | 家庭：{info.家庭}
-              </div>
-              <p className="kp-dc-text" style={{ fontStyle:'italic', color:'var(--accent)', borderTop:'1px solid var(--border)', paddingTop:'0.25rem', marginTop:'0.25rem' }}>
-                {info.卦德}
-              </p>
-            </div>
-          ))}
-        </div>
-        {data.jiating && <ObjectRenderer data={data.jiating} card={card} />}
-      </div>
-    )
-  }
-
-  // Object data
-  return <ObjectRenderer data={data} card={card} />
-}
-
-/* ─────────────────────────────── 通用条目渲染 ───────────────────────────────
-   不再依赖写死的字段名白名单（旧版只认 名/title/宿/符/吉凶/卦辞/核心/歌诀/禽星/desc，
-   导致 liuyao_rules(rule/source/desc/detail)、qm_yanbo(口诀/解析) 等字段名不同的
-   端点几乎不显示任何内容）。改为：自动挑一个标题字段 + 吉凶徽章（如有）+
-   其余全部字段完整展示（label: 字段名，value: 完整原文，不做字符截断）。 */
-const TITLE_KEYS = ['名', 'title', '宿', '符', 'rule', '口诀', '原文', 'name', '序', '标题']
-const BADGE_KEYS = ['吉凶']
-const SKIP_AS_BODY = new Set([...TITLE_KEYS, ...BADGE_KEYS])
-
-function pickTitle(item) {
-  for (const k of TITLE_KEYS) if (item[k] != null && item[k] !== '') return { key: k, val: String(item[k]) }
-  return null
-}
-
-function SmartItemCard({ item, listLayout }) {
-  if (typeof item !== 'object' || item === null) return <p className="kp-dc-text">{String(item)}</p>
-  const titleField = pickTitle(item)
-  const badge = BADGE_KEYS.map(k => item[k]).find(v => v != null)
-  const symbol = item.符 && titleField?.key !== '符' ? item.符 : null
-  const bodyEntries = Object.entries(item).filter(([k, v]) =>
-    !SKIP_AS_BODY.has(k) && v != null && v !== '' && (typeof v === 'string' || typeof v === 'number'))
-
-  return (
-    <div className={listLayout ? 'kp-item-row' : 'kp-data-card'}>
-      {(titleField || badge || symbol) && (
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:'0.5rem' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:'0.4rem' }}>
-            {symbol && <span className="kp-dc-sym">{symbol}</span>}
-            {titleField && <span className="kp-dc-title">{titleField.val}</span>}
-          </div>
-          {badge && (
-            <span className={`badge ${String(badge).includes('大凶') ? 'badge-red' : String(badge).includes('凶') ? 'badge-red' : String(badge).includes('吉') ? 'badge-jade' : 'badge-muted'}`}
-              style={{ fontSize:'var(--text-xs)', flexShrink:0 }}>{badge}</span>
-          )}
-        </div>
-      )}
-      {bodyEntries.length > 0 && (
-        <div className="kp-item-fields">
-          {bodyEntries.map(([k, v]) => (
-            <div key={k} className="kp-item-field-row">
-              <span className="kp-item-field-key">{k}</span>
-              <span className="kp-item-field-val">{v}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function ArrayRenderer({ items, card }) {
-  const [page, setPage] = useState(0)
-  const PER_PAGE = 16
-  const total = Math.ceil(items.length / PER_PAGE)
-  const slice = items.slice(page * PER_PAGE, (page+1) * PER_PAGE)
-
-  // 判断用密集网格还是竖向列表：取每条目「最长字段」的中位数，
-  // 避免单条较长文本（如某一卦的卦辞恰好较长）拖累整批误判为列表
-  const maxLens = items.map(it => {
-    if (typeof it !== 'object' || it === null) return 0
-    return Math.max(0, ...Object.values(it).filter(v => typeof v === 'string').map(v => v.length))
-  }).sort((a,b) => a-b)
-  const isCompact = (maxLens[Math.floor(maxLens.length/2)] || 0) < 22
-
-  return (
-    <div>
-      <div className={isCompact ? 'kp-data-grid' : 'kp-item-list'}>
-        {slice.map((item, i) => <SmartItemCard key={i} item={item} listLayout={!isCompact} />)}
-      </div>
-      {total > 1 && (
-        <div className="kp-pagination">
-          {[...Array(total)].map((_,i) => (
-            <button key={i} className={`kp-page-btn ${i===page?'active':''}`} onClick={() => setPage(i)}>
-              {i+1}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function ObjectRenderer({ data }) {
-  const entries = Object.entries(data)
-
-  return (
-    <div className="kp-obj-sections">
-      {entries.map(([key, val]) => (
-        <div key={key} className="kp-obj-section">
-          <div className="kp-obj-key">
-            <span className="kp-obj-key-dot"/>
-            {key}
-          </div>
-          <ObjectValue val={val} />
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function ObjectValue({ val }) {
-  if (val === null || val === undefined) return null
-  if (typeof val === 'string') return (
-    <p className="kp-val-str">{val}</p>
-  )
-  if (typeof val === 'number') return (
-    <span className="kp-val-num">{val}</span>
-  )
-  if (Array.isArray(val)) return (
-    <div className="kp-val-arr">
-      {val.map((item, i) => (
-        typeof item === 'object' && item !== null
-          ? <SmartItemCard key={i} item={item} listLayout />
-          : (
-            <div key={i} className="kp-val-arr-item">
-              <span className="kp-arr-bullet">·</span>
-              <span style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-sm)', color:'var(--text-secondary)', lineHeight:1.75 }}>
-                {item}
-              </span>
-            </div>
-          )
-      ))}
-    </div>
-  )
-  if (typeof val === 'object') return (
-    <div className="kp-val-obj">
-      {Object.entries(val).map(([k, v]) => (
-        <div key={k} className="kp-val-obj-row">
-          <span className="kp-val-obj-key">{k}</span>
-          <span className="kp-val-obj-val" style={{ fontFamily:'var(--font-serif)' }}>
-            {typeof v === 'string' ? v : typeof v === 'object' ? <ObjectValue val={v}/> : String(v)}
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-  return <span className="kp-val-str">{String(val)}</span>
-}

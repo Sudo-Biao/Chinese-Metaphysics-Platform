@@ -1,7 +1,7 @@
 """
 knowledge/rag.py
 ================
-BM25 + jieba Classical Text RAG Engine.
+BM25 + jieba Knowledge RAG Engine.
 
 Replaces static prompt-injection with semantic retrieval:
 every LLM call now gets the TOP-K most relevant classical
@@ -31,6 +31,7 @@ class ClassicalRAG:
         self._corpus: List[Tuple[str, str]] = []   # [(doc_id, text), ...]
         self._bm25 = None
         self._built = False
+        self.build_warnings: List[str] = []
 
     # ── Build index ──────────────────────────────────────────────────────────
 
@@ -83,8 +84,8 @@ class ClassicalRAG:
                     val = getattr(mod, attr)
                     if isinstance(val, (str, dict, list)):
                         harvest(val, f"{info.name}.{attr}")
-            except Exception:
-                pass
+            except Exception as exc:
+                self.build_warnings.append(f"knowledge.{info.name}: {type(exc).__name__}: {exc}")
 
         self._corpus = corpus
         tokenized = [list(jieba.cut(text)) for _, text in corpus]
@@ -157,6 +158,14 @@ class ClassicalRAG:
         if scores is None:
             scores = [0.0] * len(self._corpus)
 
+        # 精确词加权：BM25 分词可能把“世爻空亡”等复合命理词拆散，导致泛论排在
+        # 直接回答之前。对查询中实际出现于正文的词加分，保证“先答所问”。
+        exact_terms = {t for t in jieba.cut(query) if len(t.strip()) >= 2}
+        if exact_terms:
+            scores = list(scores)
+            for idx, (_, text) in enumerate(self._corpus):
+                scores[idx] += sum(4.0 for term in exact_terms if term in text)
+
         # Build sorted results
         indexed = sorted(enumerate(scores), key=lambda x: x[1], reverse=True)
         results = []
@@ -168,14 +177,24 @@ class ClassicalRAG:
             doc_id, text = self._corpus[idx]
             if exclude_prefix and any(doc_id.startswith(p) for p in exclude_prefix):
                 continue
-            results.append({"id": doc_id, "text": text, "score": round(float(score), 2)})
+            is_sourced = ".source" in doc_id or "出处" in doc_id or "《" in text
+            results.append({
+                "id": doc_id,
+                "text": text,
+                "score": round(float(score), 2),
+                "provenance": {
+                    "locator": doc_id,
+                    "kind": "attributed_text" if is_sourced else "modern_summary",
+                    "verified_against_edition": False,
+                },
+            })
 
         return results
 
     def format_context(
         self,
         chunks: List[Dict[str, Any]],
-        header: str = "【相关古籍知识】",
+        header: str = "【相关知识（含古籍摘录与现代整理）】",
     ) -> str:
         """Format retrieved chunks into a prompt-ready string."""
         if not chunks:
@@ -185,18 +204,37 @@ class ClassicalRAG:
             # Extract module/section name for attribution
             parts = c["id"].split(".")
             section = ".".join(parts[:2]) if len(parts) >= 2 else c["id"]
-            lines.append(f"{i}. [{section}] {c['text']}")
+            kind = (c.get("provenance") or {}).get("kind", "modern_summary")
+            label = "有出处字段" if kind == "attributed_text" else "现代整理"
+            lines.append(f"{i}. [{label}·{section}] {c['text']}")
+        lines.append("注：检索标注仅说明代码中的来源字段；未经版本、卷章和页码核对者，不视为校勘本原文。")
         return "\n".join(lines)
 
     def search_and_format(
         self,
         query: str,
         top_k: int = 6,
-        header: str = "【相关古籍知识】",
+        header: str = "【相关知识（含古籍摘录与现代整理）】",
+        *, domain: str | None = None,
     ) -> str:
         """Convenience: search + format in one call."""
+        verified_context = ""
+        try:
+            from knowledge.corpus.retrieval import CorpusEvidenceRetriever
+            verified_context = CorpusEvidenceRetriever().search_and_format(
+                query, domain=domain, top_k=min(top_k, 4), header="【古籍原文证据·版本化语料库】"
+            )
+        except Exception as exc:
+            self.build_warnings.append(f"corpus retrieval: {type(exc).__name__}: {exc}")
+            verified_context = "【原典检索状态：失败】\n本次无法核对版本化原典。回答必须说明这一限制，不能把下面的项目整理冒充已核原文或声称已经通读全本。"
+        if not verified_context:
+            verified_context = "【原典检索状态：未检得】\n本次未取得可用原典证据，不代表原书没有相关论述；不能用项目整理补造原文。"
         chunks = self.search(query, top_k=top_k)
-        return self.format_context(chunks, header=header)
+        legacy_context = self.format_context(chunks, header=header)
+        if legacy_context:
+            legacy_context = "【次级参考：项目整理，不是完整原典】\n" + legacy_context
+            legacy_context += "\n使用次序：先核对版本化全书原文与前后文，再使用本节辅助解释。整理内容与原典不合时明确指出，不能改写原典来迁就整理。"
+        return "\n\n".join(part for part in (verified_context, legacy_context) if part)
 
     @property
     def corpus_size(self) -> int:

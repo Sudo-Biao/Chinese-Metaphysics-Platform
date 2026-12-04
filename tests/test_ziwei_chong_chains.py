@@ -50,10 +50,10 @@ def test_interpret_single_event():
     s = interpret_single_chong_event(event)
     assert "本命疾厄宫" in s
     assert "化忌" in s and "巨门" in s
-    assert "命宫" in s and "本人" in s
+    assert "命宫" in s and "迁移宫" in s and "须另核制化" in s
     print(f"  ✓ 普通飞宫: {s}")
 
-    # 自化冲
+    # 旧输入即使伪造自化冲宫，也不能沿用错误的事件映射。
     event2 = {
         "from_palace":  "夫妻宫",
         "hua_type":     "化忌",
@@ -65,8 +65,9 @@ def test_interpret_single_event():
     }
     s2 = interpret_single_chong_event(event2)
     assert "大限" in s2
-    assert "自化忌" in s2
-    assert "事业" in s2  # 官禄宫的主题
+    assert "化忌" in s2 and "离心自化" in s2
+    assert "自化不另立冲对宫事件" in s2
+    assert "事业" not in s2 and "官禄宫" not in s2
     print(f"  ✓ 自化冲: {s2}")
     print()
 

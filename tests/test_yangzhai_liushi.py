@@ -88,7 +88,7 @@ def test_analyze_liushi_all_good():
     r = analyze_liushi("坎", {"井": "巽", "厕": "艮", "碓磨": "坤", "路": "震"})
     assert r["success"]
     assert r["good_count"] == 4 and r["bad_count"] == 0
-    assert r["grade"] == "六事俱合"
+    assert r["grade"] == "方位规则全合（空间未必已核）"
 
 
 def test_analyze_liushi_misplaced():
@@ -99,15 +99,27 @@ def test_analyze_liushi_misplaced():
 
 
 def test_interaction_dangmen():
-    """当门冲：厕与门同方 → 开门见厕警示。"""
-    r = analyze_liushi("坎", {"厕": "坎"})   # 门在坎，厕亦坎
+    """当门须由坐标、距离和可见性判，不能只凭同方。"""
+    r = analyze_liushi("坎", {
+        "门": {"direction": "坎", "x": 0, "y": 0, "floor": 1},
+        "厕": {"direction": "坎", "x": 1, "y": 0, "floor": 1, "visible_from_door": True},
+    })
     assert any("当门" in w for w in r["interaction_warnings"])
 
 
 def test_interaction_well_stove():
-    """井灶同方 → 水火相射警示。"""
+    """井灶邻近必须由实测距离触发。"""
+    r = analyze_liushi("坎", {
+        "井": {"direction": "震", "x": 1, "y": 1, "floor": 1},
+        "灶": {"direction": "震", "x": 2, "y": 1, "floor": 1},
+    })
+    assert any("井灶同层相距" in w for w in r["interaction_warnings"])
+
+
+def test_same_gua_is_not_distance():
     r = analyze_liushi("坎", {"井": "震", "灶": "震"})
-    assert any("水火相射" in w for w in r["interaction_warnings"])
+    assert not r["interaction_warnings"]
+    assert any("不能用同卦代替距离" in item for item in r["unresolved_interactions"])
 
 
 def test_best_positions():

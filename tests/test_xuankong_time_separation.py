@@ -7,7 +7,7 @@ ZIBAI = {1: "一白", 2: "二黑", 3: "三碧", 4: "四绿", 5: "五黄", 6: "�
 
 
 def _chart(year=2010, analysis_year=None, sitting="子"):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     body = {"sitting_mountain": sitting, "year": year}
     if analysis_year is not None:
@@ -46,6 +46,18 @@ def test_annual_dimension_present():
     ln = next((dv for dv in ch["master_synthesis"]["dimension_verdicts"] if dv.get("dim") == "流年"), None)
     assert ln is not None
     assert "2010" in ln["verdict"] and "一白" in ln["verdict"]
+
+
+def test_construction_year_note_does_not_override_pre_lichun_annual_record():
+    from core.fengshui.temporal_context import temporal_dimensions
+    from core.fengshui.monthly_calendar import monthly_calendar
+    data = {'year': 2010, 'yun': {'yun': 8}, 'analysis_year': 2024, 'analysis_month': 1,
+            'monthly_calendar': monthly_calendar(2024, 1)}
+    annual = next(row for row in temporal_dimensions(data, 'xuankong') if row['dim'] == '流年')
+    assert '2010年' in annual['verdict'] and '第8运' in annual['verdict']
+    assert '2023立春年' in annual['verdict'] and '四绿' in annual['verdict']
+    assert '2024立春年' not in annual['verdict'] and '年3（' not in annual['verdict']
+    assert all(row['annual_center'] == 4 for row in annual['segments'])
 
 
 if __name__ == "__main__":

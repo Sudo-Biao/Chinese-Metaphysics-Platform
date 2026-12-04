@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-11-09",
+  "purpose": "借鉴古籍、数字人文及通用文献应用的检索机制；不是传统术法证据库",
+  "eligible_for_rag": false,
+  "references": [
+    {"name": "CBETA Online 语意搜寻", "url": "https://archive2.cbeta.org/cn/node/6616", "observation": "面向现代问题检索相关经文、按部类限域，并将综合说明与原文入口分开。", "adaptation": "保持模块专书隔离，分别展示解答、逐字原文和出处。并未导入其受权利约束的文库。"},
+    {"name": "TongGu / CCU-RAG", "url": "https://arxiv.org/html/2407.03937v1", "observation": "将知识性问题转为结构化检索请求，再将所得资料与原问题一起用于回答。", "adaptation": "每个模块的 intake 生成候选古词；原问题仍保留；候选词不能作为证据。没有声称复现其模型训练或评测成绩。"},
+    {"name": "ACP-RAG (NAACL 2025)", "url": "https://aclanthology.org/2025.findings-naacl.46/", "code_url": "https://github.com/SCUT-DLVCLab/ACP-RAG", "observation": "古诗文应用联合语义及关键词检索，并筛选上下文。", "adaptation": "先实施原问题与古词多路查询、排名融合、来源范围复核。当前未配置向量模型，不能称为已经实现语义向量检索。"},
+    {"name": "Dify 父子分块检索", "url": "https://www.dify.ai/blog/introducing-parent-child-retrieval-for-enhanced-knowledge", "observation": "以小块定位，再取较大的父级内容作为上下文。", "adaptation": "复用本项目已有篇章扩展器；保留整篇或连续窗口，不为凑预算裁断原文。新增按日课已选篇目直接读原典。"},
+    {"name": "Anthropic Contextual Retrieval", "url": "https://www.anthropic.com/research/contextual-retrieval", "observation": "单一片段容易丢失所属文档语境；字面检索与其他召回可用排名融合。", "adaptation": "融合不同查询的名次，不直接混加不可比得分；保留版本、篇名、范围和原字。并未部署其上下文向量索引。"},
+    {"name": "Kanripo 周易正文目录", "url": "https://github.com/kanripo/KR1a0001", "observation": "正文按可定位的篇目文件组织，目录与文本关联。", "adaptation": "日课选章使用固定版本和篇目标识直达正文，不依赖模糊搜索挑另一篇。该网页不作为新增底本直接导入。"}
+  ],
+  "implemented": ["module_scoped_query_bridge", "original_query_retained", "multi_query_rank_fusion", "whole_section_context", "daily_selected_chapter_binding", "source_gloss_separation", "ai_semantic_review"],
+  "not_claimed": ["embedding_index_deployed", "all_books_collated", "expert_certification", "traditional_prediction_empirically_verified"]
+}

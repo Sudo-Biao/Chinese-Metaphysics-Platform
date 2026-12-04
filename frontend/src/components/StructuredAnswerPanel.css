@@ -1,0 +1,33 @@
+.structured-answer {
+  margin: 16px 0; padding: 20px 0; min-width: 0;
+  border-block: 1px solid var(--border); color: var(--text-secondary);
+  font: 14px/1.8 var(--font-sans); overflow-wrap: anywhere;
+}
+.structured-answer-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; }
+.structured-answer-heading h3 { margin: 0; color: var(--text-primary); font: 650 19px/1.5 var(--font-serif); }
+.structured-answer-verdict { color: var(--accent); font-size: 13px; font-weight: 600; }
+.structured-answer-origin { margin: 3px 0 14px; color: var(--text-muted); font-size: 12px; }
+.structured-answer-direct { margin: 0 0 16px; color: var(--text-primary); font-size: 16px; line-height: 1.85; font-weight: 550; }
+.structured-answer h4 { margin: 0 0 4px; font: 600 13px/1.6 var(--font-sans); color: var(--text-primary); }
+.structured-answer ol, .structured-answer ul { margin: 0; padding-left: 1.4em; }
+.structured-answer li + li { margin-top: 6px; }
+.structured-answer-actions strong { color: var(--text-primary); font-weight: 550; }
+.structured-answer-boundary { margin: 16px 0 0; padding: 10px 14px;  background: var(--bg-subtle); }
+.structured-answer-timing { margin: 12px 0; }
+.structured-answer-scope { margin: 14px 0 0; color: var(--text-muted); font-size: 12px; }
+.structured-answer-details { margin-top: 12px; }
+.structured-answer-details > summary { padding-block: 5px; cursor: pointer; font-size: 13px; color: var(--accent); }
+.structured-answer-details > summary span { color: var(--text-muted); }
+.structured-answer-evidence { margin-top: 10px; font-size: 13px; }
+.structured-answer-evidence p { margin: 0 0 8px; }
+.structured-answer-evidence ul { margin-top: 10px; color: var(--text-muted); }
+.structured-answer-basis { margin: 18px 0; }
+.structured-answer-basis > ul { list-style: none; padding: 0; }
+.structured-answer-basis > ul > li { padding: 10px 0; }
+.structured-answer-basis strong { display: block; color: var(--text-primary); font-weight: 550; margin-bottom: 4px; }
+.structured-answer-basis small { color: var(--text-muted); }
+.structured-answer-evidence > div + div { margin-top: 14px; }
+@media (max-width: 600px) {
+  .structured-answer { padding-block: 16px; }
+  .structured-answer-direct { font-size: 15px; }
+}

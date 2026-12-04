@@ -168,19 +168,19 @@ def test_overall_advice_correctness():
         'birth_year': 1990, 'gender': 'male', 'house_facing': '南',
     })
     data = r.json()['data']
-    if data['is_compatible']:
-        assert "相配，居住有利" in data['overall_advice'], \
-            f"is_compatible=True 但 overall_advice='{data['overall_advice']}'"
-    print(f"  ✓ 相配时 overall_advice 含'居住有利'")
+    assert data['is_compatible'] is True
+    assert data['overall_advice'] == data['compatibility'] and data['overall_advice'].startswith('相配｜')
+    assert '东四命' in data['overall_advice'] and '东四宅' in data['overall_advice']
+    assert '居住有利' not in data['overall_advice']
     
     # 不相配的情况
     r2 = client.post('/fengshui/analysis', json={
         'birth_year': 1990, 'gender': 'male', 'house_facing': '东南',
     })
     data2 = r2.json()['data']
-    if not data2['is_compatible']:
-        assert "不相配" in data2['overall_advice']
-    print(f"  ✓ 不相配时 overall_advice 含'不相配'")
+    assert data2['is_compatible'] is False
+    assert data2['overall_advice'] == data2['compatibility'] and data2['overall_advice'].startswith('不相配｜')
+    assert '东四命' in data2['overall_advice'] and '西四宅' in data2['overall_advice']
     print()
 
 

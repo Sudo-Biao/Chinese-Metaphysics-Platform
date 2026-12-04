@@ -25,7 +25,7 @@ CASES = [
 
 
 def _client():
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app)
 

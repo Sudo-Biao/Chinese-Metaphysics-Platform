@@ -45,6 +45,8 @@ def _wangshuai(branch: str, month_zhi: str, day_zhi: str) -> Dict[str, Any]:
         swx = _wx(src)
         if branch == src:
             force += 2; notes.append(f"临{label}")
+        elif swx == wx:
+            force += 1; notes.append(f"{label}比扶")
         elif WUXING_SHENG.get(swx) == wx:
             force += 1; notes.append(f"{label}生")
         elif WUXING_KE.get(swx) == wx:
@@ -76,61 +78,134 @@ def _entombed(branch: str, month_zhi: str, day_zhi: str) -> bool:
     return bool(day_zhi and _MU.get(wx) == day_zhi)
 
 
-def _locate_yong(yaos: List[Dict], spec: List[str]) -> Dict[str, Any]:
-    """据用神规范（六亲名 / 世爻 / 应爻）定位用神爻。"""
+def _locate_yong(yaos: List[Dict], spec: List[str],
+                 month_zhi: str = "", day_zhi: str = "",
+                 kong: Optional[List[str]] = None) -> Dict[str, Any]:
+    """定位用神并保留“两现”分歧，不把古法与反例压成单一权重。
+
+    《增删卜易·两现章》先列旺相、发动、不破、不空、不伤的传统取舍，
+    随即又记反取旬空、月破而验的占例。因此这里可以给工程主候选，但必须
+    同时返回全部候选及冲突状态，供最终裁决降低确定性。
+    """
     spec = spec or ["世爻"]
     primary = spec[0]
 
     if primary == "世爻":
         y = next((x for x in yaos if x.get("is_world")), None)
-        return {"yao": y, "name": "世爻", "liu_qin": y.get("liu_qin", "") if y else "", "fu": False}
+        return {"yao": y, "name": "世爻", "liu_qin": y.get("liu_qin", "") if y else "",
+                "fu": False, "candidates": [y] if y else [], "selection_status": "single",
+                "selection_policy": "本次按世爻定位；世爻所临六亲不是将该六亲全部改选为用神，另见同六亲不自动成为用神两现。"}
     if primary == "应爻":
         y = next((x for x in yaos if x.get("is_application")), None)
-        return {"yao": y, "name": "应爻", "liu_qin": y.get("liu_qin", "") if y else "", "fu": False}
+        return {"yao": y, "name": "应爻", "liu_qin": y.get("liu_qin", "") if y else "",
+                "fu": False, "candidates": [y] if y else [], "selection_status": "single",
+                "selection_policy": "本次按应爻定位；应爻所临六亲不是将该六亲全部改选为用神。"}
 
     # 六亲用神：可能多现，取持世 > 发动 > 临爻首现
     cand = [x for x in yaos if x.get("liu_qin") == primary]
     if not cand:
-        return {"yao": None, "name": primary, "liu_qin": primary, "fu": True}  # 伏神/不上卦
-    chosen = next((x for x in cand if x.get("is_world")), None) \
-        or next((x for x in cand if x.get("is_changing")), None) \
-        or cand[0]
-    return {"yao": chosen, "name": primary, "liu_qin": primary, "fu": False}
+        return {"yao": None, "name": primary, "liu_qin": primary, "fu": True,
+                "candidates": [], "selection_status": "absent"}  # 伏神/不上卦
+
+    kong = kong or []
+    ranked = []
+    for yao in cand:
+        state = _role_state(yao, month_zhi, day_zhi, kong)
+        # This is the received-rule ordering, not a universal truth.  Position
+        # is only a deterministic tie breaker and carries no classical weight.
+        traditional_rank = (
+            1 if state.get("force", 0) >= 1 else 0,
+            1 if state.get("is_dong") else 0,
+            0 if state.get("yuepo") else 1,
+            0 if state.get("is_kong") else 1,
+            0 if state.get("entombed") else 1,
+            -int(state.get("position", 0)),
+        )
+        ranked.append((traditional_rank, yao, state))
+    ranked.sort(key=lambda item: item[0], reverse=True)
+    chosen = ranked[0][1]
+    return {
+        "yao": chosen, "name": primary, "liu_qin": primary, "fu": False,
+        "candidates": cand,
+        "candidate_states": [item[2] for item in ranked],
+        "selection_status": "single" if len(cand) == 1 else "multiple_with_classical_counterexample",
+        "selection_policy": (
+            "工程主候选依《增删卜易》所述古法次序；原书紧接反取空破验例，"
+            "故不得把主候选当成唯一确定用神。"
+        ),
+    }
 
 
 def _role_state(yao: Optional[Dict], month_zhi: str, day_zhi: str,
                 kong: List[str]) -> Dict[str, Any]:
     """评一爻（用神/原神/忌神）之完整状态。"""
     if not yao:
-        return {"present": False, "desc": "不上卦（伏藏）"}
-    branch = yao.get("branch", "")
+        return {"present": False, "desc": "本卦未现；伏神与日月作用另核，不能据此断定已经伏藏"}
+    branch = yao.get("branch") or yao.get("dizhi", "")
     ws = _wangshuai(branch, month_zhi, day_zhi)
-    is_kong = yao.get("kong_wang") or (branch in (kong or []))
+    raw_kong = bool(yao.get("kong_wang") or (branch in (kong or [])))
     is_dong = bool(yao.get("is_changing"))
     entomb = _entombed(branch, month_zhi, day_zhi)
+    # 《增删卜易》不把空、破、日冲作无条件标签：旺/动/得扶可不为空，
+    # 日冲旺静为暗动、冲衰静才为日破；临日可救月破。保留 raw 状态
+    # 便于审计，同时给出本轮裁决使用的 effective 状态。
+    day_clash_status = ""
+    if ws["ripo"] and not is_dong:
+        seasonally_supported = any(
+            note in ("临月建", "月建生", "月建比扶") for note in ws["notes"]
+        )
+        day_clash_status = "暗动" if (seasonally_supported or ws["force"] >= 1) else "日破"
+    effectively_active = is_dong or day_clash_status == "暗动"
+    kong_rescued_by = []
+    if raw_kong and is_dong:
+        kong_rescued_by.append("动不为空")
+    if raw_kong and ws["force"] >= 1:
+        kong_rescued_by.append("旺不为空")
+    if raw_kong and ws["ripo"]:
+        kong_rescued_by.append("冲空则实")
+    effective_kong = raw_kong and not kong_rescued_by
+    month_break_rescued_by = []
+    if ws["yuepo"] and branch == day_zhi:
+        month_break_rescued_by.append("临日辰扶起")
+    effective_yuepo = ws["yuepo"] and not month_break_rescued_by
     # 动而化回头生克 / 进退
     hua = ""
     if is_dong and yao.get("changed_branch"):
         cb = yao["changed_branch"]
         ow, cw = _wx(branch), _wx(cb)
         if WUXING_SHENG.get(cw) == ow:
-            hua = "化回头生（吉）"
+            hua = "化回头生"
         elif WUXING_KE.get(cw) == ow:
-            hua = "化回头克（凶）"
+            hua = "化回头克"
         elif cb == branch:
             hua = "化伏吟"
         elif _CHONG.get(cb) == branch:
             hua = "化反吟（冲）"
         elif ow == cw:
-            hua = "化进/退神"
+            advances = {("寅", "卯"), ("巳", "午"), ("申", "酉"), ("亥", "子"),
+                        ("丑", "辰"), ("辰", "未"), ("未", "戌")}
+            if (branch, cb) in advances:
+                hua = "化进神"
+            elif (cb, branch) in advances:
+                hua = "化退神"
+            else:
+                hua = "同五行动变，非所选进退神表"
     return {
         "present": True, "branch": branch, "wuxing": _wx(branch),
         "liu_qin": yao.get("liu_qin", ""),
         "position": yao.get("position", 0),
         "wangshuai": ws["label"], "force": ws["force"], "ws_notes": ws["notes"],
-        "is_kong": bool(is_kong), "is_dong": is_dong,
-        "yuepo": ws["yuepo"], "ripo": ws["ripo"], "entombed": entomb,
-        "hua": hua,
+        "is_kong": bool(effective_kong), "is_kong_raw": raw_kong,
+        "void_status": ("有效空亡" if effective_kong else
+                        ("有空象但本层被扶起" if raw_kong else "不空")),
+        "void_rescued_by": kong_rescued_by,
+        "is_dong": is_dong, "is_effectively_active": effectively_active,
+        "yuepo": bool(effective_yuepo), "yuepo_raw": ws["yuepo"],
+        "month_break_rescued_by": month_break_rescued_by,
+        "ripo": day_clash_status == "日破", "day_clash_raw": ws["ripo"],
+        "day_clash_status": day_clash_status, "entombed": entomb,
+        "hua": hua, "changed_branch": yao.get("changed_branch", ""),
+        "day_branch": day_zhi, "month_branch": month_zhi,
         "liu_shen": yao.get("liu_shen", ""),
     }
 
@@ -139,7 +214,8 @@ def _strong(state: Dict[str, Any]) -> bool:
     """该爻是否有力（旺相且不空不破不墓）。"""
     if not state.get("present"):
         return False
-    if state.get("is_kong") or state.get("yuepo") or state.get("entombed"):
+    if (state.get("is_kong") or state.get("yuepo") or state.get("ripo")
+            or state.get("entombed")):
         return False
     return state.get("force", 0) >= 1
 
@@ -150,16 +226,22 @@ def analyze_zonghe_duan(yaos: List[Dict], yong_shen_spec: List[str],
                         topic: str = "") -> Dict[str, Any]:
     """六爻综合断卦总入口。"""
     kong = kong or []
-    loc = _locate_yong(yaos, yong_shen_spec)
+    loc = _locate_yong(yaos, yong_shen_spec, month_zhi, day_zhi, kong)
     yong_yao = loc["yao"]
 
     if not yong_yao:
         return {
-            "available": True, "yong_shen": loc["name"], "fu_shen": True,
-            "verdict": f"用神（{loc['name']}）不上卦、伏而不现——其事隐伏未发，"
-                       f"须看伏神得提拔出伏之时方有应，目下未可遽断。",
-            "conclusion": "待时", "confidence": "低",
-            "roles": {}, "reasoning": ["用神不上卦，伏藏待出。"],
+            "available": True, "yong_shen": loc["name"], "fu_shen": None,
+            "selection_status": "absent", "hidden_location_pending": True,
+            "verdict": f"用神（{loc['name']}）在本卦未现；须依本宫纳甲定位伏神，"
+                       "取得飞伏位置及日月动爻条件后才能分析，不由未现推成已经伏藏。",
+            "conclusion": "待定位", "confidence": "未评定",
+            "roles": {}, "reasoning": ["本卦未现，飞伏位置待核；不推断现实事项隐伏或必待某时。"],
+            "decision_model": {
+                "type": "conditional_rule_graph", "canonical_single_standard": False,
+                "evidence_rule_ids": ["liuyao-void-conditional"],
+                "limitations": ["未完成伏神飞伏生克与出伏应期的全卦例回归"],
+            },
         }
 
     yong_wx = yong_yao.get("element") or _wx(yong_yao.get("branch", ""))
@@ -178,113 +260,48 @@ def analyze_zonghe_duan(yaos: List[Dict], yong_shen_spec: List[str],
     yuan_state = _role_state(_first_by_wx(yuan_wx), month_zhi, day_zhi, kong)
     ji_state = _role_state(_first_by_wx(ji_wx), month_zhi, day_zhi, kong)
     chou_state = _role_state(_first_by_wx(chou_wx), month_zhi, day_zhi, kong)
+    role_candidates = {"用神": loc.get("candidate_states") or [yong_state]}
+    for role, wx in (("原神", yuan_wx), ("忌神", ji_wx), ("仇神", chou_wx)):
+        role_candidates[role] = [_role_state(y, month_zhi, day_zhi, kong) for y in yaos
+                                if (y.get("element") or _wx(y.get("branch") or y.get("dizhi", ""))) == wx]
 
-    # ── 断卦逻辑 ──
-    reasoning: List[str] = []
-    score = 0
-
-    # 1) 用神本体
-    yname = loc["name"] + (f"（{yong_state['liu_qin']}{yong_state['branch']}）" if yong_state.get("liu_qin") else f"（{yong_state['branch']}）")
-    if _strong(yong_state):
-        score += 2
-        reasoning.append(f"用神{yname}{yong_state['wangshuai']}（{('、'.join(yong_state['ws_notes']) or '得气')}），用神有力，事有根基。")
-    else:
-        bad = []
-        if yong_state.get("is_kong"): bad.append("空亡")
-        if yong_state.get("yuepo"): bad.append("月破")
-        if yong_state.get("entombed"): bad.append("入墓")
-        if yong_state.get("force", 0) < 0: bad.append(yong_state["wangshuai"])
-        score -= 2
-        reasoning.append(f"用神{yname}{('、'.join(bad) or '失气')}——用神无力，事乏根基，须赖原神生扶或日月填实。")
-
-    # 用神动化
-    if yong_state.get("hua"):
-        if "吉" in yong_state["hua"]:
-            score += 1; reasoning.append(f"用神发动{yong_state['hua']}，吉象增益。")
-        elif "凶" in yong_state["hua"]:
-            score -= 2; reasoning.append(f"用神发动{yong_state['hua']}，反伤其本，凶。")
-        elif "反吟" in yong_state["hua"]:
-            score -= 1; reasoning.append("用神化反吟，事多反复。")
-        elif "伏吟" in yong_state["hua"]:
-            score -= 1; reasoning.append("用神化伏吟，事滞呻吟难展。")
-
-    # 2) 原神（生用神）
-    if yuan_state.get("present"):
-        if yuan_state.get("is_dong") and _strong(yuan_state):
-            score += 2; reasoning.append(f"原神（{yuan_state['liu_qin']}{yuan_state['branch']}）发动且{yuan_state['wangshuai']}，生扶用神有力——大吉、有救。")
-        elif yuan_state.get("is_dong"):
-            score += 1; reasoning.append(f"原神发动而力弱（{yuan_state['wangshuai']}{'·空' if yuan_state['is_kong'] else ''}），有心生扶而力不足。")
-        elif _strong(yuan_state):
-            score += 1; reasoning.append(f"原神（{yuan_state['liu_qin']}{yuan_state['branch']}）{yuan_state['wangshuai']}静守，为用神之后援。")
-        else:
-            reasoning.append(f"原神休囚{'·空' if yuan_state['is_kong'] else ''}，生扶之力薄。")
-    else:
-        reasoning.append("原神不上卦，用神缺生扶之源。")
-
-    # 3) 忌神（克用神）
-    if ji_state.get("present"):
-        if ji_state.get("is_dong") and _strong(ji_state):
-            score -= 3; reasoning.append(f"⚠ 忌神（{ji_state['liu_qin']}{ji_state['branch']}）发动且{ji_state['wangshuai']}，克伤用神有力——此为大忌，主败、主灾。")
-        elif ji_state.get("is_dong"):
-            score -= 1; reasoning.append(f"忌神发动而力弱（{ji_state['wangshuai']}{'·空' if ji_state['is_kong'] else ''}），克力有限，为患不深。")
-        elif _strong(ji_state):
-            score -= 1; reasoning.append(f"忌神（{ji_state['liu_qin']}{ji_state['branch']}）{ji_state['wangshuai']}但静而不动，暂未发难，伏患宜防。")
-        else:
-            reasoning.append("忌神休囚不动，不能为害。")
-    else:
-        reasoning.append("忌神不上卦，无克用之患。")
-
-    # 4) 仇神（生忌神/克原神）
-    if chou_state.get("present") and chou_state.get("is_dong") and _strong(chou_state):
-        score -= 1; reasoning.append(f"仇神（{chou_state['liu_qin']}{chou_state['branch']}）发动，党助忌神、克制原神，助纣为虐。")
-
-    # 5) 世应
+    from .conditional_decision import decide_roles, role_effect
+    from .hidden_tomb_conditions import enrich_role_tombs
+    moving_states = [_role_state(y, month_zhi, day_zhi, kong) for y in yaos]
+    enrich_role_tombs(role_candidates, moving_states)
+    roles = {"用神": yong_state, "原神": yuan_state, "忌神": ji_state, "仇神": chou_state}
+    enrich_role_tombs({k:[v] for k,v in roles.items() if v.get('present')}, moving_states)
+    candidate_branches = []
+    for state in role_candidates["用神"]:
+        effect = role_effect(state, "用神")
+        candidate_branches.append({
+            "position": state.get("position"), "branch": state.get("branch"),
+            "wangshuai": state.get("wangshuai"), "is_dong": state.get("is_dong"),
+            "day_clash_status": state.get("day_clash_status", ""),
+            "adverse": [label for key, label in (("is_kong", "旬空"), ("yuepo", "月破"),
+                        ("entombed", "入墓"), ("ripo", "日破")) if state.get(key)],
+            "effective": effect["effective"], "effect": effect})
+    decision = decide_roles(roles, role_candidates=role_candidates, yong_candidates=candidate_branches)
     world = next((y for y in yaos if y.get("is_world")), None)
     appl = next((y for y in yaos if y.get("is_application")), None)
     shiying = ""
     if world and appl:
-        wwx, awx = _wx(world.get("branch", "")), _wx(appl.get("branch", ""))
-        if WUXING_KE.get(wwx) == awx:
-            shiying = "世克应——我处主动、事在掌控，求谋多由我得。"
-        elif WUXING_KE.get(awx) == wwx:
-            shiying = "应克世——对方占先、我受其制，谋事费力。"
-        elif WUXING_SHENG.get(awx) == wwx:
-            shiying = "应生世——对方助我、外来有援，事多顺遂。"
-        elif WUXING_SHENG.get(wwx) == awx:
-            shiying = "世生应——我付出于人、为他人作嫁。"
-        else:
-            shiying = "世应比和——彼此和顺、其事易谐。"
-
-    # ── 结论 ──
-    if score >= 3:
-        conclusion, conf = "吉", "高" if score >= 5 else "中"
-        verdict = "用神得时得地、生扶有力，所占之事可成、吉。"
-    elif score >= 1:
-        conclusion, conf = "偏吉", "中"
-        verdict = "用神尚可、吉多于凶，事可成而须费些周折。"
-    elif score >= -1:
-        conclusion, conf = "中（吉凶参半）", "中"
-        verdict = "吉凶相参、成败各半，须待日月引动、看应期消息方明。"
-    elif score >= -3:
-        conclusion, conf = "偏凶", "中"
-        verdict = "用神乏力或忌神得势，事多阻逆、凶多于吉，宜守不宜进。"
-    else:
-        conclusion, conf = "凶", "高" if score <= -5 else "中"
-        verdict = "用神无力、忌神动克，所占之事难成、凶，宜及早避让改图。"
-
+        wwx = _wx(world.get("branch") or world.get("dizhi", ""))
+        awx = _wx(appl.get("branch") or appl.get("dizhi", ""))
+        relation = ("世克应" if WUXING_KE.get(wwx) == awx else
+                    "应克世" if WUXING_KE.get(awx) == wwx else
+                    "应生世" if WUXING_SHENG.get(awx) == wwx else
+                    "世生应" if WUXING_SHENG.get(wwx) == awx else "世应比和")
+        shiying = relation + "；这里只确认五行方向，实际作用须合各爻动静、空破与所占事项。"
     return {
-        "available": True,
-        "yong_shen": loc["name"], "yong_liuqin": yong_state.get("liu_qin", ""),
-        "yong_wx": yong_wx,
-        "fu_shen": False,
-        "roles": {
-            "用神": yong_state, "原神": yuan_state,
-            "忌神": ji_state, "仇神": chou_state,
-        },
+        "available": True, "yong_shen": loc["name"], "yong_liuqin": yong_state.get("liu_qin", ""),
+        "yong_wx": yong_wx, "fu_shen": False, "roles": roles,
+        "role_candidates": role_candidates,
         "role_wx": {"原神": yuan_wx, "忌神": ji_wx, "仇神": chou_wx},
-        "reasoning": reasoning,
-        "shiying": shiying,
-        "score": score,
-        "conclusion": conclusion, "confidence": conf,
-        "verdict": verdict + (("　" + shiying) if shiying else ""),
+        "reasoning": decision["conditions"] + decision["unresolved_conditions"],
+        "shiying": shiying, "score": None, "diagnostic_score": None, "diagnostic_only": True,
+        "yong_candidates": candidate_branches, "selection_status": loc.get("selection_status", "single"),
+        "selection_policy": loc.get("selection_policy", "单一用神直接定位"),
+        "conclusion": decision["conclusion"], "confidence": "未评定",
+        "verdict": decision["verdict"], "decision_model": decision,
     }

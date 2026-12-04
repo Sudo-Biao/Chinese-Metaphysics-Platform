@@ -33,25 +33,26 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
     sp = chart.get("special_patterns", {}) or {}
     bits = []
     pat = ge.get("pattern", chart.get("pattern", ""))
+    conditional = ge.get('condition_evaluation') or gcb.get('condition_evaluation') or {}
     if pat:
-        bits.append(f"本命{pat}，{ge.get('status','') or '格局'}，品评「{ge.get('quality','中')}」")
+        bits.append(f"格局候选{pat}，{conditional['status']}" if conditional else
+                    f"本命{pat}，{ge.get('status','') or '格局'}，品评「{ge.get('quality','中')}」")
+    if conditional.get('interaction'):
+        bits.append(conditional['interaction'])
     if ge.get("cheng_hit"):
         bits.append("成于：" + "、".join(ge["cheng_hit"][:2]))
     if ge.get("po_hit"):
         bits.append("破于：" + "、".join(ge["po_hit"][:2]))
     if ge.get("jiu") and ge.get("po_hit"):
-        bits.append("救应：" + ge["jiu"].split("；")[0].split("。")[0])
+        bits.append("救应：" + ge["jiu"])
     matched = sp.get("matched", []) or []
-    aus = [m["name"] for m in matched if m.get("auspicious")]
-    inaus = [m["name"] for m in matched if not m.get("auspicious")]
-    if aus:
-        bits.append("更得吉局：" + "、".join(aus[:3]))
-    if inaus:
-        bits.append("然带凶局：" + "、".join(inaus[:3]))
+    if matched:
+        bits.append("另见结构候选：" + "、".join(m['name'] for m in matched)
+                    + "，按各项透藏、位置、破格与救应合参，不以命中数量定高下")
     lenses.append({
         "id": "geju", "title": "格局成败", "icon": "◈",
         "modules": ["格局评定", "成破救应", "特殊格局"],
-        "text": "从格局成败论——" + "；".join(bits) + "。此定一命之高低贵贱、成败枢机。",
+        "text": "从格局成败论——\n\n" + "\n\n".join(bits) + "\n\n结构核对不等于轻重与制化有效性已经裁决。",
     })
 
     # ② 强弱用神视角
@@ -66,8 +67,8 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
     if ys.get("yong_shen_wx"):
         bits.append(f"取{ys['yong_shen_wx']}为用、喜{ys.get('xi_shen_wx','')}、忌{ys.get('ji_shen_wx','')}")
     if th.get("primary"):
-        bits.append(f"调候须{th['primary']}"
-                    + ("（在局，气候得调）" if th.get("primary_in_chart") else "（不上卦，待运补）"))
+        bits.append(f"调候候选{th['primary']}"
+                    + ("（盘中有此干，须分透藏与作用条件）" if th.get("primary_in_chart") else "（本盘未见，不能据此直接论运）"))
     lenses.append({
         "id": "qiangruo", "title": "强弱用神", "icon": "☯",
         "modules": ["日主旺衰", "用神喜忌", "调候"],
@@ -143,7 +144,7 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
     if ty.get("label"):
         bits.append(f"胎元{ty['label']}（受胎之根）")
     if rys.get("phase"):
-        bits.append(f"人元{rys['phase']}（月令司权之神）")
+        bits.append(f"人元{rys['phase']}；具名分日表比较，非唯一司令判决")
     lenses.append({
         "id": "gongwei", "title": "宫位根基", "icon": "宫",
         "modules": ["命宫", "身宫", "胎元", "人元司令"],
@@ -163,7 +164,7 @@ def build_perspectives(chart: Dict[str, Any]) -> Dict[str, Any]:
             tbits.append("近年：" + "、".join(f"{r['year']}{r['ganzhi']}({r['quality']})" for r in rec[:4]))
         txt = ("从运程时序论——" + "；".join(tbits) +
                "。先天定格局高低，后天之大运流年定其何时起伏、何事应验；" +
-               (cf.get("suiyun_brief", "")[:36] if cf.get("suiyun_brief") else "岁运相参，趋吉避凶在乎其时。"))
+               (cf.get("suiyun_brief", "") if cf.get("suiyun_brief") else "岁运相参，趋吉避凶在乎其时。"))
     else:
         txt = "从运程时序论——未输入完整生辰或无法起运；补全生辰即可断现行大运、流年与近年运势，知命局何时起伏。"
     lenses.append({

@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-11-06",
+  "policy": "补证线索与正式证据分库。网页齐备不等于古籍全本；须核版、目录、正文、经注层次和授权，方可另行审批入库。不可把候选材料直接绑定为 S 引文。",
+  "sources": [
+    {
+      "id":"ziwei-quanshu-juan1-7913704", "work_ids":["ziwei-quanshu"], "title":"紫微斗数全书·卷一电子传本",
+      "kind":"electronic_transcription_candidate", "source_url":"https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷一&oldid=7913704",
+      "revision_id":"7913704", "license":"CC-BY-SA-4.0", "attribution":"维基文库贡献者；固定修订7913704；保留署名及相同方式共享。",
+      "license_evidence":"https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷一&oldid=7913704",
+      "observed":"公开三卷电子传本之一，含诸星问答。与明刊七卷本不同，不认作同一目录。",
+      "next_actions":["核全页篇界并归档","逐星与原刊校勘"], "eligible_for_rag":false,"text_complete":false,"collation_complete":false
+    },
+    {
+      "id":"ziwei-quanshu-juan2-1963110", "work_ids":["ziwei-quanshu"], "title":"紫微斗数全书·卷二十二宫电子传本",
+      "kind":"electronic_transcription_candidate", "source_url":"https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷二&oldid=1963110",
+      "revision_id":"1963110", "license":"CC-BY-SA-4.0", "attribution":"维基文库贡献者；固定修订1963110；保留署名及相同方式共享。",
+      "license_evidence":"https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷二&oldid=1963110",
+      "observed":"安身命例及十二宫各星完整条文；不是明刊七卷版本目录的第二卷对应证明。",
+      "next_actions":["逐宫逐星核文本边界","保留历史断语，不直接转成个人事实"], "eligible_for_rag":false,"text_complete":false,"collation_complete":false
+    },
+    {
+      "id":"ziwei-quanshu-juan3-2268626", "work_ids":["ziwei-quanshu"], "title":"紫微斗数全书·卷三电子传本",
+      "kind":"electronic_transcription_candidate", "source_url":"https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷三&oldid=2268626",
+      "revision_id":"2268626", "license":"CC-BY-SA-4.0", "attribution":"维基文库贡献者；固定修订2268626；保留署名及相同方式共享。",
+      "license_evidence":"https://zh.wikisource.org/w/index.php?title=紫微斗數全書/卷三&oldid=2268626",
+      "observed":"含谈星、限运和同垣各司条件；公开三卷电子传本之一，不等于影印校本。",
+      "next_actions":["核全页二十篇起讫","区分命宫、官禄及不同限运条件"], "eligible_for_rag":false,"text_complete":false,"collation_complete":false
+    },
+    {
+      "id": "xieji-juan14-wikisource-627109-candidate",
+      "work_ids": ["xieji-bianfang"],
+      "title": "钦定协纪辨方书 · 卷十四年表一对读线索",
+      "kind": "electronic_transcription_candidate",
+      "source_url": "https://zh.wikisource.org/w/index.php?title=欽定協紀辨方書_(四庫全書本)/卷14&oldid=627109",
+      "revision_id": "627109",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "维基文库贡献者；固定修订627109；原著公有领域，电子编排保留署名与相同方式共享。",
+      "license_evidence": "https://zh.wikisource.org/w/index.php?title=欽定協紀辨方書_(四庫全書本)/卷14&oldid=627109",
+      "observed": "2026-11-10已归档固定修订627109的完整网页及7491字符阅读文本，核对甲子至癸酉十个年表次序，建立分项目录。图片异体字以明确图字占位保留，不假称完成字形校勘。仅补证阅读，不替换Kanripo缺卷十四的底本，不进入AI正式引文；电子表内疑似错字及原表排布仍须影印逐项校对。",
+      "access_status": "fixed_revision_archived_with_glyph_markers_2026-11-10",
+      "next_actions": ["核对该电子卷与文渊阁影印的页叶和表格次序", "图字占位须对原图逐字校读", "逐项核对年表方位与表格列次；不因页面下载完整而改为全书校勘完成"],
+      "eligible_for_rag": false,
+      "text_complete": false,
+      "collation_complete": false
+    },
+    {
+      "id": "ziwei-jp-national-archives-1078787",
+      "work_ids": ["ziwei-quanshu"],
+      "title": "新鋟希夷陳先生紫微斗数全書 · 日本国立公文书馆",
+      "kind": "library_catalog_candidate",
+      "source_url": "https://www.digital.archives.go.jp/file/1078787",
+      "observed": "检索所得馆藏著录为明刊、2 册 7 卷，索书号子０６０－０００１，红叶山文库旧藏。与现存电子全览的 3 个卷级单元不同，不能认作同一完整目录。本次直接访问返回 403，未下载影像。元数据 CC0 不等于影像使用条款已核。",
+      "access_status": "catalog_index_seen_direct_access_denied_2026-11-06",
+      "next_actions": ["在馆方允许的访问方式下核对七卷卷端、尾叶和两册装订次序", "先核影像授权，元数据授权不替代影像授权", "取得允许使用的全本后逐页转录校勘；不以现存三卷电子文本代替七卷底本"],
+      "eligible_for_rag": false,
+      "text_complete": false,
+      "collation_complete": false
+    },
+    {
+      "id": "zengshan-buyi-wikisource-2572918-catalog",
+      "work_ids": ["zengshan-buyi"],
+      "title": "增删卜易 · 维基文库四卷电子文本线索",
+      "kind": "electronic_catalog_candidate",
+      "source_url": "https://zh.wikisource.org/w/index.php?oldid=2572918&title=增刪卜易",
+      "observed": "2026-11-17固定修订下载成功，核修订2572918、CC BY-SA 4.0及原网页摘要。古序与四卷连续正文128516字已转TXT，现代录入说明、原剑增订及导航4259字另存、不索引为古文。以独立电子版本zengshan-buyi-wikisource-2572918接入整卷阅读及27个明确题头的整章检索；原页自述未仔细校对，尚不认作影印校本，且不覆盖1925六卷扫描/OCR。此候选记录本身仍非S类引文。",
+      "access_status": "fixed_revision_downloaded_text_isolated_2026-11-17",
+      "access_history": ["fixed_revision_revisit_unavailable_2026-11-06"],
+      "next_actions": ["逐章逐卦例与明确刊本校勘，记录疑字异文，不能拼接不同版", "补核未有明确HTML题头的章节起讫，不把猜测篇界称为完整专章"],
+      "eligible_for_rag": false,
+      "text_complete": false,
+      "collation_complete": false
+    },
+    {
+      "id": "qiongtong-wikisource-2294674",
+      "work_ids": ["qiongtong-baojian"],
+      "title": "穷通宝鉴",
+      "kind": "electronic_transcription_candidate",
+      "source_url": "https://zh.wikisource.org/w/index.php?title=穷通宝鉴&oldid=2294674",
+      "revision_id": "2294674",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "维基文库贡献者；固定修订 2294674",
+      "license_evidence": "https://zh.wikisource.org/w/index.php?title=穷通宝鉴&oldid=2294674",
+      "observed": "核到五行总论、十干分论及十干四季章节；原网页标有私用区字符，仍需字形和命例表格校勘。",
+      "next_actions": ["提取固定修订完整网页正文及目录", "与现存 1926 年合刊上下卷逐章对照", "保留异文，不与徐乐吾评注本拼接"],
+      "eligible_for_rag": false,
+      "text_complete": false,
+      "collation_complete": false
+    },
+    {
+      "id": "ditiansui-chanwei-wikisource-2600158",
+      "work_ids": ["ditiansui-renzhu"],
+      "title": "滴天髓阐微",
+      "kind": "electronic_transcription_candidate",
+      "source_url": "https://zh.wikisource.org/w/index.php?title=滴天髓闡微&oldid=2600158",
+      "revision_id": "2600158",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "维基文库贡献者；固定修订 2600158",
+      "license_evidence": "https://zh.wikisource.org/w/index.php?title=滴天髓闡微&oldid=2600158",
+      "observed": "目录含通神论 34 节、六亲论 29 节；正文显式区分原注与任氏曰。末部可见疑似转录讹字，不能因网页篇幅长而视为定本。",
+      "next_actions": ["提取整页并核对 63 个分节", "寻找并核对任氏注文的对应刊本", "分别标注本文、原注、任氏注及命例，不用明代滴天髓扫描替代任注"],
+      "eligible_for_rag": false,
+      "text_complete": false,
+      "collation_complete": false
+    },
+    {
+      "id": "ziping-ntl-1926-catalog",
+      "work_ids": ["yuanhai-ziping", "ziping-zhenquan"],
+      "title": "渊海子平子平真诠 · 台湾馆藏合刊",
+      "kind": "library_catalog_candidate",
+      "source_url": "https://taiwanebook.ncl.edu.tw/zh-tw/book/NTL-9900014379",
+      "related_urls": ["https://commons.wikimedia.org/wiki/File:NTL-9900014380_淵海子平子平真詮_v.2.pdf"],
+      "observed": "馆藏第一册登记 1926 年、207 页；Commons 第二册登记 164 页。与本地国图合刊的 87/75 个 PDF 页面不是同一数字对象，不能相互覆盖。馆方网页注明仅供浏览、禁止转载，尚不授权抓取其影像。",
+      "next_actions": ["在授权许可范围内核对目录是否含渊海卷一至三", "区分馆藏页数、叶数、PDF 页面数", "先核影像使用条款，不绕过访问限制"],
+      "eligible_for_rag": false,
+      "text_complete": false,
+      "collation_complete": false
+    },
+    {
+      "id": "qimen-tongzong-1925-candidate",
+      "work_ids": ["qimen-tongzong"],
+      "title": "奇门遁甲统宗 · 1925 年文明书局",
+      "kind": "scan_catalog_candidate",
+      "source_url": "https://commons.wikimedia.org/wiki/File:NLC416-12jh003951-48665_奇門遁甲統宗.pdf",
+      "observed": "408 页公版影印已归档为 qimen-tongzong-1925，固定来源页修订808972455；原 PDF 摘要 08b041e0863c2c81ae8be525f68288a81e54fe9b17186716ebe707bb345a0da6。全部页面已有独立机器转录及 TXT/JSON 导出，不写入已核原文检索。已抽查置闰法、阳二局及卷一至四终，仍非全书校勘。",
+      "next_actions": ["核对十二卷全部起讫、序跋、叶码和缺叶", "按原图结构处理十八局盘式，不把线性 OCR 当作盘面", "逐字核对并区分不同定局流派"],
+      "eligible_for_rag": false,
+      "text_complete": false,
+      "collation_complete": false
+    }
+  ]
+}

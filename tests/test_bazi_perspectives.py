@@ -5,7 +5,7 @@ from core.bazi.perspectives import build_perspectives
 
 
 def _chart(p=None):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     body = {"year": 1988, "month": 2, "day": 15, "hour": 10, "gender": "male", "is_lunar": False}

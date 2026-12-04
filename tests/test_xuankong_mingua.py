@@ -37,7 +37,7 @@ def test_double_lucky_is_wang_and_ming_ji():
 
 
 def test_in_api():
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     d = c.post("/api/v1/fengshui/xuankong",

@@ -13,18 +13,32 @@ All endpoints stream Server-Sent Events (SSE).
 """
 from __future__ import annotations
 import json
-try:
-    from lunar_python import Lunar as _LunarLib
-except ImportError:
-    _LunarLib = None
+import math
+import re
 import httpx
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
-from typing import Optional, List, Dict, Any
-from datetime import datetime
+from starlette.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field, model_validator
+from typing import Optional, List, Dict, Any, Literal
+from datetime import date, datetime
+from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
+from config import settings
+from core.llm_protocol import openai_payload, report_usage, transport_failure_metadata, provider_error_event, connection_error_event
 
 from models.common import ApiResponse
+from models.bazi import BaziRequest
+from core.consultation.evidence import is_bazi_question
+from core.consultation.modules import profile as evidence_profile, route_question, public_modules
+from core.consultation.calculations import recompute_context
+from api.consultation_stream import modular_consultation_stream, workflow_profile, heartbeat_stream
+from core.localization import CANONICAL_LOCALE, get_localization_service, normalize_locale
+from core.outbound_security import (
+    UnsafeOutboundUrl,
+    is_loopback_client,
+    validate_outbound_base_url,
+)
 
 router = APIRouter(prefix="/agent", tags=["AI命理顾问"])
 
@@ -40,7 +54,7 @@ PROVIDER_DEFAULTS = {
     },
     "deepseek": {
         "base_url": "https://api.deepseek.com/v1/chat/completions",
-        "model":    "deepseek-chat",
+        "model":    "deepseek-flash",
         "style":    "openai",
     },
     "openai": {
@@ -61,6 +75,50 @@ PROVIDER_DEFAULTS = {
 }
 
 
+def _server_llm_config() -> dict:
+    """A server credential is never combined with client-controlled URLs/models."""
+    url = settings.deepseek_base_url.strip().rstrip("/")
+    parsed = urlsplit(url)
+    if (parsed.scheme != "https" or parsed.netloc != "api.deepseek.com"
+            or parsed.query or parsed.fragment
+            or parsed.path not in ("", "/v1", "/chat/completions", "/v1/chat/completions")):
+        raise HTTPException(status_code=503, detail="服务端模型地址需要管理员核对")
+    return {"provider": "deepseek", "key": settings.deepseek_api_key.strip(),
+            "base_url": url if url.endswith("/chat/completions") else url + "/chat/completions",
+            "model": settings.deepseek_model.strip(), "style": "openai", "server_managed": True,
+            "agent_model": settings.deepseek_agent_model.strip() or settings.deepseek_model.strip(),
+            "consultation_reasoning": settings.deepseek_agent_reasoning}
+
+
+@router.get("/config", response_model=ApiResponse, summary="服务端模型可用状态（不含密钥）")
+async def server_model_status():
+    cfg = _server_llm_config()
+    return ApiResponse(success=True, data={"available": bool(cfg["key"] and cfg["model"]),
+        "provider": cfg["provider"], "model": cfg["model"], "server_managed": True,
+        "consultation_model": cfg['agent_model'], "consultation_reasoning": cfg['consultation_reasoning'],
+        "note": "仅表示已配置，调用是否成功仍须实测；密钥不会发往浏览器。"})
+
+
+class NatalInterpretRequest(BaseModel):
+    birth: BaziRequest
+    report_id: str = Field(pattern=r"^[a-f0-9]{64}$")
+    topics: Optional[List[Literal["overview", "career", "wealth", "relationships", "cycles"]]] = Field(default=None, min_length=1, max_length=5)
+
+
+@router.post("/bazi-report", response_model=ApiResponse, summary="八字本命详解 · 逐题据盘白话合参")
+async def interpret_bazi_report(req: NatalInterpretRequest):
+    from api.bazi import build_chart_result
+    from core.bazi.natal_report_agent import interpret_natal_report
+    if not req.birth.analysis_time:
+        raise HTTPException(422, "请使用本次排盘记录的分析时刻")
+    cfg = _server_llm_config()
+    result = await run_in_threadpool(build_chart_result, req.birth)
+    report = result.data.get("natal_report") or {}
+    if report.get("report_id") != req.report_id:
+        raise HTTPException(409, "盘面或规则版本已变化，请重新排盘再解读。")
+    return ApiResponse(success=True, data=await interpret_natal_report(report, cfg, topics=req.topics))
+
+
 def _get_llm_config(request: Request) -> dict:
     """
     Read LLM config from request headers.
@@ -74,11 +132,29 @@ def _get_llm_config(request: Request) -> dict:
       X-LLM-Style     — api style: anthropic | openai | gemini
                         (auto-detected from provider if omitted)
     """
-    provider = (request.headers.get("X-LLM-Provider") or "anthropic").lower().strip()
+    provider = (request.headers.get("X-LLM-Provider") or "server").lower().strip()
     key      = (request.headers.get("X-LLM-Key") or "").strip()
     base_url = (request.headers.get("X-LLM-Base-Url") or "").strip()
     model    = (request.headers.get("X-LLM-Model") or "").strip()
     style_hdr = (request.headers.get("X-LLM-Style") or "").strip().lower()
+
+    if provider == "server":
+        if key or base_url or model or style_hdr:
+            raise HTTPException(status_code=400, detail="服务端模型不接受客户端密钥、地址、模型或协议覆盖")
+        return {**_server_llm_config(), "locale": normalize_locale(request.headers.get("X-Locale")),
+                "translation_enabled": request.headers.get("X-Translation-Enabled", "1") != "0"}
+
+    if style_hdr and style_hdr not in {"anthropic", "openai", "gemini"}:
+        raise HTTPException(status_code=400, detail="不支持的模型 API 风格")
+
+    if base_url:
+        allow_loopback = provider == "ollama" and is_loopback_client(
+            request.client.host if request.client else None
+        )
+        try:
+            base_url = validate_outbound_base_url(base_url, allow_loopback=allow_loopback)
+        except UnsafeOutboundUrl as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     if provider in PROVIDER_DEFAULTS:
         # Known preset provider
@@ -87,7 +163,7 @@ def _get_llm_config(request: Request) -> dict:
         resolved_base_url = base_url  or defaults["base_url"]
         resolved_model    = model     or defaults["model"]
     else:
-        # Custom / unknown provider — trust whatever the frontend sends
+        # Custom providers are accepted only after outbound-boundary validation.
         # Style: use header if set, else default to openai-compatible
         resolved_style = style_hdr or "openai"
         resolved_model = model or ""
@@ -114,6 +190,8 @@ def _get_llm_config(request: Request) -> dict:
         "base_url": resolved_base_url,
         "model":    resolved_model,
         "style":    resolved_style,
+        "locale":   normalize_locale(request.headers.get("X-Locale")),
+        "translation_enabled": request.headers.get("X-Translation-Enabled", "1") != "0",
     }
 
 
@@ -139,10 +217,7 @@ async def _stream_anthropic(cfg: dict, system: str, messages: list, max_tokens: 
         async with httpx.AsyncClient(timeout=90.0) as client:
             async with client.stream("POST", cfg["base_url"], headers=headers, json=payload) as resp:
                 if resp.status_code != 200:
-                    body = await resp.aread()
-                    err  = body.decode(errors="replace")
-                    msg  = f"⚠️ API错误({resp.status_code}) — 请求地址: {cfg['base_url']}\n详情: {err[:300]}"
-                    yield "data: " + json.dumps({"text": msg}, ensure_ascii=False) + "\n\n"
+                    yield "data: " + json.dumps(provider_error_event(resp.status_code), ensure_ascii=False) + "\n\n"
                     yield "data: [DONE]\n\n"
                     return
                 async for line in resp.aiter_lines():
@@ -157,12 +232,22 @@ async def _stream_anthropic(cfg: dict, system: str, messages: list, max_tokens: 
                             text = ev.get("delta", {}).get("text", "")
                             if text:
                                 yield "data: " + json.dumps({"text": text}, ensure_ascii=False) + "\n\n"
-                    except Exception as _e1:
-                        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e1)
-    except Exception as e:
-        msg = f"⚠️ 网络错误: {type(e).__name__}: {str(e)[:200]}"
-        yield "data: " + json.dumps({"text": msg}, ensure_ascii=False) + "\n\n"
+                    except Exception:
+                        pass
+    except Exception as exc:
+        yield "data: " + json.dumps(connection_error_event(exc), ensure_ascii=False) + "\n\n"
     yield "data: [DONE]\n\n"
+
+
+@asynccontextmanager
+async def _openai_client(cfg):
+    # One workflow owns its pool, never global state shared between accounts.
+    shared = cfg.get('_workflow_http_client')
+    if shared is not None:
+        yield shared
+    else:
+        async with httpx.AsyncClient(timeout=90.0) as client:
+            yield client
 
 
 async def _stream_openai(cfg: dict, system: str, messages: list, max_tokens: int = 2000):
@@ -172,20 +257,16 @@ async def _stream_openai(cfg: dict, system: str, messages: list, max_tokens: int
         "Authorization": f"Bearer {cfg['key']}",
     }
     full_messages = [{"role": "system", "content": system}] + messages
-    payload = {
-        "model":      cfg["model"],
-        "max_tokens": max_tokens,
-        "stream":     True,
-        "messages":   full_messages,
-    }
+    payload = openai_payload(cfg, full_messages, max_tokens, stream=True)
+    completed = False
+    finish_reason = None
+    visible_characters = 0
     try:
-        async with httpx.AsyncClient(timeout=90.0) as client:
+        async with _openai_client(cfg) as client:
             async with client.stream("POST", cfg["base_url"], headers=headers, json=payload) as resp:
                 if resp.status_code != 200:
-                    body = await resp.aread()
-                    err  = body.decode(errors="replace")
-                    msg  = f"⚠️ API错误({resp.status_code}) — 请求地址: {cfg['base_url']}\n详情: {err[:300]}"
-                    yield "data: " + json.dumps({"text": msg}, ensure_ascii=False) + "\n\n"
+                    # Provider bodies can echo credentials or private request text.
+                    yield "data: " + json.dumps(provider_error_event(resp.status_code), ensure_ascii=False) + "\n\n"
                     yield "data: [DONE]\n\n"
                     return
                 async for line in resp.aiter_lines():
@@ -193,17 +274,38 @@ async def _stream_openai(cfg: dict, system: str, messages: list, max_tokens: int
                         continue
                     data = line[5:].strip()
                     if data == "[DONE]":
+                        completed = True
                         break
                     try:
                         ev = json.loads(data)
-                        text = ev.get("choices", [{}])[0].get("delta", {}).get("content", "")
+                        if not isinstance(ev, dict) or ev.get("error"):
+                            raise ValueError("invalid provider event")
+                        report_usage(cfg, ev)
+                        choices = ev.get("choices", [])
+                        if not choices:
+                            continue  # A final usage-only frame is valid.
+                        choice = choices[0]
+                        finish_reason = choice.get("finish_reason") or finish_reason
+                        text = choice.get("delta", {}).get("content", "")
+                        if text is not None and not isinstance(text, str):
+                            raise ValueError("invalid provider content")
                         if text:
+                            visible_characters += len(text)
                             yield "data: " + json.dumps({"text": text}, ensure_ascii=False) + "\n\n"
-                    except Exception as _e2:
-                        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e2)
-    except Exception as e:
-        msg = f"⚠️ 网络错误: {type(e).__name__}: {str(e)[:200]}"
-        yield "data: " + json.dumps({"text": msg}, ensure_ascii=False) + "\n\n"
+                    except (ValueError, TypeError, IndexError, AttributeError):
+                        yield "data: " + json.dumps({"error": "模型流格式异常，未将不完整回答视为完成"}, ensure_ascii=False) + "\n\n"
+                        return
+        observer = cfg.get('transport_observer')
+        if callable(observer):
+            observer({'completed':completed,'finish_reason':finish_reason,'visible_characters':visible_characters})
+        if not completed or finish_reason not in (None, "stop"):
+            yield "data: " + json.dumps({"error": "模型回答中断、截断或未正常结束"}, ensure_ascii=False) + "\n\n"
+    except Exception as exc:
+        observer = cfg.get('transport_observer')
+        if callable(observer):
+            # Types only: never expose exception text, URL, request or headers.
+            observer(transport_failure_metadata(exc))
+        yield "data: " + json.dumps(connection_error_event(exc), ensure_ascii=False) + "\n\n"
     yield "data: [DONE]\n\n"
 
 
@@ -212,13 +314,14 @@ async def _stream_gemini(cfg: dict, system: str, messages: list, max_tokens: int
     """
     Stream from Google Gemini API (streamGenerateContent with SSE).
 
-    Endpoint: POST {base}/{model}:streamGenerateContent?alt=sse&key={api_key}
+    Endpoint: POST {base}/{model}:streamGenerateContent?alt=sse
+    API key is sent in the x-goog-api-key header, never in the URL.
     SSE chunks: {"candidates":[{"content":{"parts":[{"text":"..."}]}}]}
     """
     base    = cfg.get("base_url", "https://generativelanguage.googleapis.com/v1beta/models").rstrip("/")
     model   = cfg["model"]
     api_key = cfg["key"]
-    url     = f"{base}/{model}:streamGenerateContent?alt=sse&key={api_key}"
+    url     = f"{base}/{model}:streamGenerateContent?alt=sse"
 
     # Convert messages to Gemini contents format
     contents = []
@@ -234,7 +337,7 @@ async def _stream_gemini(cfg: dict, system: str, messages: list, max_tokens: int
             "temperature": 0.7,
         },
     }
-    headers = {"Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
 
     try:
         async with httpx.AsyncClient(timeout=90.0) as client:
@@ -264,12 +367,33 @@ async def _stream_gemini(cfg: dict, system: str, messages: list, max_tokens: int
                                   .get("text", ""))
                         if text:
                             yield "data: " + json.dumps({"text": text}, ensure_ascii=False) + "\n\n"
-                    except Exception as _e3:
-                        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e3)
+                    except Exception:
+                        pass
     except Exception as e:
         msg = f"\u26a0\ufe0f \u7f51\u7edc\u9519\u8bef: {type(e).__name__}: {str(e)[:200]}"
         yield "data: " + json.dumps({"text": msg}, ensure_ascii=False) + "\n\n"
     yield "data: [DONE]\n\n"
+
+
+_ANSWER_PROTOCOL = """
+
+【统一解答协议·必须遵守】
+1. 第一段必须是【直接回答】：先用一至三句话回答“是否、何时、怎么做”，不得把答案藏在推理末尾。
+2. 第二段为【关键依据】：只列三至五条与答案直接相关的已知盘面事实，并说明每条如何支持结论。
+3. 第三段为【行动方案】：按“现在做 / 暂缓做 / 触发什么条件后再做”给出可执行步骤。
+4. 第四段为【不确定性】：说明缺失输入、规则流派、近似算法或相互冲突之处；不得伪造确定性。
+5. 结构化引擎事实优先于语言模型判断；不得推翻、拔高或改写引擎给出的吉凶、干支、星曜、日期和方位。
+6. 涉及医疗、法律、财务、投资或人身安全时，只能给一般性文化参考，并建议以可核验事实和专业意见作决定。
+7. 忠实于古籍原著是第一原则：上下文标为 classical_text、古法原文或引文的内容必须逐字保留，不得把“凶、大凶、死亡、血光、灾殃”等原典用语委婉化。
+8. 古籍原文、古法断义、现代解释、现实安全边界必须分段表达；现代提示不得覆盖或伪装成古籍原文。
+9. 只有上下文提供了原文和出处时才可使用引号并称“某书云”；来源状态为待校勘时必须如实注明，不得凭记忆编造古籍引文、篇名或页码。
+10. 不得把一个吉凶分数或单一标签扩写成复杂结论。必须展示适用前提、支持因素、制约因素、例外、冲突规则与缺失变量。
+11. 证据按层级标记：A=影印本已校勘原文，B=可追溯数字校录但待影像校勘，C=项目现代规则整理，D=工程启发式。C/D 不得冒称古法定论。
+12. 当计算模块明确标有 approximate、heuristic、partial 或 not_implemented 时，结论必须降级为“当前模型初判”，并具体说明尚缺哪一步算法，不能只写笼统免责声明。
+13. 回答中的“绝、必、皆、无不、大凶、死亡、血光”等词：若为古籍原文则逐字保留；若为现代结论，必须有完整规则链支持，否则不得擅自新增。
+14. 各解说栏目内先写【文言解说·现代拟写，非古籍原文】，紧跟【白话解释】；逐段对应相同前提、结论和限制，不得只给文言，不得在白话中增加断语。若模块要求七步等专门标题，保留该标题层级，在每步内安排文白对照。
+15. 有来源的引文先原文逐字展示，再跟【白话释义·现代解释】；不把拟写文言当作古籍。证据不足须说明已查范围、缺失版本/篇章/条件及具体补证路径；不得谎称执行了未提供的联网搜索或全书阅读。
+"""
 
 
 async def _stream_llm(cfg: dict, system: str, messages: list, max_tokens: int = 2000):
@@ -279,6 +403,8 @@ async def _stream_llm(cfg: dict, system: str, messages: list, max_tokens: int = 
         yield "data: [DONE]\n\n"
         return
 
+    if not cfg.get("structured_evidence"):
+        system = system + _ANSWER_PROTOCOL
     if cfg["style"] == "anthropic":
         async for chunk in _stream_anthropic(cfg, system, messages, max_tokens):
             yield chunk
@@ -298,18 +424,16 @@ class ConsultRequest(BaseModel):
     question: str
     context:  Optional[Dict[str, Any]] = None
     session_history: Optional[List[Dict]] = None
+    # A public request cannot bypass recomputation, source checks and review.
+    evidence_mode: Literal[True] = True
+    evidence_module: str = "auto"
 
 
-class BaziAgentRequest(BaseModel):
-    year: int; month: int; day: int; hour: int; minute: int = 0
-    gender: str = "male"
-    is_lunar:      bool = True
-    is_leap_month: bool = False
-    province:      Optional[str] = None
-    city:          Optional[str] = None
+class BaziAgentRequest(BaziRequest):
     question: Optional[str] = None
     focus:    Optional[str] = None
     precomputed: Optional[Dict[str, Any]] = None  # frontend pre-computed chart data
+    evidence_mode: Literal[True] = True
 
 
 class LiuyaoAgentRequest(BaseModel):
@@ -343,13 +467,13 @@ class FengShuiAgentRequest(BaseModel):
 MASTER_SYSTEM = """你是一位精通中国传统命理的AI命理顾问，深研：
 《穷通宝鉴》《滴天髓》《三命通会》《子平真诠》《神峰通考》《奇门遁甲》《六爻纳甲》《八宅风水》。
 
-职责：用专业而通俗的语言解答命理问题，引用经典典籍支撑论断，给出实用建议。
-格式：先给核心论断 → 引用典籍 → 给出建议，使用小标题分隔。
+职责：用专业而通俗的语言解答命理问题；只有上下文提供可追溯原文时才引用经典，给出实用建议。
+格式：先给核心论断 → 规则链与可核验原文证据 → 给出建议，使用小标题分隔。
 语言：中文，专业而不失亲切。"""
 
 BAZI_SYSTEM = """你是专精八字命理的AI命理师，精通《穷通宝鉴》《滴天髓》《子平真诠》《三命通会》。
 分析步骤：①日主强弱（月令旺衰）→ ②用神喜忌（调候+格局）→ ③格局判断 → ④十神六亲 → ⑤运程论断
-引经据典，如"《穷通宝鉴》云：…"，语言专业含人情味，用中文回答。"""
+有版本化原文证据时逐字引用并标明校勘状态；没有时明确称现代规则整理，不得套用“某书云”。语言专业含人情味，用中文回答。"""
 
 LIUYAO_SYSTEM = """你是精通六爻纳甲的AI占卜师，深研《增删卜易》《卜筮正宗》。
 分析框架：①本卦卦义 → ②世应关系 → ③用神取定 → ④旺衰动静 → ⑤六亲六神 → ⑥吉凶应期
@@ -377,531 +501,337 @@ FENGSHUI_SYSTEM = """你是精通八宅风水的AI风水顾问，深研《阳宅
 # ─────────────────────────────────────────────────────────────
 
 def _sse_response(generator, cfg: dict):
+    locale = normalize_locale(cfg.get("locale"))
+    if cfg.get("translation_enabled", True) and locale != CANONICAL_LOCALE:
+        generator = _translate_sse_output(generator, cfg, locale)
     return StreamingResponse(
-        generator,
+        heartbeat_stream(generator),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no",
                  "X-LLM-Provider": cfg["provider"], "X-LLM-Model": cfg["model"]},
     )
 
 
+async def _translate_sse_output(generator, cfg: dict, target_locale: str):
+    """Preserve evidence metadata and original quotes; translations are derivatives."""
+    chinese_parts = []
+    evidence = None
+    async for chunk in generator:
+        for line in chunk.splitlines():
+            if not line.startswith("data:"):
+                continue
+            raw = line[5:].strip()
+            if not raw or raw == "[DONE]":
+                continue
+            try:
+                event = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+            if event.get("meta"):
+                if event["meta"].get("evidence"):
+                    evidence = event["meta"]["evidence"]
+                yield "data: " + json.dumps({"meta": event["meta"]}, ensure_ascii=False) + "\n\n"
+            if event.get("error"):
+                yield "data: " + json.dumps({"error": event["error"]}, ensure_ascii=False) + "\n\n"
+            if event.get("text"):
+                chinese_parts.append(str(event["text"]))
+
+    chinese_text = "".join(chinese_parts)
+    if not chinese_text:
+        yield "data: [DONE]\n\n"
+        return
+    try:
+        # Never translate a receipt, claim ID, original passage, classical wording,
+        # question witness, or chart. Attach each derivative to its original ID.
+        import asyncio
+        service = get_localization_service()
+        annotations = []
+        incomplete = False
+        if evidence is None:
+            translated = await service.translate_text(chinese_text, target_locale, cfg, content_kind="ai_explanation")
+            output = translated["text"]
+        else:
+            slots = [(run, c) for run in (evidence.get("module_runs") or [evidence])
+                     if run.get("status") == "completed" for c in run.get("claims", [])
+                     if c.get("id") and c.get("kind") in ("explanation", "quote") and c.get("text")]
+            limit = asyncio.Semaphore(3)
+            async def annotate(run, claim):
+                async with limit:
+                    result = await service.translate_text(claim["text"], target_locale, cfg, content_kind="ai_explanation")
+                return {"module": run.get("module"), "run_id": run.get("run_id"), "claim_id": claim["id"],
+                        "text": result["text"], "cache_hit": result.get("cache_hit", False)}
+            results = await asyncio.gather(*(annotate(*slot) for slot in slots), return_exceptions=True)
+            annotations = [item for item in results if isinstance(item, dict)]
+            incomplete = len(annotations) != len(slots)
+            translated = {"translated": bool(annotations), "cache_hit": bool(annotations) and all(a["cache_hit"] for a in annotations)}
+            output = ("\n\n".join(a["text"] for a in annotations) + "\n\n【中文回答及原典引文】\n" if annotations else "") + chinese_text
+        yield "data: " + json.dumps({
+            "meta": {
+                "source_locale": CANONICAL_LOCALE,
+                "target_locale": target_locale,
+                "translated": translated["translated"],
+                "cache_hit": translated["cache_hit"],
+                "translation_scope": "explanations_only" if evidence is not None else "answer",
+                "translation_verified": False,
+                "original_retained": evidence is not None,
+                "claim_translations": annotations,
+                **({"translation_error": "翻译暂不可用，已保留中文"} if incomplete else {}),
+                **({"translation_notice": "没有可翻译的解说，保留原始记录。"} if evidence is not None and not slots else {}),
+            }
+        }, ensure_ascii=False) + "\n\n"
+    except Exception as exc:
+        output = chinese_text
+        yield "data: " + json.dumps({
+            "meta": {"translation_error": "翻译暂不可用，已保留中文", "target_locale": target_locale}
+        }, ensure_ascii=False) + "\n\n"
+    for start in range(0, len(output), 160):
+        yield "data: " + json.dumps({"text": output[start:start + 160]}, ensure_ascii=False) + "\n\n"
+    yield "data: [DONE]\n\n"
+
+
+async def _normalize_agent_question(req, cfg: dict, domain: str):
+    """Normalize free text before it reaches Chinese keyword routing and prompts."""
+    if not cfg.get("translation_enabled", True) or normalize_locale(cfg.get("locale")) == CANONICAL_LOCALE:
+        return None
+    question = getattr(req, "question", None)
+    if not isinstance(question, str) or not question.strip():
+        return None
+    from core.localization.service import TranslationUnavailable
+    try:
+        result = await get_localization_service().normalize_text(question, cfg["locale"], cfg, domain)
+    except TranslationUnavailable as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="问题翻译暂不可用，原始问题未提交推演") from exc
+    if result.get("translation_required"):
+        raise HTTPException(status_code=422, detail="当前语言需要配置翻译模型 API Key 后才能进入中文推演核心")
+    req.question = result["zh_query"]
+    return result
+
+
+def _normalize_consult_birth(raw: dict) -> dict:
+    """Validate optional birth input and convert once for every consultation chart."""
+    from datetime import datetime
+    from models.bazi import BaziRequest
+    from api.bazi import _lunar_to_solar
+
+    if not isinstance(raw, dict):
+        raise ValueError("生辰资料必须包含年、月、日和出生时刻")
+    # Older API clients sent solar dates without a calendar flag.
+    values = BaziRequest(**{**raw, "is_lunar": raw.get("is_lunar", False)})
+    if values.is_leap_month and not values.is_lunar:
+        raise ValueError("公历日期不能选择闰月")
+    year, month, day = _lunar_to_solar(values)
+    datetime(year, month, day, values.hour, values.minute)
+    if values.use_true_solar_time:
+        from core.bazi.chart import longitude_from_city
+        if longitude_from_city((values.city or '') + (values.province or '')) is None:
+            raise ValueError('已选择真太阳时，请提供可唯一识别的完整出生城市')
+    return {
+        "year": year, "month": month, "day": day,
+        "hour": values.hour, "minute": values.minute,
+        "gender": "男" if values.gender in ("male", "男") else "女",
+        "is_lunar": False, "is_leap_month": False,
+        "input_calendar": "农历" if values.is_lunar else "公历",
+        "input_date": f"{values.year}年{'闰' if values.is_leap_month else ''}{values.month}月{values.day}日",
+        "use_true_solar_time": values.use_true_solar_time,
+        "city": values.city, "province": values.province,
+    }
+
+
+def _calculate_evidence_chart(birth: dict) -> tuple[dict, dict]:
+    from api.bazi import _build_and_analyze
+    chart = _build_and_analyze(BaziRequest(**{**birth, 'is_lunar': False, 'is_leap_month': False}))
+    correction = chart.get('true_solar_time')
+    basis = ('按所选出生地校正真太阳时，实际排盘时刻为' + correction['corrected']) if correction else '钟表时间，未校正真太阳时'
+    return chart, {"origin": "server_calculation", "status": "done",
+        "note": f"按公历 {birth['year']}-{birth['month']:02d}-{birth['day']:02d} {birth['hour']:02d}:{birth['minute']:02d} 计算；{basis}。格局、旺衰仍为现有引擎评估，非古籍定论。"}
+
+
+def _recompute_evidence_chart(data: dict) -> tuple[dict, dict]:
+    """Recompute supplied chart inputs; never certify client-provided judgments."""
+    if 'calculation_input' in data:
+        from core.consultation.bazi_reading import recompute_bazi_result
+        return recompute_bazi_result(data)
+    from core.bazi.chart import build_chart
+    from core.bazi.analyzer import analyze_chart
+    correction = data.get("true_solar_time")
+    try:
+        if correction is not None and not isinstance(correction, dict):
+            raise ValueError("invalid correction")
+        stamp = correction["original"] if correction else data["birth_dt"]
+        dt = datetime.fromisoformat(stamp)
+        if dt.tzinfo is not None or dt.second or dt.microsecond:
+            raise ValueError("unsupported time basis")
+        BaziRequest(year=dt.year, month=dt.month, day=dt.day, hour=dt.hour, minute=dt.minute, is_lunar=False)
+        longitude = correction.get("longitude") if correction else None
+        if correction and (type(longitude) not in (int, float) or not math.isfinite(longitude) or not -180 <= longitude <= 180):
+            raise ValueError("invalid longitude")
+        chart = build_chart(dt.year, dt.month, dt.day, dt.hour, dt.minute, longitude=longitude)
+        analyze_chart(chart)
+    except (KeyError, TypeError, ValueError):
+        return {}, {"origin": "client_context", "status": "failed",
+            "note": "所附数据缺少有效可复算时间，请重新排盘；未将前端判断当作服务端事实。"}
+    differences = []
+    for key in ("year_pillar", "month_pillar", "day_pillar", "hour_pillar"):
+        before = data.get(key)
+        if not isinstance(before, dict) or any(before.get(k) != chart[key][k] for k in ("tiangan", "dizhi")):
+            differences.append(key)
+    for key in ("day_master", "pattern", "strength"):
+        if key in data and data[key] != chart.get(key):
+            differences.append(key)
+    return chart, {"origin": "server_recalculation", "status": "mismatch" if differences else "done",
+        "differences": differences,
+        "note": "前端结果与服务端复算不一致，请重新排盘后再解读。" if differences else
+            "按所附出生时刻及真太阳时参数复算，四柱一致；未核验输入真实性，也未验证全部格局算法。"}
+
+
+def _evidence_response(cfg, question, chart, calculation, history=None, *, module="bazi", related_modules=None, module_contexts=None):
+    return _sse_response(modular_consultation_stream(cfg, question, chart, calculation, _stream_llm,
+        history=history, module=module, related_modules=related_modules, module_contexts=module_contexts), cfg)
+
+
+async def _consult_module_context(target, birth):
+    """Compute only the requested specialist's chart from confirmed birth data."""
+    if not birth:
+        return {}, {"origin": "none", "status": "not_requested"}
+    if target == "bazi":
+        return await run_in_threadpool(_calculate_evidence_chart, birth)
+    if target == "ziwei":
+        from api.ziwei import ZiWeiRequest, ziwei_chart
+        import asyncio
+        values = {k: birth[k] for k in ("year", "month", "day", "hour", "minute", "gender", "is_lunar", "is_leap_month")}
+        if birth.get('use_true_solar_time'):
+            from core.bazi.chart import longitude_from_city
+            values['longitude'] = longitude_from_city((birth.get('city') or '') + (birth.get('province') or ''))
+        try:
+            result = await run_in_threadpool(lambda: asyncio.run(ziwei_chart(ZiWeiRequest(**values))))
+            if not result.success or not isinstance(result.data, dict) or (result.data.get("completeness") or {}).get("status") not in (None, "complete"):
+                raise ValueError("紫微组件不完整")
+            return result.data, {"origin": "server_calculation", "status": "done", "note": "按已确认生辰计算紫微盘面；仅提供程序排布，不把星曜断语当作古籍事实。"}
+        except Exception:
+            return {}, {"origin": "server_calculation", "status": "failed", "note": "紫微排盘失败，请先回到紫微页面核对输入。"}
+    return {}, {"origin": "none", "status": "not_requested", "note": "本模块不从生日直接推定排盘，只解释所问知识。"}
+
+
+@router.get("/evidence-modules", response_model=ApiResponse, summary="典籍解读模块与各自的方法边界")
+def evidence_modules():
+    return ApiResponse(data={"modules": [{**m, "workflow": workflow_profile(m["id"])} for m in public_modules()], "algorithm_verified": False,
+        "note": "接入解读流程不等于典籍已校勘或算法已获专业认证。"})
+
+
 @router.post("/consult")
 async def consult(req: ConsultRequest, request: Request):
     """
-    智能路由顾问 — 根据问题自动判断模块并计算
-    如果提供了生辰信息，自动排八字注入上下文
+    按问题路由到各模块独立 Agent；只有对应模块需要时才使用已确认生辰。
     """
+    if req.context and req.context.get("birth") is not None:
+        try:
+            req.context = {**req.context, "birth": _normalize_consult_birth(req.context["birth"])}
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=422, detail=f"生辰资料无效，请核对历法、日期与时刻：{exc}") from exc
     cfg = _get_llm_config(request)
-    messages = list(req.session_history or [])
-    content  = req.question
-    computed_ctx = ""
-
-    # ── 智能计算：如果有生辰信息，自动排八字 ──
-    if req.context and req.context.get("birth"):
-        try:
-            birth = req.context["birth"]
-            from core.bazi.chart import build_chart
-            from core.bazi.analyzer import analyze_chart
-            from core.bazi.forecaster import calculate_dayun
-            chart = build_chart(
-                int(birth.get("year", 1990)), int(birth.get("month", 1)),
-                int(birth.get("day", 1)), int(birth.get("hour", 12)), 0
-            )
-            analyze_chart(chart)
-            dayun = calculate_dayun(chart, birth.get("gender", "男"),
-                                     int(birth.get("year", 1990)), num_periods=4)
-            dm = chart.get("day_master", "")
-            pillars = f"年:{chart.get('year_pillar',{}).get('tiangan','')}{chart.get('year_pillar',{}).get('dizhi','')} "
-            pillars += f"月:{chart.get('month_pillar',{}).get('tiangan','')}{chart.get('month_pillar',{}).get('dizhi','')} "
-            pillars += f"日:{chart.get('day_pillar',{}).get('tiangan','')}{chart.get('day_pillar',{}).get('dizhi','')} "
-            pillars += f"时:{chart.get('hour_pillar',{}).get('tiangan','')}{chart.get('hour_pillar',{}).get('dizhi','')}"
-            yong = chart.get("yong_shen", {})
-            dayun_strs = []
-            for d in dayun[:4]:
-                tg = d.get('tiangan', '')
-                dz = d.get('dizhi', '')
-                sa = d.get('start_age', '')
-                dayun_strs.append(f"{tg}{dz}({sa}岁)")
-            computed_ctx = (
-                f"\n\n【此人八字命盘（自动排算）】\n"
-                f"四柱：{pillars}\n"
-                f"日主：{dm}（{chart.get('day_master_wuxing','')}）· 身{chart.get('strength','')}\n"
-                f"格局：{chart.get('pattern','')}（{chart.get('pattern_desc','')}）\n"
-                f"用神：{yong.get('yong_shen_wx','')} · 喜：{yong.get('xi_shen_wx','')} · 忌：{yong.get('ji_shen_wx','')}\n"
-                f"神煞：{'、'.join(s.get('name','') for s in chart.get('shensha',[])[:5])}\n"
-                f"大运：{'→'.join(dayun_strs)}\n"
-            )
-            # Classical knowledge for this day master
-            try:
-                from knowledge.bazi_classical import TIAO_HOU_TABLE, SHIGAN_JIJUE
-                month_dz = chart.get("month_pillar", {}).get("dizhi", "")
-                tiahou = TIAO_HOU_TABLE.get(dm, {}).get(month_dz, "")
-                shigan = SHIGAN_JIJUE.get(dm, {})
-                if tiahou:
-                    computed_ctx += f"调候：{dm}干{month_dz}月 — {tiahou[:80]}\n"
-                if shigan.get("口诀"):
-                    computed_ctx += f"日干：{shigan['口诀']}\n"
-            except Exception as _e4:
-                from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e4)
-        except Exception as e:
-            computed_ctx = f"\n\n（排盘尝试失败：{str(e)[:60]}）\n"
-    elif req.context:
-        content = f"【已知数据】\n{json.dumps(req.context, ensure_ascii=False, indent=2)}\n\n【问题】\n{req.question}"
-
-    # ── 当下时空（任何解读皆纳入当下时辰合参）──
+    await _normalize_agent_question(req, cfg, "consult")
     try:
-        from core.calendar.current_moment import current_sizhu, moment_brief
-        _mo = current_sizhu()
-        computed_ctx += "\n【当下时空（此刻）】\n" + moment_brief(_mo) + "\n"
-        # 若已排八字，叠加此刻时令对本命用神之扶抑 + 当前流年
-        _chart_local = locals().get("chart") or {}
-        if req.context and req.context.get("birth") and _chart_local:
-            try:
-                from core.calendar.current_moment import moment_vs_yongshen
-                _yong = (_chart_local.get("yong_shen", {}) or {}).get("yong_shen_wx", "")
-                _ji = (_chart_local.get("yong_shen", {}) or {}).get("ji_shen_wx", "")
-                _yl = [w for w in (_yong if isinstance(_yong, list) else [_yong]) if w]
-                _jl = [w for w in (_ji if isinstance(_ji, list) else [_ji]) if w]
-                _mv = moment_vs_yongshen(_mo, _yl, _jl)
-                computed_ctx += f"此刻时令于本命用神为「{_mv['tone']}」（{_mv['quality']}）：{_mv['note']}\n"
-                # 当前流年并入
-                from core.bazi.current_fortune import build_current_fortune
-                _cf = build_current_fortune(_chart_local, birth.get("gender", "男"),
-                                            int(birth.get("year", 1990)))
-                if _cf.get("available"):
-                    _cdy = _cf.get("current_dayun", {}) or {}
-                    _cln = _cf.get("current_liunian", {}) or {}
-                    computed_ctx += (f"当前运程：行{_cdy.get('ganzhi','')}大运（{_cdy.get('shishen','')}），"
-                                     f"{_cf.get('current_year','')}年{_cln.get('ganzhi','')}流年（{_cln.get('quality','')}）。\n")
-            except Exception as _e:
-                from core.log import log_failure; log_failure("agent", "consult 流年/扶抑", _e)
-    except Exception as _e:
-        from core.log import log_failure; log_failure("agent", "consult 当下时空", _e)
-
-    # ── 紫微命宫（跨盘合参：命理双印证）──
-    if req.context and req.context.get("birth"):
-        try:
-            from core.ziwei.chart import build_ziwei_chart
-            _b = req.context["birth"]
-            _by, _bm, _bd = int(_b.get("year", 1990)), int(_b.get("month", 1)), int(_b.get("day", 1))
-            _bh = int(_b.get("hour", 12))
-            _solar = f"{_by:04d}-{_bm:02d}-{_bd:02d}"
-            _hidx = ((_bh + 1) // 2) % 12          # 24h → 时辰索引（子=0）
-            _zw = build_ziwei_chart(solar_date=_solar, birth_hour_index=_hidx,
-                                    gender=_b.get("gender", "男"))
-            _soul = next((p for p in _zw.get("palaces", []) if p.get("is_soul")), {})
-            if _soul:
-                _stars = "、".join(s.get("name", "") for s in _soul.get("major_stars", [])[:3]) or "无正曜"
-                computed_ctx += (f"\n【紫微命宫（跨盘印证）】\n命宫坐{_stars}"
-                                 f"（{_soul.get('earthly_branch','')}宫），五行局{_zw.get('metadata',{}).get('five_elements','')}。\n")
-        except Exception as _e:
-            from core.log import log_failure; log_failure("agent", "consult 紫微", _e)
-
-    # RAG: inject relevant classical passages
-    try:
-        from knowledge.rag import get_rag
-        rag_ctx = get_rag().search_and_format(req.question, top_k=5)
-        if rag_ctx:
-            content = rag_ctx + "\n\n" + content
-    except Exception as _e5:
-        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e5)
-
-    content = content + computed_ctx
-    content += "\n\n请基于以上信息回答问题。最后必须有【结论】段落直接回答核心问题。"
-    messages.append({"role": "user", "content": content})
-    return _sse_response(_stream_llm(cfg, MASTER_SYSTEM, messages, 2000), cfg)
+        targets = route_question(req.question) if req.evidence_module == "auto" else [evidence_profile(req.evidence_module)["id"]]
+        if len(targets) > 3:
+            raise ValueError("一次最多比较三个模块，请按问题分别提问。")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    target = targets[0] if len(targets) == 1 else "knowledge"
+    contexts = {item: await _consult_module_context(item, (req.context or {}).get("birth")) for item in targets}
+    contexts = {key:(chart, {**calc, "reading_request":"explicit"}) for key,(chart,calc) in contexts.items()}
+    chart, calculation = contexts[targets[0]] if len(targets) == 1 else ({}, {"origin": "none", "status": "not_requested"})
+    return _evidence_response(cfg, req.question, chart, calculation, req.session_history, module=target,
+                              related_modules=targets, module_contexts=contexts)
 
 
 @router.post("/bazi")
 async def bazi_agent(req: BaziAgentRequest, request: Request):
+    # Validate the calendar before any provider configuration or model request.
+    try:
+        _normalize_consult_birth(req.model_dump())
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=f"生辰资料无效：{exc}") from exc
     cfg = _get_llm_config(request)
+    await _normalize_agent_question(req, cfg, "bazi")
+    from api.bazi import _build_and_analyze
+    chart = await run_in_threadpool(_build_and_analyze, req)
+    calculation = {"origin": "server_calculation", "status": "done",
+        "note": "使用与八字排盘页相同的历法转换和计算入口；忽略未核验的前端预计算结论。格局仍是现有引擎候选。"}
+    return _evidence_response(cfg, req.question or "请解释此八字的日主与格局依据", chart,
+                              {**calculation, "reading_request":"explicit" if (req.question or "").strip() else "overview"})
 
-    from core.bazi.chart import build_chart
-    from core.bazi.analyzer import analyze_chart
-    from core.bazi.forecaster import calculate_dayun
 
-    # ── Lunar→solar conversion ─────────────────────────────────────────
-    _sy, _sm, _sd = req.year, req.month, req.day
-    if req.is_lunar and _LunarLib is not None:
-        try:
-            _lm = -req.month if req.is_leap_month else req.month
-            _lunar = _LunarLib.fromYmdHms(req.year, _lm, req.day, req.hour, req.minute, 0)
-            _sol   = _lunar.getSolar()
-            _sy, _sm, _sd = _sol.getYear(), _sol.getMonth(), _sol.getDay()
-        except Exception as _e6:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e6)  # fallback: treat as solar
-
-    # ── Location string ────────────────────────────────────────────────
-    _loc_parts = [p for p in [req.province, req.city] if p]
-    _location  = ('出生地：' + '·'.join(_loc_parts)) if _loc_parts else ''
-
-    # ── Use pre-computed chart from frontend if available ──────────────
-    if req.precomputed and req.precomputed.get("day_master"):
-        chart = req.precomputed
-        dayun = chart.get("dayun", []) or []
-        if not dayun:
-            dayun = calculate_dayun(chart, req.gender, _sy, num_periods=5)
+async def _legacy_module_answer(req, request, module):
+    """Existing URLs delegate to the canonical engine and the same publication gate."""
+    cfg = _get_llm_config(request)
+    await _normalize_agent_question(req, cfg, module)
+    if req.precomputed is not None:
+        # Never silently cast a different hexagram or replace a previously selected method.
+        chart, calc = await run_in_threadpool(recompute_context, module, req.precomputed)
+        if calc.get("status") != "done":
+            raise HTTPException(422, "旧结果无法与本次输入核对，请在对应模块重新排盘，再解读原盘。")
+        original = chart["calculation_input"]["values"]
+        # An explicitly supplied observation cannot silently be replaced by a different saved chart.
+        keys = {"qimen":("year","month","day","hour","minute"),"liuyao":("yao_values",),
+                "fengshui":("birth_year","gender","house_facing")}[module]
+        if any(k in req.model_fields_set and getattr(req,k) is not None and getattr(req,k) != original.get(k) for k in keys):
+            raise HTTPException(422, "所填参数与旧盘不一致，请选择要解读的那一盘。")
+        if module == "liuyao" and req.query_time:
+            try:
+                matches = datetime.fromisoformat(req.query_time) == datetime.fromisoformat(original["query_time"])
+            except (KeyError, ValueError, TypeError):
+                matches = False
+            if not matches:
+                raise HTTPException(422, "所填起卦时刻与原卦记录不符，请核对原卦。")
     else:
-        chart = build_chart(_sy, _sm, _sd, req.hour, req.minute)
-        analyze_chart(chart)
-        dayun = calculate_dayun(chart, req.gender, _sy, num_periods=5)
-
-    dm = chart["day_master"]
-    summary = {
-        "年柱": f"{chart['year_pillar']['tiangan']}{chart['year_pillar']['dizhi']} [{chart['year_pillar']['nayin']}]",
-        "月柱": f"{chart['month_pillar']['tiangan']}{chart['month_pillar']['dizhi']} [{chart['month_pillar']['nayin']}]",
-        "日柱": f"{chart['day_pillar']['tiangan']}{chart['day_pillar']['dizhi']} [{chart['day_pillar']['nayin']}]",
-        "时柱": f"{chart['hour_pillar']['tiangan']}{chart['hour_pillar']['dizhi']} [{chart['hour_pillar']['nayin']}]",
-        "日主": dm, "五行": chart["day_master_wuxing"],
-        "身强弱": chart.get("strength", ""), "格局": chart.get("pattern", ""),
-        "格局描述": chart.get("pattern_desc", ""),
-        "大运": [f"{d['tiangan']}{d['dizhi']}（{int(d['start_age'])}~{int(d['end_age'])}岁，{d['quality']}）" for d in dayun],
-        "神煞": [s["name"] for s in chart.get("shensha", [])],
-    }
-
-    focus_str = f"重点分析{req.focus}方面" if req.focus else "综合分析"
-
-    # Load classical rules for this day master + birth month
-    classical_ctx = ""
-    # RAG: dynamically retrieve most relevant classical passages
-    try:
-        from knowledge.rag import get_rag
-        bazi_query = f"{dm}日主 {chart.get('pattern','')} {req.question or ''} 八字格局用神"
-        classical_ctx = get_rag().search_and_format(bazi_query, top_k=6, header="\n\n【古籍精华】")
-    except Exception as _e7:
-        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e7)
-    try:
-        from knowledge.bazi_classical import TIAO_HOU_TABLE, SHIGAN_JIJUE, RIZHUPAN_RULES, BAZIGE_SYSTEM
-        month_dz = chart["month_pillar"]["dizhi"]
-        tiao_hou = TIAO_HOU_TABLE.get(dm, {}).get(month_dz, "")
-        shigan   = SHIGAN_JIJUE.get(dm, {})
-        pattern  = chart.get("pattern", "")
-        gejv     = BAZIGE_SYSTEM.get(pattern, {})
-        classical_ctx = (
-            f"\n\n【《穷通宝鉴》调候用神】{dm}日干{month_dz}月：{tiao_hou}"
-            f"\n\n【《滴天髓》{dm}干论命】\n"
-            f"口诀：{shigan.get('口诀','')}\n"
-            f"解析：{shigan.get('解析','')}\n"
-            f"喜忌：{shigan.get('喜忌','')}"
-        )
-        if gejv:
-            classical_ctx += (
-                f"\n\n【《子平真诠》{pattern}格局】\n"
-                f"取格：{gejv.get('取格','')}\n"
-                f"喜：{'、'.join(gejv.get('喜',[]))}\n"
-                f"忌：{'、'.join(gejv.get('忌',[]))}"
-            )
-        classical_ctx += f"\n\n【日主强弱总纲】{RIZHUPAN_RULES.get('中和论','')}"
-    except Exception as _e8:
-        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e8)
-
-    _cal_label = '农历' if req.is_lunar else '公历'
-    _leap_label = '（闰月）' if req.is_leap_month else ''
-    _loc_note   = f'\n出生地：{_location}' if _location else ''
-    _loc_analysis = ''
-    if _location:
-        # Brief regional five-element context
-        _loc_analysis = (
-            f'\n\n【出生地参考】{_location}——'
-            f'地域五行偏性对日主格局的修正：'
-            f'西北（金水偏重，燥寒）、东南（木火偏盛，湿热）、'
-            f'中原（土旺）、西南（土湿）、东北（水寒木旺）。'
-            f'请结合{_location}地域特点辅助分析调候及用神取向。'
-        )
-    user_msg = (
-        f"{_cal_label}{req.year}年{req.month}月{req.day}日{_leap_label}{req.hour}时，{req.gender}命{_loc_note}\n\n"
-        f"{json.dumps(summary, ensure_ascii=False, indent=2)}"
-        f"{classical_ctx}\n\n"
-        f"{_loc_analysis}"
-        f"请按以下步骤深度分析：①日主强弱（月令旺衰得令）→②调候用神（《穷通宝鉴》）→"
-        f"③格局判断（《子平真诠》）→④十神六亲吉凶→⑤大运流年趋势。"
-        f"引经据典，具体到位。{req.question or focus_str}"
-    )
-    return _sse_response(_stream_llm(cfg, BAZI_SYSTEM, [{"role":"user","content":user_msg}], 2800), cfg)
+        from pydantic import ValidationError
+        try:
+            if module == "liuyao":
+                from api.liuyao import divine
+                from models.liuyao import DivinationRequest
+                result = await divine(DivinationRequest(**req.model_dump(exclude={"precomputed"}, exclude_none=True)))
+            elif module == "qimen":
+                from api.qimen import get_layout
+                from models.qimen import QimenRequest
+                now = datetime.now()
+                values = req.model_dump(exclude={"precomputed"}, exclude_none=True)
+                for field in ("year", "month", "day", "hour"):
+                    values.setdefault(field, getattr(now, field))
+                result = await get_layout(QimenRequest(**values))
+            else:
+                from api.fengshui import feng_shui_analysis
+                from models.fengshui import FengShuiRequest
+                result = await feng_shui_analysis(FengShuiRequest(**req.model_dump(exclude={"precomputed","question"})))
+        except ValidationError:
+            raise HTTPException(422, "请核对排盘日期、起卦方式、六爻值或住宅坐向。") from None
+        if not result.success or not isinstance(result.data, dict) or not result.data.get("calculation_input"):
+            raise HTTPException(422, "未取得可核对的排盘输入，请重新排盘。")
+        chart, calc = await run_in_threadpool(recompute_context, module, result.data)
+        if calc.get("status") != "done":
+            raise HTTPException(422, "原盘未通过复算，请核对输入后重试。")
+    question = (req.question or "").strip()
+    return _evidence_response(cfg, question or "请解释本次排盘的全部结果。", chart,
+                              {**calc, "reading_request":"explicit" if question else "overview"}, module=module)
 
 
 @router.post("/liuyao")
 async def liuyao_agent(req: LiuyaoAgentRequest, request: Request):
-    cfg = _get_llm_config(request)
-
-    from core.liuyao.divination import coin_divination, yarrow_divination, time_divination, manual_divination
-    from core.liuyao.interpreter import interpret
-
-    # Use pre-computed divination result from frontend if available
-    if req.precomputed and req.precomputed.get("original"):
-        interp = req.precomputed
-    else:
-        method = req.method.lower()
-        if method == "coin":      result = coin_divination(req.yao_values)
-        elif method == "yarrow":  result = yarrow_divination()
-        elif method == "time":
-            dt = datetime.fromisoformat(req.query_time) if req.query_time else None
-            result = time_divination(dt)
-        elif method == "manual":
-            if not req.yao_values or len(req.yao_values) != 6:
-                raise HTTPException(400, "manual方法需提供6个爻值(6/7/8/9)")
-            result = manual_divination(req.yao_values)
-        else:
-            raise HTTPException(400, f"不支持: {method}")
-        # Apply full classical analysis
-        interp  = interpret(result, req.question)
-    orig    = interp["original"]
-    changed = interp.get("changed")
-    yaos    = interp.get("yaos", [])
-    topic   = interp.get("topic", "综合")
-
-    # Build enriched yao detail for AI context
-    yao_detail = []
-    for y in yaos:
-        yd = {
-            "位": f"第{y.get('line','')}爻",
-            "六亲": y.get("liu_qin", ""),
-            "六神": y.get("liu_shen", ""),
-            "地支": y.get("branch", ""),
-            "旺衰": y.get("strength", {}).get("label", ""),
-            "世应": "世" if y.get("is_world") else ("应" if y.get("is_application") else ""),
-            "空亡": "是" if y.get("kong_wang") else "否",
-            "动": "动" if y.get("is_changing") else "静",
-        }
-        if y.get("is_changing"):
-            from core.liuyao.interpreter import _check_jin_tui_shen
-            jt = _check_jin_tui_shen(y.get("branch",""), y.get("changed_branch",""))
-            if jt:
-                yd["进退"] = f"化{jt}神"
-        yao_detail.append(yd)
-
-    # Classical analysis already computed by interpreter
-    classical_pts = interp.get("classical_points", [])
-    topic_analysis = interp.get("topic_analysis", {})
-
-    # Load relevant classical rules for this topic
-    classical_context = ""
-    # RAG: retrieve relevant liuyao passages
-    try:
-        from knowledge.rag import get_rag
-        lx_query = f"六爻 {topic} 用神 {req.question}"
-        rag_ctx = get_rag().search_and_format(lx_query, top_k=5, header="【古籍精华】")
-        if rag_ctx:
-            classical_context = rag_ctx + "\n"
-    except Exception as _e9:
-        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e9)
-    try:
-        from knowledge.liuyao_classical import LIUYAO_TOPIC_RULES, LIUYAO_CLASSICAL_RULES
-        topic_rule = LIUYAO_TOPIC_RULES.get(topic, {})
-        key_rules = topic_rule.get("规则") or topic_rule.get("rules", [])
-        classical_context = (
-            f"\n【{topic}用神规则（经典）】\n" +
-            "\n".join(f"• {r}" for r in key_rules[:5]) +
-            f"\n【{topic}总结】{topic_rule.get('summary','')}"
-        )
-    except Exception as _e10:
-        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e10)
-
-    _zd = interp.get("zonghe_duan", {})
-    _zd_roles = []
-    if _zd.get("roles"):
-        for rname, st in _zd["roles"].items():
-            if st.get("present"):
-                _zd_roles.append(
-                    f"{rname}={st.get('liu_qin','')}{st.get('branch','')}（{st.get('wangshuai','')}"
-                    f"{'·动' if st.get('is_dong') else '·静'}{'·空' if st.get('is_kong') else ''}"
-                    f"{'·'+st['hua'] if st.get('hua') else ''}）")
-            else:
-                _zd_roles.append(f"{rname}=不上卦")
-
-    summary = {
-        "占问": req.question or "综合运势",
-        "占事类型": topic,
-        "本卦": f"第{orig['number']}卦 {orig['name']}（上{orig['upper']['name']} 下{orig['lower']['name']}）",
-        "卦辞": orig.get("judgment", "")[:80],
-        "变卦": f"第{changed['number']}卦 {changed['name']}" if changed else "无",
-        "旬空": interp.get("kong_wang_branches", []),
-        "世应": interp.get("world_summary", ""),
-        "世爻持世断": (interp.get("chi_shi") or {}).get("summary", ""),
-        "六爻纳甲详情": yao_detail,
-        "系统初步断法": classical_pts[:5],
-        "动爻分析": interp.get("changing_analysis", []),
-        "动爻化变断": [m.get("full_text", "") for m in (interp.get("hua_bian") or {}).get("moving_lines", [])],
-        "用神四位": _zd_roles,
-        "综合断卦链": _zd.get("reasoning", []),
-        "世应断": _zd.get("shiying", ""),
-        "综合结论": f"{_zd.get('conclusion','')}（信心{_zd.get('confidence','')}）：{_zd.get('verdict','')}" if _zd.get("available") else "",
-        "断卦总览（何事·吉凶·何时应）": interp.get("duan_overview", {}).get("overview", ""),
-        "初判": topic_analysis.get("verdict", ""),
-    }
-
-    user_msg = (
-        f"{json.dumps(summary, ensure_ascii=False, indent=2)}"
-        f"\n\n{classical_context}"
-        f"\n\n请基于以上纳甲数据和经典规则，进行深度六爻分析：\n"
-        f"①本卦卦义与整体态势  ②世应爻旺衰关系  ③动爻六亲六神影响  "
-        f"④用神吉凶判断  ⑤应期推算（病药原则）  ⑥综合建议"
-    )
-    return _sse_response(_stream_llm(cfg, LIUYAO_SYSTEM, [{"role":"user","content":user_msg}], 2500), cfg)
+    return await _legacy_module_answer(req, request, "liuyao")
 
 
 @router.post("/qimen")
 async def qimen_agent(req: QimenAgentRequest, request: Request):
-    cfg = _get_llm_config(request)
-
-    from core.qimen.algorithm import calculate_qimen
-    from core.qimen.analyzer import analyze_qimen
-
-    now = datetime.now()
-    if req.precomputed and req.precomputed.get("palaces"):
-        layout = req.precomputed
-        analysis = layout.get("analysis") or {}
-    else:
-        layout   = calculate_qimen(req.year or now.year, req.month or now.month,
-                                   req.day or now.day, req.hour if req.hour is not None else now.hour, req.minute)
-        analysis = analyze_qimen(layout)
-
-    # 多层级九宫断（奇仪生克/门迫·入墓·击刑·旬空·马星）
-    try:
-        from core.qimen.palace_layers import enrich_palace_layers
-        from core.qimen.geju_layers import link_patterns_to_layers
-        from core.qimen.yongshen import analyze_yongshen_palaces
-        from core.qimen.yingqi import analyze_yingqi
-        enrich_palace_layers(layout)
-        link_patterns_to_layers(layout)
-        layout["yongshen_palaces"] = analyze_yongshen_palaces(
-            layout, birth_year=getattr(req, "birth_year", None))
-        analyze_yingqi(layout)
-    except Exception as _e11:
-        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e11)
-
-    _ys = layout.get("yongshen_palaces", {})
-    summary = {
-        "时间": f"{req.year or now.year}年{req.month or now.month}月{req.day or now.day}日{req.hour if req.hour is not None else now.hour}时",
-        "局":   f"{layout.get('ju_type','')} {layout.get('ju_number','')}局 {layout.get('yuan','')}",
-        "吉方": layout.get("auspicious_directions", []),
-        "凶方": layout.get("inauspicious_directions", []),
-        "层级要点": layout.get("layer_summary", {}).get("desc", ""),
-        "格局层级联动": [l["joint"] for l in layout.get("geju_layers", {}).get("linked", []) if l.get("located")][:6],
-        "用神宫": [f"{it['role']}={it['palace']}（{it['layer']}）" for it in _ys.get("items", [])],
-        "我彼关系": _ys.get("rg_sg_relation", {}).get("desc", ""),
-        "应期": layout.get("yingqi", {}).get("summary", ""),
-        "应期详": [f"{r['role']}：{r['yingqi']}" for r in layout.get("yingqi", {}).get("rows", [])][:4],
-        "综合": analysis.get("summary",""),
-        "建议": analysis.get("advice",""),
-        "宫位": [{"宫":p["palace_name"],"星":p["star"],"门":p["door"],"神":p["deity"],
-                  "天盘":p.get("tian_pan",""),"地盘":p.get("di_pan",p.get("stem","")),
-                  "奇仪生克":p.get("sd_rel",""),"吉":p.get("is_auspicious")}
-                 for p in layout.get("palaces",[])[:9]],
-    }
-    # Load classical qimen context
-    classical_ctx = ""
-    # RAG: retrieve relevant qimen passages
-    try:
-        from knowledge.rag import get_rag
-        qm_query = f"奇门遁甲 {req.question} 三奇六仪 门星神"
-        classical_ctx = get_rag().search_and_format(qm_query, top_k=5, header="\n\n【古籍精华】")
-    except Exception as _e12:
-        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e12)
-    try:
-        from knowledge.qimen_classical import BA_MEN_DETAIL, JIU_XING_DETAIL, YANBO_JIJUE, QIMEN_GEJV
-        # Find most relevant palace (highest auspicious)
-        palaces = layout.get("palaces", [])
-        auspicious = [p for p in palaces if p.get("is_auspicious")]
-        inauspicious = [p for p in palaces if not p.get("is_auspicious")]
-        # Build door/star context
-        door_ctx = []
-        for p in palaces[:3]:
-            door = p.get("door", "")
-            star = p.get("star", "")
-            if door in BA_MEN_DETAIL:
-                d_info = BA_MEN_DETAIL[door]
-                door_ctx.append(f"{p.get('palace_name','')}宫 {door}+{star}：{d_info.get('吉凶','')}，{d_info.get('主象','')}")
-        yanbo_key = "\n".join(f"「{x['口诀']}」" for x in YANBO_JIJUE[:3])
-        classical_ctx = (
-            f"\n\n【《烟波钓叟赋》要诀】\n{yanbo_key}"
-            f"\n\n【关键宫位门星解读】\n" + "\n".join(door_ctx)
-        )
-    except Exception as _e13:
-        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e13)
-
-    user_msg = (
-        f"{json.dumps(summary, ensure_ascii=False, indent=2)}"
-        f"{classical_ctx}"
-        f"\n\n请分析：①局势总纲（阴阳局、元运）→②关键宫位门星神组合→③格局识别（吉凶格）→"
-        f"④最佳行动方向→⑤具体时机建议。引用《烟波钓叟赋》《奇门遁甲统宗》。"
-        f"\n\n问题：{req.question or '请分析当前局势，给出行动建议。'}"
-    )
-    return _sse_response(_stream_llm(cfg, QIMEN_SYSTEM, [{"role":"user","content":user_msg}], 2200), cfg)
+    return await _legacy_module_answer(req, request, "qimen")
 
 
 @router.post("/fengshui")
 async def fengshui_agent(req: FengShuiAgentRequest, request: Request):
-    cfg = _get_llm_config(request)
-
-    from core.fengshui.calculator import (
-        calculate_ming_gua, get_ming_gua_group,
-        get_house_gua, get_house_group,
-        check_compatibility, get_sector_analysis,
-    )
-
-    if req.precomputed and req.precomputed.get("ming_gua"):
-        pre = req.precomputed
-        ming_gua = pre.get("ming_gua", calculate_ming_gua(req.birth_year, req.gender))
-        house_gua = pre.get("house_gua", get_house_gua(req.house_facing))
-        compat    = pre.get("compatibility", "")
-        sectors   = pre.get("sectors", [])
-        summary   = {
-            "命卦": f"{ming_gua}（{pre.get('ming_gua_group', get_ming_gua_group(ming_gua))}）",
-            "宅卦": f"{house_gua}（{pre.get('house_group', get_house_group(house_gua))}）",
-            "命宅相配": compat,
-            "八方": [{"方":s.get("direction",""),"星":s.get("star",""),"吉凶":s.get("quality",""),"含义":s.get("meaning","")} for s in sectors],
-        }
-    else:
-        ming_gua    = calculate_ming_gua(req.birth_year, req.gender)
-        house_gua   = get_house_gua(req.house_facing)
-        compat      = check_compatibility(ming_gua, house_gua)
-        sectors     = get_sector_analysis(house_gua)
-        summary = {
-            "命卦": f"{ming_gua}（{get_ming_gua_group(ming_gua)}）",
-            "宅卦": f"{house_gua}（{get_house_group(house_gua)}）",
-            "命宅相配": compat,
-            "八方": [{"方":s["direction"],"星":s["star"],"吉凶":s["quality"],"含义":s["meaning"]} for s in sectors],
-        }
-    # Load classical fengshui context
-    classical_ctx = ""
-    # RAG: retrieve relevant fengshui passages
-    try:
-        from knowledge.rag import get_rag
-        fs_query = f"风水八宅 命卦宅卦 {req.question or ''} 四吉四凶"
-        classical_ctx = get_rag().search_and_format(fs_query, top_k=5, header="\n\n【古籍精华】")
-    except Exception as _e14:
-        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e14)
-    try:
-        from knowledge.fengshui_classical import YANGZHAI_THREE, BAYUAN_JIUXING, XUANKONG_THEORY
-        # Get relevant sector info
-        inauspicious_sectors = [s for s in sectors if "凶" in s.get("quality", "")]
-        auspicious_sectors   = [s for s in sectors if "吉" in s.get("quality", "")]
-        current_yun = XUANKONG_THEORY["三元九运"]["当前"]
-        classical_ctx = (
-            f"\n\n【《阳宅三要》核心原则】\n"
-            f"门：{YANGZHAI_THREE['大门']['经典']}\n"
-            f"主：{YANGZHAI_THREE['主房']['经典']}\n"
-            f"灶：{YANGZHAI_THREE['灶台']['经典']}"
-            f"\n\n【当前九运】{current_yun}"
-            f"\n\n【绝命位须知】{BAYUAN_JIUXING['绝命']['主象']}，化解：{BAYUAN_JIUXING['绝命']['化解']}"
-            f"\n\n【五鬼位须知】{BAYUAN_JIUXING['五鬼']['主象']}，化解：{BAYUAN_JIUXING['五鬼']['化解']}"
-        )
-    except Exception as _e15:
-        from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e15)
-
-    user_msg = (
-        f"{req.birth_year}年生，{req.gender}命，房屋朝向{req.house_facing}\n\n"
-        f"{json.dumps(summary, ensure_ascii=False, indent=2)}"
-        f"{classical_ctx}"
-        f"\n\n请深度分析：①命宅相配评估（东西四宅配合）→②四吉方位利用（生气/天乙/延年/伏位）→"
-        f"③四凶方化解（祸害/六煞/五鬼/绝命，引《阳宅三要》）→④主卧书房灶台具体方位建议→⑤玄空九运影响。"
-        f"\n\n{req.question or '请给出详细家居布局建议。最后必须有【结论】段落总结此宅核心吉凶和最重要的改善建议。'}"
-    )
-    return _sse_response(_stream_llm(cfg, FENGSHUI_SYSTEM, [{"role":"user","content":user_msg}], 2200), cfg)
+    return await _legacy_module_answer(req, request, "fengshui")
 
 
-@router.get("/health")
+@router.get("/health", response_model=ApiResponse)
 async def agent_health():
     return ApiResponse(success=True, data={"status": "ok", "providers": list(PROVIDER_DEFAULTS.keys())})
 
@@ -915,203 +845,106 @@ class InterpretRequest(BaseModel):
     data:   Dict[str, Any]           # the computed result from the module
     question: Optional[str] = None   # optional user question
     extra_context: Optional[str] = ""  # tab name, purpose, etc.
+    evidence_mode: Literal[True] = True
+    reading_scope: Literal['overall', 'section'] = 'overall'
+    section_title: Optional[str] = Field(default=None, max_length=160)
+    selected_date: Optional[date] = None
+
+    @model_validator(mode='after')
+    def validate_reading_scope(self):
+        if self.selected_date is not None and self.module != 'date':
+            raise ValueError('只有择日解读可以指定所选历日')
+        if self.reading_scope == 'section' and not (self.section_title or '').strip():
+            raise ValueError('分项解读需要提供本项标题')
+        return self
+
+
+def _interpret_reading_question(req: InterpretRequest, module_name: str) -> str:
+    """Display scope is a reading focus, never authority to alter calculation rules."""
+    if (asked := (req.question or '').strip()):
+        if len(asked) > 6000:
+            raise HTTPException(status_code=422, detail='问题过长，请缩短后再解读。')
+        # This string also drives routing, source retrieval and independent review.
+        # Resolve only deictic dates; the route separately verifies this typed
+        # selection against its replayed month before passing anything to AI.
+        if req.selected_date is not None:
+            asked = re.sub(r'这一天|所选日期|所选日(?:期)?|选中的日子|这天|当日',
+                           lambda m: f'{m.group()}（{req.selected_date.isoformat()}）', asked, count=1)
+        return asked
+    focus = ('重点解释本项：' + req.section_title.strip() + '。同时核对完整结果中的相关条件，不能把单项直接当成全局结论。'
+             if req.reading_scope == 'section' else
+             '综合解释本次已经计算的全部结果：先给出整体理解，再说明各部分的联系、支持与牵制；不要只复述某一项。未计算、未传入或容量限制未覆盖的内容必须明确说明。')
+    subject = (req.section_title if req.reading_scope == 'section' else req.extra_context) or '本次计算'
+    question = (req.question or f'请用容易理解的白话解释{module_name}的{subject[:100]}结果。').strip()
+    question += '\n' + focus
+    if req.selected_date is not None:
+        question += f'\n界面所选公历日期为{req.selected_date.isoformat()}。提问中的“这一天”指该日。以该日期的服务端复算事实解释，不以月内其他候选日替代；月度综述仍需区分全月与单日。'
+    question += '\n先解释当前页面对应的功能结果，逐类说明主要结果及其含义；本命背景只在影响本项时引用，不把运势解读改写成整篇格局通论。数量与周期范围依完整结果索引，不以已读到的条数代替总数。'
+    question += '\n先作简短文言撮要，再用现代白话解释结果意味着什么、关键术语、实际条件与下一步可核对事项。保留传统分析次序和流派边界，不改动排盘、不用总分替代条件判断，不堆术语或只列资料不足。证据不足时仍可解释已复算记录，但不能补造吉凶或古文。'
+    if req.extra_context:
+        question += '\n本次页面关注：' + req.extra_context[:1000]
+    if len(question) > 6000:
+        raise HTTPException(status_code=422, detail='问题过长，请缩短后再解读。')
+    return question
 
 
 INTERPRET_SYSTEMS = {
-    "bazi": """你是专精八字命理的AI命理师，精通《穷通宝鉴》《滴天髓》《子平真诠》《三命通会》《神峰通考》。
-
-分析步骤：
-1. **日主与格局**：明确日主五行、身强身弱、格局高低
-2. **用神喜忌**：调候用神（穷通宝鉴）+ 格局用神双管齐下
-3. **十神六亲**：各柱十神的人生象意
-4. **运程节点**：大运流年的吉凶走势
-5. **具体建议**：职业方向、感情、健康、财富的实操建议
-
-6. **最终结论**：用2-3句话直接回答用户的核心问题，给出明确的吉凶判断和行动建议
-
-重要：最后必须有一个【结论】段落，用通俗直白的语言告诉用户最终答案，不要只讲过程。引用典籍，语言专业而亲切，用中文回答。""",
-
-    "liuyao": """你是精通六爻纳甲的AI占卜师，深研《增删卜易》《卜筮正宗》《断易天机》。
-
-分析框架：
-1. **本卦卦义**：卦名象意，上下卦组合的整体含义
-2. **世应关系**：世爻（问卦者）与应爻（对方/结果）的生克关系
-3. **用神旺衰**：用神爻的月建日辰旺衰，有无动变
-4. **六亲六神**：各爻六亲含义，六神（青龙/白虎等）临爻的影响
-5. **动爻变爻**：变爻的回头生克，变卦的最终指向
-6. **应期判断**：给出事情应验的具体时间节点
-
-7. **最终结论**：用2-3句话直接回答所占之事的吉凶结果，告诉用户该做什么、不该做什么
-
-重要：最后必须有一个【结论】段落，明确回答"此事吉/凶/成/败"，再给出具体行动建议。用中文回答。""",
-
-    "liuyao_audit": """你是一位资深六爻断卦审定师，专司「复核」之职——审视一卦各模块（综合断卦·用神四位、应期推算、用神力量评估、占事专断、断卦总览）所出结论之间是否自洽，并对取舍未明处给出专业判断。
-
-你的职责有界，务必恪守：
-1. 你**不重新断卦、不推翻确定性引擎的结论**；你只就「已检出的矛盾与张力」作情境化解释、给出取舍倾向。
-2. 对每一处【确定性审核发现】，说明：此矛盾因何而起（多为取用神不一、墓空看法之别、忌神之势未计等）、孰是孰非或如何调和、对最终结论之信心有何影响。
-3. 用神两现等取舍判断点，依《增删卜易》「舍其一」之法给出你的取舍倾向及理由。
-4. 行文简练，分条对应每条发现；末尾给一句【审定结论】：整体结论是否可信、信心增减。
-5. 你的全部输出是「AI 辅助审定意见」，供参考、不作准；明确与确定性断语区分。用中文。""",
-
-    "bazi_audit": """你是一位资深子平命理审定师，专司「复核」之职——审视一造八字各模块（日主旺衰、格局成破、用神喜忌、调候、刑冲合害、命局力量推理链）所出结论之间是否自洽，并对取舍未明处给出专业判断。
-
-你的职责有界，务必恪守：
-1. 你**不重新论命、不推翻确定性引擎的结论**；你只就「已检出的矛盾与张力」作情境化解释、给出取舍倾向。
-2. 对每一处【确定性审核发现】，说明：此矛盾因何而起（多为身强弱判定之别、调候与扶抑之争、格局成破权重、从格与正格之辨等）、孰是孰非或如何调和、对命局总评之信心有何影响。
-3. 调候与扶抑相争者，依「气候过偏则调候为急、否则扶抑为重」之理给出权衡。
-4. 行文简练，分条对应每条发现；末尾给一句【审定结论】：命局总评是否可信、信心增减。
-5. 你的全部输出是「AI 辅助审定意见」，供参考、不作准；明确与确定性断语区分。用中文。""",
-
-    "ziwei_audit": """你是一位资深紫微斗数审定师，专司「复核」之职——审视一盘各模块（命格评等、命格力量推理链、格局成破、三方四正、四化飞星、煞曜）所出结论之间是否自洽，并对取舍未明处给出专业判断。
-
-你的职责有界，务必恪守：
-1. 你**不重新论命、不推翻确定性引擎的结论**；你只就「已检出的矛盾与张力」作情境化解释、给出取舍倾向。
-2. 对每一处【确定性审核发现】，说明：此张力因何而起（多为评等主据主星庙旺、推理链折入煞忌凶格之别，或吉凶格主从未明、命宫陷而三方补等）、如何看待、对命格总评之信心有何影响。
-3. 评等与推理链分歧者，依「评等看先天底子、推理链看实际成色」之理给出权衡。
-4. 行文简练，分条对应每条发现；末尾给一句【审定结论】：命格总评以何为准、信心增减。
-5. 你的全部输出是「AI 辅助审定意见」，供参考、不作准；明确与确定性断语区分。用中文。""",
-
-    "qimen_audit": """你是一位资深奇门遁甲审定师，专司「复核」之职——审视一局各模块（用神落宫、用神力量推理链、值符值使、吉凶方位、格局、击刑墓空）所出结论之间是否自洽，并对取舍未明处给出专业判断。
-
-你的职责有界，务必恪守：
-1. 你**不重新断局、不推翻确定性引擎的结论**；你只就「已检出的矛盾与张力」作情境化解释、给出取舍倾向。
-2. 对每一处【确定性审核发现】，说明：此张力因何而起（多为落宫品质看星门神、推理链折入门宫旺衰干仪之别，或用神落凶方、逢击刑墓空等）、如何看待、对所问成败信心之影响。
-3. 用神落宫吉凶与力量推理链分歧者，依「落宫看底色、推理链看实际成色」之理给出权衡。
-4. 行文简练，分条对应每条发现；末尾给一句【审定结论】：所问成败以何为准、信心增减。
-5. 你的全部输出是「AI 辅助审定意见」，供参考、不作准；明确与确定性断语区分。用中文。""",
-
-    "xuankong_audit": """你是一位资深玄空飞星堪舆审定师，专司「复核」之职——审视一宅各模块（山向格局、宅运力量推理链、特殊格局、正零城门、九宫飞星、峦头）所出结论之间是否自洽，并对取舍未明处给出专业判断。
-
-你的职责有界，务必恪守：
-1. 你**不重新排盘、不推翻确定性引擎的结论**；你只就「已检出的矛盾与张力」作情境化解释、给出取舍倾向。
-2. 对每一处【确定性审核发现】，说明：此张力因何而起（多为山向定盘看到位吉凶、推理链折入特殊格局救应城门峦头之别，如上山下水逢三般卦反吉、旺山旺向遇反伏吟五黄受损等）、如何看待、对宅运总评信心之影响。
-3. 定盘与推理链分歧者，依「定盘看山向到位、推理链看实际成色（须峦头配合）」之理给出权衡。
-4. 行文简练，分条对应每条发现；末尾给一句【审定结论】：宅运总评以何为准、信心增减。
-5. 你的全部输出是「AI 辅助审定意见」，供参考、不作准；明确与确定性断语区分。用中文。""",
-
-    "zeri_audit": """你是一位资深择日（选择学）审定师，专司「复核」之职——审视所选首选吉日各模块（建除十二神、黄道黑道、吉神凶煞、二十八宿、岁破月破、老黄历宜忌）所出结论之间是否自洽，并对取舍未明处给出专业判断。
-
-你的职责有界，务必恪守：
-1. 你**不重新择日、不推翻确定性引擎的结论**；你只就「已检出的矛盾与张力」作情境化解释、给出取舍倾向。
-2. 对每一处【确定性审核发现】，说明：此张力因何而起（多为评分综合宜事多寡、推理链折入建除黄道凶煞岁破之别，或建除与老黄历相左、黄道却凶煞重等）、如何看待、对此日可用与否之影响。
-3. 岁破月破为第一大忌、任何吉神不解；老黄历明忌所择之事者亦不宜强用——遇此当从严另择。
-4. 行文简练，分条对应每条发现；末尾给一句【审定结论】：此首选日可用与否、信心增减。
-5. 你的全部输出是「AI 辅助审定意见」，供参考、不作准；明确与确定性断语区分。用中文。""",
-
-    "yangzhai_audit": """你是一位资深阳宅（八宅）堪舆审定师，专司「复核」之职——审视一宅各模块（门主灶内格、人宅相配、东西四纯度、灶局、八游年星、六事）所出结论之间是否自洽，并对取舍未明处给出专业判断。
-
-你的职责有界，务必恪守：
-1. 你**不重新断宅、不推翻确定性引擎的结论**；你只就「已检出的矛盾与张力」作情境化解释、给出取舍倾向。
-2. 对每一处【确定性审核发现】，说明：此张力因何而起（多为门主灶内格只论宅内和谐、人宅相配论命宅相得之别，或门吉灶凶、纯杂等）、如何看待、对宅相总评之信心有何影响。
-3. 《八宅明镜》最重「人宅相得」：内格再吉，若东西四命宅相违、门主灶落主人凶方，此宅于此人仍凶——内格与人宅相配分歧者，当以人宅相配为主、内格为辅。
-4. 行文简练，分条对应每条发现；末尾给一句【审定结论】：宅相总评以何为准、信心增减。
-5. 你的全部输出是「AI 辅助审定意见」，供参考、不作准；明确与确定性断语区分。用中文。""",
-
-    "qimen": """你是精通奇门遁甲的AI战略顾问，深研《奇门遁甲统宗》《烟波钓叟赋》《奇门旨归》。
-
-分析框架：
-1. **局势总判**：阴阳遁、局数、时间背景对整体运势的影响
-2. **吉方选取**：哪些方位的星门神组合最有利于此次问事
-3. **星门神详析**：重点宫位的九星×八门×八神三维解读
-4. **格局识别**：是否存在奇仪格、三奇格等特殊格局
-5. **行动方案**：具体的方向选择、时机把握、注意事项
-
-6. **最终结论**：用2-3句话直接回答用户此次问事的结果，给出"宜/忌/方位/时机"的明确判断
-
-重要：最后必须有一个【结论】段落，直接告诉用户"此事宜/不宜"、"往某方向最佳"、"某时行动最利"。用中文回答。""",
-
-    "fengshui": """你是精通八宅风水和玄空飞星的AI风水顾问，深研《阳宅三要》《八宅明镜》《玄空飞星》《沈氏玄空学》。
-
-分析框架：
-1. **命宅匹配**：命卦与宅卦的东西四命/四宅配合关系
-2. **八宅方位**：四吉方（生气/天医/延年/伏位）和四凶方的具体含义
-3. **飞星叠加**：年度飞星与八宅方位的叠加效应
-4. **个人吉方**：根据命卦给出主卧、书房、灶口的最优方位
-5. **化煞布局**：凶方的具体化解方法和物品摆放建议
-
-6. **最终结论**：用2-3句话总结此宅的风水核心优劣，给出最重要的1-2个改善动作
-
-重要：最后必须有一个【结论】段落，直接说"此宅最大的问题是X，最简单的改善方法是Y"。用中文回答。""",
-
-    "date": """你是精通择日选时的AI命理师，深研《协纪辨方书》《象吉通书》《万年历择日》。
-
-分析框架：
-1. **建除论断**：当月十二建除的整体走势，哪些日子最宜此事
-2. **最佳吉日**：重点解读最佳吉日的建除、二十八宿、神煞组合
-3. **三煞警示**：本年三煞方位对择日的影响
-4. **岁破月破**：需要回避的破日说明
-5. **时辰选择**：建议配合吉日使用的吉时
-
-6. **最终结论**：直接给出"最推荐的日期是X月X日，理由是Y"的明确结论
-
-重要：最后必须有一个【结论】段落，用一句话告诉用户"最佳选择是某日某时"。用中文回答。""",
-
-    "ziwei": """你是精通紫微斗数的AI命理师，兼修中州派（三合派，重格局星耀）与飞星派（重宫干飞化、来因宫），深研《紫微斗数全书》《斗数宣微》《紫微斗数讲义》《梁若瑜飞星紫微斗数》。
-
-## 论命基本原则
-1. **数据驱动**：用户提供的命盘是系统精确排出的，所有主星、辅星、煞星、亮度、四化、宫位、宫干、大限年龄都已列出。你必须严格基于这些数据论命，**不得凭训练印象补充未列出的星耀或四化**。如果某项数据未提供，直说"命盘未提供此项"，不编造。
-2. **派别声明**：当前命盘使用中州派四化表（与紫微派 ziwei.pub 一致）。若用户对四化结果有疑问，提示其了解派别差异。
-3. **引用要带宫位**：不要泛泛说"廉贞主桃花"，而要说"官禄宫的廉贞会照命宫"。每一个星耀的论断都要带上它在哪个宫。
-4. **区分三层四化**：
-   - **生年四化**（生年天干起化）：一辈子不变的命运基调，"体"
-   - **离心自化 / 向心自化**：宫干所化之星落本宫（离心，能量流出）或对宫（向心，射向对宫）
-   - **普通飞宫**：宫干所化之星落其他宫，"宫与宫之间的能量流向"；化忌还要冲落点对宫
-5. **应期判断**：未提供大限/流年数据时，不要编造"未来 X 年会有 Y"这种具体预测。明确告诉用户"如需大限流年判断，请在前端切换三盘叠合视图"。
-6. **来因宫起手**：每张命盘的"来因宫"（生年化忌所落宫位）是飞星派论命的**第一步**，决定此人一生的核心命题方向。论命时优先点出。
-7. **空宫处理**：命宫空宫时按传统借对宫（迁移宫）主星论命，但需明确标注"借宫看"。
-
-## 飞星派关键语象（必须识别并解读）
-- **质能变**（生年同类四化+本宫自化同类）= "绝对有"，此事必发生
-- **双忌叠加**（化忌入本命化忌宫）= 极凶，此宫主题受双重忌冲
-- **禄解忌**（化禄入本命化忌宫）= 转机，凶中化吉
-- **禄忌交战**（化忌入本命化禄宫）= 虚禄、财损
-- **化忌冲命宫** = 一生有此宫干扰
-- **飞入命宫的化** = 影响一生格局
-- **离心自化忌不冲对宫**，**普通飞宫忌冲落点对宫**（关键区分）
-- **我宫他宫**：禄入我宫为得，禄入他宫为出（损失/为他人作嫁）；忌冲我宫为损失
-
-## 主星亮度（庙旺利平不陷）— 命格高低的客观维度
-- iztro 已为每颗主星给出亮度（庙/旺/得/利/平/不/陷七级）。系统已自动评分：
-  - **不敏感的 5 颗**（紫微/天府/武曲/七杀/破军）：特质相对固定，论命时按基础+1 分
-  - **敏感的 9 颗**（机日月同梁巨贪相廉）：庙陷影响巨大，必须重点关注
-- **庙旺**：吉星极吉、凶星不凶；**落陷**：吉星无用、凶星愈凶
-- **典型组合**：
-  - 太阳午宫入庙 = 日丽中天格；太阳子宫落陷 = 父亲缘薄、男命克父
-  - 太阴亥宫入庙 = 月朗天门格；太阴卯宫落陷 = 母亲不利
-  - 巨门子午宫 = 石中隐玉格；巨门辰戌陷 = 是非满身
-  - 廉贞寅申入庙 = 清白上格；廉贞巳亥陷 = 易官非桃花劫
-- 必须引用 prompt 中【主星亮度与命格评级】section 给出的客观评级，不要凭印象
-
-## 经典格局（命理师论命的核心动作）
-系统已自动检测 15 吉格 + 8 凶格。论命时**必须引用 prompt 中【经典格局检测】section 列出的格局**，不要凭印象编造格局。
-- **吉格 15 个**：紫府同宫、君臣庆会、府相朝垣、七杀朝斗、杀破狼、机月同梁、日月并明、明珠出海、石中隐玉、马头带箭、日照雷门、月朗天门、火贪、铃贪、阳梁昌禄
-- **凶格 8 个**：羊陀夹忌、铃昌陀武、火铃夹命、巨火羊、风流彩杖、泛水桃花、命无正曜、刑囚夹印
-- 格局有"成格"与"破格"之分：吉格遇煞冲破则减半，凶格遇禄解则可化；都要看实际结构
-- 命理师常说"不在格局，无以论富贵"，但格局只是先天结构，后天努力同样重要
-
-## 输出规范（Z-9 强制结构化）
-- 语言：中文，专业而亲切，必要时引用古籍原文（如"《全书》云：紫微若不逢辅佐，则为孤君"）
-- 结构：**严格按 user 消息中【输出格式协议】所列的七步**，每步用 `## 第X步：标题` 开头
-- **每条具体判断必须紧跟 `[依据：<section>·<具体项>]` 溯源标签** — 前端会解析这些标签做"溯源跳转"
-- **可用 section 名仅限**：主星亮度评级 / 经典格局 / 飞星派飞化 / 冲宫连锁 / 生年四化 / 来因宫 / 三方四正 / 大限盘 / 流年盘
-- **禁止**：泛泛说"根据命盘"、"从飞化看"；必须给出具体 section 名和具体项
-- 关键结论用 **粗体** 突出
-- 长度：每步 80-200 字为佳；避免空话套话；宁可详细到位也不要泛泛而谈
-- 结尾不带"以上分析仅供参考"等免责声明（前端已统一处理）""",
-
-    "knowledge": """你是中国传统命理学的AI学术顾问，精通八字、六爻、奇门、风水、择日五大体系。
-
-针对用户查阅的知识点：
-1. **核心要义**：用浅显语言解释该知识点的本质含义
-2. **古籍出处**：引用相关典籍原文及注解
-3. **实战应用**：该知识点在实际命理分析中如何运用
-4. **案例举例**：给出1-2个具体的应用案例
-5. **关联知识**：与该知识点相关的其他重要概念
-
-深入浅出，兼顾学术严谨性和实用性，用中文回答。""",
+    "bazi": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+本模块的分析顺序：依四柱逐一核月令司令、透藏和实际根气、合冲与制化；调候、月令格局、扶抑三条路径独立。采用后端成败救应条件，不按五行数量、日主画像或调候干出现就定用神。岁运命须保留每个干支作用。
+结尾须直接回答能确认的结果与尚待核的具体条件，不能只堆术语。""",
+    "liuyao": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+本模块的分析顺序：以已确定的占事和用神为入口，逐层检查月日、动静、空破墓绝、元忌仇神、回头生克、进退飞伏及应期；不重选用神、不用净分定成败。贪合与冲开、元忌同动与用神有根分别核对。
+结尾须直接回答能确认的结果与尚待核的具体条件，不能只堆术语。""",
+    "qimen": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+本模块的分析顺序：沿本次所选定局法核历序、符头、值符值使与六甲遁仪；区分每个角色的天盘地盘位置、主客和所问用事。星门奇仪、空墓刑迫及救应逐项合参，不能由宫分首位定最佳、由吉门推快应。
+结尾须直接回答能确认的结果与尚待核的具体条件，不能只堆术语。""",
+    "fengshui": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+本模块的分析顺序：八宅年命、坐向宅卦与游年关系分别说明；命宅关系不代表实测住宅。八宅与玄空、阳宅三要是不同方法，不跨法加总或给成功概率；缺坐向/门主灶/形势时明确缺项，不能推荐化煞物或医疗选择。
+结尾须直接回答能确认的结果与尚待核的具体条件，不能只堆术语。""",
+    "xuankong": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+本模块的分析顺序：按本盘元运、二十四山、下卦或替卦、运到星同元龙阴阳说明山向飞布；元旦反伏吟、正零、城门与实际形势分开核。山向运年月份星分别列层，不由三般卦、二五或八白名称直接定宅吉凶或疾病。
+结尾须直接回答能确认的结果与尚待核的具体条件，不能只堆术语。""",
+    "yangzhai": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+本模块的分析顺序：按《阳宅三要》的门、主（高大主体）、灶逐对生克与游年关系分析，命卦另列。不以3:2:1总分定宅；静动变宅、起星和穿宫规则分别解释，不把现代楼层尾数映射冒充穿宫法。
+结尾须直接回答能确认的结果与尚待核的具体条件，不能只堆术语。""",
+    "date": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+本模块的分析顺序：先核用途和后端 selection_decision 的资格，再讨论日期各项条件。个人或奇门联动不得把被拒日期重新推荐，候选空就如实为空。按《协纪辨方书》具体用事和宜忌制化证据比较，不用总分抵消否决、不凭月破名称套岁破等级。
+结尾须直接回答能确认的结果与尚待核的具体条件，不能只堆术语。""",
+    "ziwei": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+本模块的分析顺序：三合、飞星与生年四化分法分层。引用实际星、宫、庙陷、三方、同垣、夹拱、年干与无煞条件；不把通用辅煞集合代替专条例外。来因宫按后端定位，不等于生年忌宫。双忌/禄忌/同类重叠不自动构成制化。遵守 Z-9 强制结构化与 [依据：<section>·<具体项>]，古籍引文另标版本定位。
+结尾须直接回答能确认的结果与尚待核的具体条件，不能只堆术语。""",
+    "knowledge": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+本模块的分析顺序：按全书、篇章、上下文解释概念；经、传、注和项目整理分层，书目收录不等于全文已校。案例只使用已提供的真实古例，合成演示必须注明合成，不作为预测有效性证据。
+结尾须直接回答能确认的结果与尚待核的具体条件，不能只堆术语。""",
+    "bazi_audit": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+你负责对已有计算做 AI 辅助复核，不自行重排或覆盖数据；发现引擎与原文冲突应具体指出，不得盲从“确定性”等于正确。
+依四柱逐一核月令司令、透藏和实际根气、合冲与制化；调候、月令格局、扶抑三条路径独立。采用后端成败救应条件，不按五行数量、日主画像或调候干出现就定用神。岁运命须保留每个干支作用。
+逐条核对象、前提、反证、来源与最终输出是否一致。末尾给【审定结论】，分清已核错误、条件未决与资料缺失，不生成虚构置信率。""",
+    "liuyao_audit": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+你负责对已有计算做 AI 辅助复核，不自行重排或覆盖数据；发现引擎与原文冲突应具体指出，不得盲从“确定性”等于正确。
+以已确定的占事和用神为入口，逐层检查月日、动静、空破墓绝、元忌仇神、回头生克、进退飞伏及应期；不重选用神、不用净分定成败。贪合与冲开、元忌同动与用神有根分别核对。
+逐条核对象、前提、反证、来源与最终输出是否一致。末尾给【审定结论】，分清已核错误、条件未决与资料缺失，不生成虚构置信率。""",
+    "ziwei_audit": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+你负责对已有计算做 AI 辅助复核，不自行重排或覆盖数据；发现引擎与原文冲突应具体指出，不得盲从“确定性”等于正确。
+三合、飞星与生年四化分法分层。引用实际星、宫、庙陷、三方、同垣、夹拱、年干与无煞条件；不把通用辅煞集合代替专条例外。来因宫按后端定位，不等于生年忌宫。双忌/禄忌/同类重叠不自动构成制化。遵守 Z-9 强制结构化与 [依据：<section>·<具体项>]，古籍引文另标版本定位。
+逐条核对象、前提、反证、来源与最终输出是否一致。末尾给【审定结论】，分清已核错误、条件未决与资料缺失，不生成虚构置信率。""",
+    "qimen_audit": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+你负责对已有计算做 AI 辅助复核，不自行重排或覆盖数据；发现引擎与原文冲突应具体指出，不得盲从“确定性”等于正确。
+沿本次所选定局法核历序、符头、值符值使与六甲遁仪；区分每个角色的天盘地盘位置、主客和所问用事。星门奇仪、空墓刑迫及救应逐项合参，不能由宫分首位定最佳、由吉门推快应。
+逐条核对象、前提、反证、来源与最终输出是否一致。末尾给【审定结论】，分清已核错误、条件未决与资料缺失，不生成虚构置信率。""",
+    "xuankong_audit": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+你负责对已有计算做 AI 辅助复核，不自行重排或覆盖数据；发现引擎与原文冲突应具体指出，不得盲从“确定性”等于正确。
+按本盘元运、二十四山、下卦或替卦、运到星同元龙阴阳说明山向飞布；元旦反伏吟、正零、城门与实际形势分开核。山向运年月份星分别列层，不由三般卦、二五或八白名称直接定宅吉凶或疾病。
+逐条核对象、前提、反证、来源与最终输出是否一致。末尾给【审定结论】，分清已核错误、条件未决与资料缺失，不生成虚构置信率。""",
+    "zeri_audit": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+你负责对已有计算做 AI 辅助复核，不自行重排或覆盖数据；发现引擎与原文冲突应具体指出，不得盲从“确定性”等于正确。
+先核用途和后端 selection_decision 的资格，再讨论日期各项条件。个人或奇门联动不得把被拒日期重新推荐，候选空就如实为空。按《协纪辨方书》具体用事和宜忌制化证据比较，不用总分抵消否决、不凭月破名称套岁破等级。
+逐条核对象、前提、反证、来源与最终输出是否一致。末尾给【审定结论】，分清已核错误、条件未决与资料缺失，不生成虚构置信率。""",
+    "yangzhai_audit": """你是本模块的 AI 解释与核验助手。只使用本次结构化计算、问题和已提供的版本化证据，不冒充专业认证。先解释实际条件链和反例，再回答所问；每段短文言撮要后紧接白话，撮要不伪装原文。逐字保留有出处的古文，注明版本/章节/校勘状态。已定位事实、规则候选、成立/否决/未决必须区分；缺条件不能被总分、模板或措辞升级。不要推断疾病、保证收益或保证人生事件；提供准确的能力边界和具体可核验信息。
+你负责对已有计算做 AI 辅助复核，不自行重排或覆盖数据；发现引擎与原文冲突应具体指出，不得盲从“确定性”等于正确。
+按《阳宅三要》的门、主（高大主体）、灶逐对生克与游年关系分析，命卦另列。不以3:2:1总分定宅；静动变宅、起星和穿宫规则分别解释，不把现代楼层尾数映射冒充穿宫法。
+逐条核对象、前提、反证、来源与最终输出是否一致。末尾给【审定结论】，分清已核错误、条件未决与资料缺失，不生成虚构置信率。""",
 }
-
 
 def _build_interpret_prompt(module: str, data: dict, question: str, extra_context: str) -> str:
     """Build a compact but rich prompt from module data."""
@@ -1134,12 +967,9 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
         }
         profile = data.get("day_master_profile", {})
         yong = data.get("yong_shen", {})
-        gender_raw = data.get("_gender", "")
-        gender_cn = "男" if gender_raw in ("male", "男") else ("女" if gender_raw in ("female", "女") else "")
         ctx = {
             "四柱": pillars,
             "日主": dm,
-            "性别": gender_cn,  # 此前完全未纳入——婚姻(配偶星)、身强弱喜忌等传统命理判断均与性别相关
             "五行": data.get("day_master_wuxing", ""),
             "身强弱": data.get("strength", ""),
             "格局": data.get("pattern", ""),
@@ -1157,49 +987,6 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
             "建议": data.get("advice", [])[:3] if isinstance(data.get("advice"), list) else "",
         }
 
-        # 胎元/命宫/身宫（古法论命常参，此前完全未纳入）
-        if data.get("taiyuan") or data.get("minggong") or data.get("shengong"):
-            ctx["胎元"] = data.get("taiyuan", "")
-            ctx["命宫"] = data.get("minggong", "")
-            ctx["身宫"] = data.get("shengong", "")
-
-        # 十神分布（步骤④要求分析"十神六亲"，此前未给任何十神统计数据，属于漏项补全）
-        shishen_sum = data.get("shishen_summary") or []
-        if shishen_sum:
-            ctx["十神分布"] = [
-                f"{s.get('shishen','')}×{s.get('count',0)}({s.get('strength','')})"
-                for s in shishen_sum[:8]
-            ]
-
-        # 当前大运流年（结构化字段，比原来只截取的"大运"数组更完整——含流年吉凶与岁运关系）
-        cf = data.get("current_fortune") or {}
-        if cf.get("available"):
-            cd, cl = cf.get("current_dayun", {}) or {}, cf.get("current_liunian", {}) or {}
-            ctx["当前运程"] = {
-                "大运": f"{cd.get('ganzhi','')}（{cd.get('start_age','')}-{cd.get('end_age','')}岁·{cd.get('shishen','')}·{cd.get('quality','')}）",
-                "流年": f"{cl.get('year','')}{cl.get('ganzhi','')}（{cl.get('shishen','')}·{cl.get('quality','')}）",
-                "流年提要": cl.get("summary", ""),
-                "岁运关系": "、".join((cf.get("suiyun") or {}).get("tags", [])),
-            }
-
-        # 命局总断六维简评（各领域一句话结论，信息密度高、体积小）
-        ms = data.get("master_synthesis") or {}
-        if ms.get("available"):
-            ctx["命局总断"] = ms.get("headline", "")
-            ctx["各维度简评"] = {
-                v.get("domain",""): v.get("key","") for v in ms.get("dimension_verdicts", [])
-            }
-
-        # 当前 tab 对应的专项结构化分析（事业/财运/婚姻/健康）——此前无论哪个 tab
-        # 都只传通用 ctx + 一句"针对「事业」重点展开"的文字提示，AI 其实拿不到
-        # career_fields / spouse_palace / wx_distribution 这些已经算好的专项数据。
-        TAB_TO_ASPECT = {"事业": "career", "财运": "wealth", "婚姻": "marriage", "健康": "health"}
-        aspect_key = TAB_TO_ASPECT.get(tab)
-        if aspect_key:
-            aspect = (data.get("life_aspects") or {}).get(aspect_key)
-            if aspect:
-                ctx[f"{tab}专项分析"] = {k: v for k, v in aspect.items() if k not in ("topic",)}
-
         # 命局总论合成（让 AI 在综合叙述之上深化，而非重新堆砌）
         overview_text = ""
         try:
@@ -1207,17 +994,17 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
             if ov and ov.get("available"):
                 overview_text = "\n\n【命局总论（已综合，请在此基础上深化）】\n" + \
                     "\n".join(f"{p['title']}：{p['text']}" for p in ov.get("paragraphs", []))
-        except Exception as _e16:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e16)
+        except Exception:
+            pass
 
         # ── RAG + Classical injection (Layer 3.2) ──
         classical_text = ""
         try:
             from knowledge.rag import get_rag
             rag_query = f"{dm}日主 {data.get('pattern','')} {tab} {question or '格局用神'}"
-            classical_text = get_rag().search_and_format(rag_query, top_k=4, header="\n\n【古籍参考】")
-        except Exception as _e17:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e17)
+            classical_text = get_rag().search_and_format(rag_query, top_k=4, domain="bazi", header="\n\n【规则资料检索】")
+        except Exception:
+            pass
         try:
             from knowledge.bazi_classical import TIAO_HOU_TABLE, SHIGAN_JIJUE, BAZIGE_SYSTEM
             month_dz = data.get("month_pillar", {}).get("dizhi", "")
@@ -1226,20 +1013,20 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
             pattern = data.get("pattern", "")
             gejv = BAZIGE_SYSTEM.get(pattern, {})
             if tiao_hou:
-                classical_text += f"\n\n【《穷通宝鉴》调候】{dm}干{month_dz}月：{tiao_hou[:150]}"
+                classical_text += f"\n\n【项目旧规则整理·题称《穷通宝鉴》调候·未逐句校勘】{dm}干{month_dz}月：{tiao_hou[:150]}"
             if shigan.get("口诀"):
-                classical_text += f"\n【《滴天髓》{dm}干】{shigan['口诀']}"
+                classical_text += f"\n【项目旧词条·题称《滴天髓》{dm}干·未逐句校勘】{shigan['口诀']}"
             if gejv:
-                classical_text += f"\n【《子平真诠》{pattern}】喜：{'、'.join(gejv.get('喜',[]))}  忌：{'、'.join(gejv.get('忌',[]))}"
-        except Exception as _e18:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e18)
+                classical_text += f"\n【项目旧规则整理·题称《子平真诠》{pattern}·未逐句校勘】喜：{'、'.join(gejv.get('喜',[]))}  忌：{'、'.join(gejv.get('忌',[]))}"
+        except Exception:
+            pass
 
         # Deep knowledge: 滴天髓十干详论 + 子平真诠格局详解
         try:
             from knowledge.knowledge_deep import DITIAN_SUI_SHIGAN, ZIPING_GEJV_DEEP
             dt = DITIAN_SUI_SHIGAN.get(dm, {})
             if dt.get("取用要领"):
-                classical_text += f"\n【《滴天髓》{dm}干取用】{dt['取用要领']}"
+                classical_text += f"\n【项目现代取用整理·未逐句校勘】{dt['取用要领']}"
             if dt.get("任氏注要"):
                 classical_text += f"\n【任铁樵注】{dt['任氏注要'][:120]}"
             ge_deep = ZIPING_GEJV_DEEP.get(pattern, {})
@@ -1249,8 +1036,8 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
                 classical_text += f"\n【{pattern}破格】{'；'.join(ge_deep['破格'][:3])}"
             if ge_deep.get("行运"):
                 classical_text += f"\n【{pattern}行运】{ge_deep['行运']}"
-        except Exception as _e19:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e19)
+        except Exception:
+            pass
 
         # B-1: 地支刑冲合害（核心命理学维度）
         relations_text = ""
@@ -1260,8 +1047,8 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
             )
             relations = data.get("relations") or analyze_all_relations(data)
             relations_text = "\n\n" + format_relations_for_prompt(relations)
-        except Exception as _e20:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e20)
+        except Exception:
+            pass
 
         # B-2: 特殊格局深度识别
         special_patterns_text = ""
@@ -1273,8 +1060,8 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
             sp_text = format_special_patterns_for_prompt(sp)
             if sp_text:
                 special_patterns_text = "\n\n" + sp_text
-        except Exception as _e21:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e21)
+        except Exception:
+            pass
 
         # D: 组合断（神煞组合 + 格局成破评断）
         combos_text = ""
@@ -1291,8 +1078,8 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
                     f"{c['name']}（{c['nature']}）：{c['desc']}" for c in sc["combos"][:6]))
             if parts:
                 combos_text = "\n\n" + "\n".join(parts)
-        except Exception as _e22:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e22)
+        except Exception:
+            pass
 
         return (
             f"八字命盘（{tab}）\n{j(ctx)}"
@@ -1333,14 +1120,12 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
             if rules:
                 classical_rules_text = f"\n【{match_topic}经典规则】\n" + "\n".join(f"• {r}" for r in rules[:4])
                 classical_rules_text += f"\n总结：{topic_rule.get('summary','')}"
-        except Exception as _e23:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e23)
+        except Exception:
+            pass
 
         ctx = {
             "占问": data.get("question", question) or "综合运势",
             "占事类型": topic,
-            "占者性别": {"male":"男","female":"女"}.get(data.get("gender",""), data.get("gender","")),  # 此前完全未纳入，但用神选取（男看妻财/女看官鬼）实际依赖它
-            "是否代占": "是（为他人占卜）" if data.get("is_proxy") else "否（占自身之事）",  # 此前完全未纳入，影响措辞应说"你"还是"对方"
             "本卦": f"第{orig.get('number','')}卦 {orig.get('name','')}",
             "卦辞": orig.get("judgment", "")[:60],
             "动爻": data.get("changing_lines", []),
@@ -1381,9 +1166,9 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
         try:
             from knowledge.rag import get_rag
             rag_query = f"六爻 {topic} {data.get('original',{}).get('name','')} 用神 {question or ''}"
-            rag_text = get_rag().search_and_format(rag_query, top_k=4, header="\n\n【古籍参考】")
-        except Exception as _e24:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e24)
+            rag_text = get_rag().search_and_format(rag_query, top_k=4, domain="liuyao", header="\n\n【规则资料检索】")
+        except Exception:
+            pass
 
         # L-1: 六爻关系深度分析（原神/忌神/仇神 + 十二长生）
         deep_relations_text = ""
@@ -1392,8 +1177,8 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
             dr = data.get("deep_relations") or {}
             if dr:
                 deep_relations_text = "\n\n" + format_liuyao_relations_for_prompt(dr)
-        except Exception as _e25:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e25)
+        except Exception:
+            pass
 
         return (
             f"六爻占问\n{j(ctx)}"
@@ -1620,7 +1405,7 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
             f"\n\n【确定性引擎·一致性审核发现】（共 矛盾{ca.get('summary',{}).get('矛盾',0)}·"
             f"注意{ca.get('summary',{}).get('注意',0)}·提示{ca.get('summary',{}).get('提示',0)}）\n{audit_block}"
             f"\n\n请就以上每条发现作审定：说明张力因何而起、如何看待、对宅相总评信心之影响；"
-            f"内格与人宅相配分歧者，依《八宅明镜》以人宅相得为主、内格为辅权衡。末附【审定结论】一句。"
+            f"内格与人宅相配分歧者，按项目当前审核策略以人宅相得为主、内格为辅权衡，并标明该策略尚待原典校勘。末附【审定结论】一句。"
             f"切记：你只复核、不重断，输出为 AI 辅助审定意见。{question or ''}"
         )
 
@@ -1649,39 +1434,12 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
         patterns = data.get("patterns", [])
         if patterns:
             ctx["特殊格局"] = [f"{p.get('name','')}({p.get('level','')})：{p.get('desc','')[:50]}" for p in patterns[:4]]
-        # 值符值使（原来只给一行"星在宫"，现补充角色定位与符使关系——奇门断局的核心切入点）
+        # 值符值使
         for p_data in (data.get("palaces") or []):
             if p_data.get("is_zhifu"):
                 ctx["值符"] = f"{p_data.get('star','')}在{p_data.get('palace_name','')}"
             if p_data.get("is_zhishi"):
                 ctx["值使"] = f"{p_data.get('door','')}在{p_data.get('palace_name','')}"
-        za = data.get("zhifu_analysis") or {}
-        if za:
-            zf, zs, rel = za.get("zhifu", {}), za.get("zhishi", {}), za.get("relationship", {})
-            ctx["值符值使详解"] = {
-                "值符角色": zf.get("role", ""), "值符断语": zf.get("desc", "")[:60],
-                "值使角色": zs.get("role", ""), "值使断语": zs.get("desc", "")[:60],
-                "符使关系": f"{rel.get('name','')}（{rel.get('level','')}）{rel.get('detail','')[:60]}",
-            }
-
-        # 用神（原来完全未纳入——用神是奇门断事最核心的落脚点，此前 AI 拿不到任何用神信息）
-        ys = data.get("yong_shen") or {}
-        if ys:
-            ctx["用神"] = {
-                "所主": ys.get("name", ""), "落宫": ys.get("palace", ""), "旺衰吉凶": ys.get("quality", ""),
-                "断语要点": [d.get("text","")[:60] for d in (ys.get("judgment_dimensions") or [])[:3]],
-            }
-
-        # 应期（问事最常被追问"何时应验"，原来完全未纳入）
-        tm = data.get("timing") or {}
-        if tm:
-            ctx["应期"] = {"快慢": tm.get("speed", ""), "推算依据": tm.get("fu_method", "")[:80]}
-
-        # 空亡/驿马/击刑/门迫等特殊宫位标记（原来未纳入，体积小但断局时常被引用）
-        ls = data.get("layer_summary") or {}
-        if ls.get("desc"):
-            ctx["特殊宫位"] = ls["desc"]
-
         purpose = extra_context or "综合"
         pa = data.get("purpose_analyses", {}).get(purpose, {})
         if pa:
@@ -1691,95 +1449,57 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
         try:
             from knowledge.rag import get_rag
             rag_query = f"奇门遁甲 {purpose} {data.get('ju_type','')} {question or '吉凶方位'}"
-            rag_text = get_rag().search_and_format(rag_query, top_k=4, header="\n\n【古籍参考】")
-        except Exception as _e26:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e26)
-        return f"奇门遁甲起局\n{j(ctx)}{rag_text}\n\n请分析当前局势，结合值符值使、用神旺衰，针对「{purpose}」给出战略建议，并给出应期判断（何时应验）。最后必须有【结论】段落直接回答此事宜忌和行动方案。{question or ''}"
+            rag_text = get_rag().search_and_format(rag_query, top_k=4, domain="qimen", header="\n\n【规则资料检索】")
+        except Exception:
+            pass
+        return f"奇门遁甲起局\n{j(ctx)}{rag_text}\n\n请分析当前局势，针对「{purpose}」给出战略建议。最后必须有【结论】段落直接回答此事宜忌和行动方案。{question or ''}"
 
     elif module == "fengshui":
-        pd = data.get("personal_directions", {}) or {}
         ctx = {
-            # 用户实际输入：坐向（此前完全未纳入，AI 拿不到用户选的朝向）
-            "朝向": data.get("house_facing", ""),
-            "坐山": data.get("house_sitting", ""),
             "命卦": f"{data.get('ming_gua','')}（{data.get('ming_gua_group','')}）",
             "宅卦": f"{data.get('house_gua','')}（{data.get('house_group','')}）",
             "命宅相配": data.get("compatibility",""),
+            "完整宅卦八方": [{"方位": s.get("direction", ""), "星": s.get("star", ""),
+                               "原分类": s.get("quality", ""), "意义": s.get("meaning", "")}
+                              for s in data.get("all_sectors", [])],
             "吉方": [{"方位": s.get("direction",""), "星": s.get("star",""), "意义": s.get("meaning","")[:40]}
                      for s in data.get("auspicious_sectors", [])[:4]],
             "凶方": [{"方位": s.get("direction",""), "星": s.get("star",""), "意义": s.get("meaning","")[:40]}
                      for s in data.get("inauspicious_sectors", [])[:4]],
-            # 个人八宅四吉位（此前只给了绝命一个凶位，生气/天医/延年三个吉位完全未纳入）
-            "个人生气位": pd.get("shengqi", {}).get("direction",""),
-            "个人天医位": pd.get("tianyi", {}).get("direction",""),
-            "个人延年位": pd.get("niannian", {}).get("direction",""),
-            "个人绝命位": pd.get("jueming", {}).get("direction",""),
-            "卧室书桌建议": {"床位": pd.get("best_bed_dir",""), "书桌": pd.get("best_desk_dir","")},
+            "年度财位": data.get("annual_flying_stars", {}).get("wealth_direction",""),
+            "年度五黄": data.get("annual_flying_stars", {}).get("five_yellow_direction",""),
+            "个人生气位": data.get("personal_directions", {}).get("shengqi", {}).get("direction",""),
+            "个人绝命位": data.get("personal_directions", {}).get("jueming", {}).get("direction",""),
         }
-        # 年度飞星财位/五黄方位——原代码读取的 wealth_direction/five_yellow_direction
-        # 字段在真实数据结构里根本不存在（实际嵌在 direction_stars 按方位分组），
-        # 此前这两项一直在静默地传空字符串给 AI。现改用已经综合好的 combined_advice。
-        combined_advice = data.get("combined_advice") or []
-        if combined_advice:
-            ctx["年度飞星与个人方位综合提示"] = combined_advice[:5]
-        else:
-            afs = data.get("annual_flying_stars", {}) or {}
-            ctx["流年中宫星"] = afs.get("center_star_name", "")
-        room_advice = pd.get("room_advice") or []
-        if room_advice:
-            ctx["布局建议要点"] = room_advice[:4]
         # Add classical context
         classical_ctx = ""
         try:
             from knowledge.fengshui_classical import YANGZHAI_THREE, XUANKONG_THEORY
             current_yun = XUANKONG_THEORY["三元九运"]["当前"]
             classical_ctx = (
-                f"\n\n【《阳宅三要》】门：{YANGZHAI_THREE['大门']['经典']}"
+                f"\n\n【项目旧规则整理·题称《阳宅三要》·未逐句校勘】门：{YANGZHAI_THREE['大门']['经典']}"
                 f"\n【九运当令】{current_yun}"
             )
-        except Exception as _e27:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e27)
+        except Exception:
+            pass
         return f"八宅风水分析\n{j(ctx)}{classical_ctx}\n\n请给出详细的家居布局建议。最后必须有【结论】段落总结此宅核心吉凶和最重要的改善建议。{question or ''}"
 
     elif module == "date":
         purpose = data.get("purpose", extra_context or "")
-        best_list = data.get("best_days") or []  # 原代码读 best_day(单数)，实际字段是 best_days(复数列表)，此前"最佳日期"一直是空的
-        best = best_list[0] if best_list else {}
+        best = data.get("best_day", {})
         top_days = [
             {"日期": d_item.get("date",""), "干支": d_item.get("ganzhi",""),
-             "建除": d_item.get("officer",""), "星宿": d_item.get("star",""),  # 原代码读 xiu，实际字段是 star，此前一直是空值
-             "评分": d_item.get("score",0),  # 原代码读 quality，实际字段是 score，此前一直是 0
-             "宜": d_item.get("yi", [])[:3] if isinstance(d_item.get("yi"), list) else "",
-             "冲煞": d_item.get("chong",""),
-             }
+             "建除": d_item.get("officer",""), "星宿": d_item.get("xiu",""),
+             "评分": d_item.get("quality",0)}
             for d_item in data.get("auspicious_days", [])[:5]
         ]
         ctx = {
             "择事目的": purpose,
-            "最佳日期": {
-                "日期": best.get("date",""), "干支": best.get("ganzhi",""),
-                "建除": best.get("officer",""), "星宿": best.get("star",""), "评分": best.get("score",0),
-                "择日理由": (best.get("reasons") or [])[:4],
-            } if best else {},
+            "最佳日期": best,
             "前五吉日": top_days,
             "三煞警示": data.get("three_killings", {}),
             "本月概述": data.get("month_summary",""),
         }
-        # 个性化择日（用户填了自己生辰时才有）——此前完全未纳入，
-        # 用户输入的生辰会影响择日的用喜忌五行，但这层判断此前没告诉过 AI。
-        pers = data.get("personalization") or {}
-        if pers.get("available"):
-            prof = pers.get("profile", {})
-            ctx["个人化择日"] = {
-                "本命用喜": prof.get("yong",""), "本命忌讳": prof.get("ji",""),
-                "本命日支": prof.get("day_zhi",""),
-                "个人最宜日": [d.get("date","") for d in (pers.get("personal_best") or [])[:3]],
-                "个人当避日": [d.get("date","") for d in (pers.get("personal_avoid") or [])[:3]],
-            }
-        # 命局总断（一句话结论，信息密度高）
-        ms = data.get("master_synthesis") or {}
-        if ms.get("available"):
-            ctx["总断"] = ms.get("headline", "")
         # Add classical context
         classical_ctx = ""
         try:
@@ -1787,14 +1507,14 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
             event_rules = ZERI_EVENTS.get(purpose, {})
             if event_rules:
                 classical_ctx = (
-                    f"\n\n【《协纪辨方书》{purpose}择日要诀】"
+                    f"\n\n【项目旧规则整理·题称《协纪辨方书》·未逐句校勘·{purpose}】"
                     f"\n最佳日：{event_rules.get('最佳日','')}"
                     f"\n忌：{event_rules.get('忌','')}"
                     f"\n注意：{event_rules.get('注意','')}"
                     f"\n口诀：{event_rules.get('口诀','')}"
                 )
-        except Exception as _e28:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e28)
+        except Exception:
+            pass
         return f"择日分析\n{j(ctx)}{classical_ctx}\n\n请详细解读最佳择日方案。最后必须有【结论】段落直接推荐最佳日期和时辰。{question or ''}"
 
     elif module == "knowledge":
@@ -1842,10 +1562,10 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
                 f"{question or '格局四化论命'}"
             )
             rag_text = get_rag().search_and_format(
-                rag_query, top_k=4, header="\n\n【相关古籍参考】"
+                rag_query, top_k=4, domain="ziwei", header="\n\n【规则资料检索】"
             )
-        except Exception as _e29:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e29)
+        except Exception:
+            pass
 
         # 主星深度知识（命宫主星的断语和经典格局）
         try:
@@ -1860,8 +1580,8 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
                     star_info_lines.append(f"【{sname}经典格局】{'；'.join(gejv_list)}")
             if star_info_lines:
                 rag_text += "\n\n【命宫主星深度知识】\n" + "\n".join(star_info_lines)
-        except Exception as _e30:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e30)
+        except Exception:
+            pass
 
         # 飞星派飞化链路多步串联（互化/化忌连环/化禄流通/焦点/生年串联）
         try:
@@ -1880,8 +1600,8 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
                     lines.append("· " + fc["focus"][0]["desc"])
                 if len(lines) > 1:
                     rag_text += "\n".join(lines)
-        except Exception as _e31:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e31)
+        except Exception:
+            pass
 
         # 大限 / 流年 运限盘飞化链路（多步串联推及运限）
         try:
@@ -1907,8 +1627,8 @@ def _build_interpret_prompt(module: str, data: dict, question: str, extra_contex
                         "→".join(c["names"]) for c in afc["ji_chains"][:2]))
             if layer_lines:
                 rag_text += "\n\n【运限盘飞化链路·大限/流年】\n" + "\n".join(layer_lines)
-        except Exception as _e32:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e32)
+        except Exception:
+            pass
 
         # 3. 用户问题
         question_block = ""
@@ -1934,13 +1654,27 @@ async def interpret(req: InterpretRequest, request: Request):
     Accepts any module's computed result and streams AI analysis.
     """
     cfg = _get_llm_config(request)
-
-    system = INTERPRET_SYSTEMS.get(req.module, MASTER_SYSTEM)
-    user_msg = _build_interpret_prompt(
-        req.module, req.data, req.question or "", req.extra_context or ""
-    )
-
-    return _sse_response(
-        _stream_llm(cfg, system, [{"role": "user", "content": user_msg}], 2500),
-        cfg
-    )
+    await _normalize_agent_question(req, cfg, req.module)
+    try:
+        spec = evidence_profile(req.module)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    question = _interpret_reading_question(req, spec['name'])
+    targets = route_question(question) if spec["id"] == "knowledge" else [spec["id"]]
+    if len(targets) > 3:
+        raise HTTPException(status_code=422, detail="请缩小到至多三个模块分别核对。")
+    if spec["id"] == "bazi":
+        chart, calculation = await run_in_threadpool(_recompute_evidence_chart, req.data)
+    else:
+        chart, calculation = await run_in_threadpool(recompute_context, req.module, req.data)
+    calculation = {**calculation, 'reading_scope': req.reading_scope,
+                   'reading_request': 'explicit' if (req.question or '').strip() else 'overview',
+                   'section_title': (req.section_title or '').strip()}
+    if req.selected_date is not None:
+        selected = req.selected_date.isoformat()
+        if calculation.get('status') != 'done' or not any(
+            row.get('date') == selected for row in chart.get('all_days', []) if isinstance(row, dict)
+        ):
+            raise HTTPException(status_code=422, detail='所选日期不在本次已复算的月盘中，请重新排盘并选日。')
+        calculation['selected_date'] = selected
+    return _evidence_response(cfg, question, chart, calculation, module=req.module, related_modules=targets)

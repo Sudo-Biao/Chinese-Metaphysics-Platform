@@ -33,9 +33,10 @@ core/ziwei/feihua_advanced.py
 
 【特殊语象】
   · 禄解忌：化禄入本命化忌宫（来因宫）→ 转机
-  · 双忌叠加：化忌入本命化忌宫 → 极凶
+  · 双忌叠加：化忌入本命化忌宫 → 标记忌象重叠，须查制化与应期
   · 禄忌交战：化禄与化忌同宫 → 虚禄/财损
-  · 质能变：本宫坐生年同类四化且产生自化 → "绝对有"，事必发生
+  · 同类四化重叠（旧称质能变）：本宫坐生年同类四化且产生自化；
+    古籍库未检得“绝对有/事必发生”的《全书》依据，只作待验证分支
 
 【我宫他宫】
   我宫（六内）：命、财、官、田、福、疾
@@ -344,7 +345,7 @@ def analyze_palace_feihua(
                 and target_idx == natal_ji_idx
             )
             if is_he_won_ji:
-                tags.append("禄解忌（转机）")
+                tags.append("禄入生年忌宫（救应未定）")
             
             # 6. 双忌叠加：化忌入本命化忌宫
             is_double_ji = (
@@ -354,7 +355,7 @@ def analyze_palace_feihua(
                 and fh_type != FH_SELF_OUT  # 自化忌的本宫坐忌另外算"质能变"
             )
             if is_double_ji:
-                tags.append("双忌叠加（极凶）")
+                tags.append("双忌叠加（重点复核制化与应期）")
             
             # 7. 禄忌交战：化禄入本命化忌宫位 已经包含在 is_he_won_ji 里
             #    化忌入本命化禄宫位（虚禄/财损）
@@ -364,7 +365,7 @@ def analyze_palace_feihua(
                 and target_idx == natal_lu_idx
             )
             if is_lu_ji_war:
-                tags.append("禄忌交战（虚禄财损）")
+                tags.append("忌入生年禄宫（制化未定）")
             
             # 8. 质能变：本宫坐生年同类化 + 本宫宫干起的同类自化
             mut_short = hua_type.replace("化", "")  # 禄/权/科/忌
@@ -373,7 +374,7 @@ def analyze_palace_feihua(
                 and bool(natal_at_self.get(mut_short, []))
             )
             if is_quality_change:
-                tags.append(f"质能变（本宫坐生年{hua_type}+自化{hua_type}=绝对有）")
+                tags.append(f"同类四化重叠（本宫坐生年{hua_type}+自化{hua_type}；流派语象待古籍校勘）")
             
             # 9. 同类抵消：本宫坐生年化禄，宫干又化禄（不限自化）
             #    例如：父母宫坐生年化禄太阳，父母宫宫干是甲，甲化禄廉贞落他宫——这不算同类抵消
@@ -408,6 +409,8 @@ def analyze_palace_feihua(
                 "natal_overlap":      natal_overlap_list,
                 "tags":               tags,
                 "interpretation":     interp,
+                "decision_scope": {"structural_only": True, "established": None, "school": school,
+                                   "source_status": "full_school_text_not_collated"},
             })
         
         # 衍生统计
@@ -476,73 +479,23 @@ def _build_interpretation(
     is_quality_change: bool,
     target_is_inner: bool,
 ) -> str:
-    """
-    生成单条飞化的中文断语。
-    
-    断语模板按 fh_type 分支构造，并在末尾追加特殊语象（禄解忌等）。
-    """
-    if fh_type == "未排到":
-        return f"{hua_type}化{target_star or '?'}，但该星未在盘上"
-    
-    if not target_star:
-        return f"{hua_type}（化星未确定）"
-    
-    # 基础断语
-    base = ""
-    if fh_type == FH_SELF_OUT:
-        # 离心自化
-        if hua_type == "化禄":
-            base = f"{target_star}离心自化禄：本宫好事留不住，财来财往，难持久"
-        elif hua_type == "化权":
-            base = f"{target_star}离心自化权：本宫主导欲过强，操之过急，难成大局"
-        elif hua_type == "化科":
-            base = f"{target_star}离心自化科：本宫名声虚而不实，才华难以持续发挥"
-        elif hua_type == "化忌":
-            base = f"{target_star}离心自化忌：本宫事务散漫无章，执念深重；忌出去不冲对宫，但本宫自损"
-    elif fh_type == FH_SELF_IN:
-        # 向心自化
-        if hua_type == "化禄":
-            base = f"{target_star}向心自化禄：能量射向对宫{target_palace_name}，对宫得力"
-        elif hua_type == "化权":
-            base = f"{target_star}向心自化权：将主导权让予对宫{target_palace_name}"
-        elif hua_type == "化科":
-            base = f"{target_star}向心自化科：声名才华聚向对宫{target_palace_name}"
-        elif hua_type == "化忌":
-            base = f"{target_star}向心自化忌：本宫之忌反射向对宫{target_palace_name}，对宫受拖累"
-    else:
-        # 普通飞宫
-        wo_ta = "我宫" if target_is_inner else "他宫"
-        if hua_type == "化禄":
-            if target_is_inner:
-                base = f"{target_star}化禄入【{target_palace_name}】（{wo_ta}）：在此领域有获益"
-            else:
-                base = f"{target_star}化禄入【{target_palace_name}】（{wo_ta}）：禄出他宫，付出助人或为他人作嫁"
-        elif hua_type == "化权":
-            base = f"{target_star}化权入【{target_palace_name}】（{wo_ta}）：在此领域有主导力、决断力"
-        elif hua_type == "化科":
-            base = f"{target_star}化科入【{target_palace_name}】（{wo_ta}）：在此领域有声名、文书、贵人"
-        elif hua_type == "化忌":
-            chong_str = f"，同时冲【{chong_palace}】" if chong_palace else ""
-            if target_is_inner:
-                base = f"{target_star}化忌入【{target_palace_name}】（{wo_ta}）：在此领域执念深重、多阻碍{chong_str}"
-            else:
-                base = f"{target_star}化忌入【{target_palace_name}】（{wo_ta}）：此领域有所失、有所损{chong_str}"
-    
-    # 追加特殊语象
-    suffix_parts: List[str] = []
+    """记录飞化起落、同化及对照，不把项目自拟语象当已核原文结论。"""
+    if fh_type == "未排到" or not target_star:
+        return f"{hua_type}化星{target_star or '未定'}尚未定位，不能补造结果。"
+    relation = "本宫起化且化星在本宫" if fh_type == FH_SELF_OUT else "化星在起化宫的对宫" if fh_type == FH_SELF_IN else "跨宫起落"
+    parts = [f"{target_star}{hua_type}落【{target_palace_name}】：{relation}（{fh_type}）。"]
+    if chong_palace:
+        parts.append(f"对照宫为【{chong_palace}】，记录忌冲位置，不等于该领域受损。")
     if is_quality_change:
-        suffix_parts.append(f"⚠ 质能变（本宫坐生年{hua_type}+自化），事必发生")
+        parts.append("同类四化重叠：本宫生年化与宫干起化同类，尚未核定所谓质能变的专书适用规则。")
     if is_he_won_ji:
-        suffix_parts.append(f"✦ 禄解忌（本命化忌宫得禄入，主转机）")
+        parts.append("禄入生年忌宫：仅位置交叠，不能由此认定禄解忌成立。")
     if is_double_ji:
-        suffix_parts.append(f"⚠ 双忌叠加（本命化忌宫再得化忌，极凶）")
+        parts.append("双忌叠加：分别记录生年与本层化忌，须核本星、庙陷和其他会照。")
     if is_lu_ji_war:
-        suffix_parts.append(f"⚠ 禄忌交战（化忌入本命化禄宫，财损虚禄）")
-    
-    if suffix_parts:
-        base += "；" + "；".join(suffix_parts)
-    
-    return base
+        parts.append("忌入生年禄宫：同宫条件命中，不从禄忌标签推导财损。")
+    parts.append("须续核本星庙陷、实际同垣与三方、所在层级及年干例外；完整飞星传承底本未核，不套作全书断语。")
+    return "；".join(parts)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -703,42 +656,42 @@ def format_feihua_for_prompt(
     landscape_lines = ["\n【全盘关键语象】"]
     
     if summary["key_quality_changes"]:
-        landscape_lines.append("  ◆ 质能变（生年四化+自化 = 必发生的事，飞星派论命起手）：")
+        landscape_lines.append("  ◆ 生年四化与自化叠见（须合宫位、三方四正与限运条件，不等于必然事件，飞星派论命起手）：")
         for item in summary["key_quality_changes"]:
             landscape_lines.append(
                 f"    · 【{item['palace']}】{item['star']}{item['hua']}（{item['fh_type']}）→ {item['interpretation']}"
             )
     
     if summary["double_ji"]:
-        landscape_lines.append("  ⚠ 双忌叠加（极凶）：")
+        landscape_lines.append("  ⚠ 双忌叠加（重点复核，不直接定凶）：")
         for item in summary["double_ji"]:
             landscape_lines.append(
                 f"    · 【{item['from']}】化忌{item['star']}→【{item['to']}】（本命化忌已在此，再得化忌）"
             )
     
     if summary["lu_ji_war"]:
-        landscape_lines.append("  ⚠ 禄忌交战（虚禄/财损）：")
+        landscape_lines.append("  ⚠ 忌入生年禄宫（须合参）：")
         for item in summary["lu_ji_war"]:
             landscape_lines.append(
                 f"    · 【{item['from']}】化忌{item['star']}→【{item['to']}】（化忌入本命化禄宫）"
             )
     
     if summary["lu_jie_ji"]:
-        landscape_lines.append("  ✦ 禄解忌（转机）：")
+        landscape_lines.append("  ✦ 禄入生年忌宫（救应未定）：")
         for item in summary["lu_jie_ji"]:
             landscape_lines.append(
-                f"    · 【{item['from']}】化禄{item['star']}→【{item['to']}】（化禄入本命化忌宫，主转机）"
+                f"    · 【{item['from']}】化禄{item['star']}→【{item['to']}】（化禄入本命化忌宫，尚须核救应）"
             )
     
     if summary["soul_palace_incoming"]:
-        landscape_lines.append("  ⊕ 飞入命宫的四化（影响一生格局）：")
+        landscape_lines.append("  ⊕ 飞入命宫的四化（记录路径）：")
         for item in summary["soul_palace_incoming"]:
             landscape_lines.append(
                 f"    · 【{item['from']}】{item['hua']}{item['star']}→ 命宫（{item['fh_type']}）"
             )
     
     if summary["soul_palace_chong"]:
-        landscape_lines.append("  ⚠ 化忌冲命宫（一生有此宫干扰）：")
+        landscape_lines.append("  ⚠ 化忌冲命宫（记录对照关系）：")
         for item in summary["soul_palace_chong"]:
             landscape_lines.append(
                 f"    · 【{item['from']}】化忌{item['star']}→ 冲命宫"
@@ -746,7 +699,7 @@ def format_feihua_for_prompt(
     
     if summary["self_out_palaces"]:
         names = "、".join(f"{x['palace']}×{x['count']}" for x in summary["self_out_palaces"])
-        landscape_lines.append(f"  · 离心自化宫位（漏点）：{names}")
+        landscape_lines.append(f"  · 离心自化宫位（同宫起化）：{names}")
     
     if summary["self_in_palaces"]:
         names = "、".join(f"{x['palace']}×{x['count']}" for x in summary["self_in_palaces"])
@@ -759,7 +712,7 @@ def format_feihua_for_prompt(
     if len(landscape_lines) > 1:
         sections.append("\n".join(landscape_lines))
     else:
-        sections.append("\n【全盘关键语象】无显著语象（飞化分布平均，无特殊汇聚）")
+        sections.append("\n【全盘关键语象】未命中本组汇聚条件（不等于全盘平均）")
     
     # 6 大重点宫位的完整飞化
     detail_lines = ["\n【6 大重点宫位的完整飞化】"]
@@ -889,7 +842,7 @@ def analyze_overlay_feihua(
             # 重要警示：限/流忌冲命宫
             if chong_idx == natal_soul_idx:
                 key_warnings.append(
-                    f"⚠ {overlay_label}化忌{target_star}冲命宫（{overlay_label}最凶之象）"
+                    f"⚠ {overlay_label}化忌{target_star}冲命宫（仅定位忌冲，不由此分最凶）"
                 )
         
         # 飞入命宫
@@ -897,11 +850,11 @@ def analyze_overlay_feihua(
             tags.append(f"{overlay_label}{hua_type}飞入命宫")
             if hua_type in ("化禄", "化权", "化科"):
                 key_warnings.append(
-                    f"✦ {overlay_label}{hua_type}{target_star}飞入命宫（{overlay_label}吉象，本身受益）"
+                    f"✦ {overlay_label}{hua_type}{target_star}飞入命宫（本层四化位置，是否得用另核）"
                 )
             elif hua_type == "化忌":
                 key_warnings.append(
-                    f"⚠ {overlay_label}化忌{target_star}飞入命宫（{overlay_label}劫数，自身受困）"
+                    f"⚠ {overlay_label}化忌{target_star}飞入命宫（本层忌象位置，制化另核）"
                 )
         
         # 落点宫的生年四化重叠
@@ -919,9 +872,9 @@ def analyze_overlay_feihua(
             and target_idx == natal_ji_idx
         )
         if is_he_won_ji:
-            tags.append("禄解忌（转机）")
+            tags.append("禄入生年忌宫（救应未定）")
             key_warnings.append(
-                f"✦ {overlay_label}化禄{target_star}解本命忌（{overlay_label}有重要转机）"
+                f"✦ {overlay_label}化禄{target_star}落生年忌宫（{overlay_label}救应尚未核定）"
             )
         
         # 双忌叠加：限/流忌入本命化忌宫
@@ -932,9 +885,9 @@ def analyze_overlay_feihua(
             and fh_type != FH_SELF_OUT
         )
         if is_double_ji:
-            tags.append("双忌叠加（极凶）")
+            tags.append("双忌叠加（重点复核）")
             key_warnings.append(
-                f"⚠ {overlay_label}化忌{target_star}入本命化忌宫（双忌叠加，{overlay_label}此宫极凶）"
+                f"⚠ {overlay_label}化忌{target_star}入本命化忌宫（双忌叠加；须复核制化与应期）"
             )
         
         # 禄忌交战：限/流忌入本命化禄宫
@@ -946,16 +899,16 @@ def analyze_overlay_feihua(
         if is_lu_ji_war:
             tags.append("禄忌交战")
             key_warnings.append(
-                f"⚠ {overlay_label}化忌{target_star}冲本命化禄宫（虚禄、{overlay_label}财损）"
+                f"⚠ {overlay_label}化忌{target_star}落生年禄宫（本层位置交叠，不能据此断财损）"
             )
         
         # 大限/流年的自化（"限自化"）
         if fh_type == FH_SELF_OUT:
             self_meaning = {
-                "化禄": f"{overlay_label}自化禄：好事留不住，财来财往",
-                "化权": f"{overlay_label}自化权：过度操控，难成",
-                "化科": f"{overlay_label}自化科：名声虚而不实",
-                "化忌": f"{overlay_label}自化忌：诸事有始无终，散漫无章",
+                "化禄": f"{overlay_label}自化禄：禄象在本宫引动，结果须结合对宫、三方与其余四化",
+                "化权": f"{overlay_label}自化权：权象在本宫引动，不据此单条判断成败",
+                "化科": f"{overlay_label}自化科：科象在本宫引动，不据此单条判断名实",
+                "化忌": f"{overlay_label}自化忌：忌象在本宫引动，须检查冲照、制化与救应",
             }
             interp = self_meaning.get(hua_type, f"{overlay_label}{hua_type}")
             key_warnings.append(f"· {interp}")
@@ -990,6 +943,8 @@ def analyze_overlay_feihua(
             "natal_overlap":      natal_overlap_list,
             "tags":               tags,
             "interpretation":     interp,
+                "decision_scope": {"structural_only": True, "established": None, "school": school,
+                                   "source_status": "full_school_text_not_collated"},
         })
     
     return {
@@ -1015,46 +970,11 @@ def _build_overlay_interpretation(
     is_lu_ji_war: bool,
     target_is_inner: bool,
 ) -> str:
-    """构造叠合飞化的单条中文断语。"""
-    if fh_type == "未排到" or not target_star:
-        return f"{overlay_label}{hua_type}（化星{target_star or '?'}未在盘上）"
-    
-    # 自化分支
-    if fh_type == FH_SELF_OUT:
-        return f"{target_star}{overlay_label}自化{hua_type[-1]}：{overlay_label}此盘内事多变、留不住"
-    if fh_type == FH_SELF_IN:
-        return f"{target_star}{overlay_label}向心自化{hua_type[-1]}：能量射向对宫{target_palace_name}"
-    
-    # 普通飞宫
-    wo_ta = "我宫" if target_is_inner else "他宫"
-    if hua_type == "化禄":
-        if target_is_inner:
-            base = f"{target_star}{overlay_label}化禄入【{target_palace_name}】（{wo_ta}）：{overlay_label}此领域受益"
-        else:
-            base = f"{target_star}{overlay_label}化禄入【{target_palace_name}】（{wo_ta}）：{overlay_label}此期付出/为他人做"
-    elif hua_type == "化权":
-        base = f"{target_star}{overlay_label}化权入【{target_palace_name}】（{wo_ta}）：{overlay_label}此领域有主导力"
-    elif hua_type == "化科":
-        base = f"{target_star}{overlay_label}化科入【{target_palace_name}】（{wo_ta}）：{overlay_label}此期有名声/贵人"
-    elif hua_type == "化忌":
-        chong_str = f"，冲【{chong_palace}】" if chong_palace else ""
-        if target_is_inner:
-            base = f"{target_star}{overlay_label}化忌入【{target_palace_name}】（{wo_ta}）：{overlay_label}此领域多阻碍{chong_str}"
-        else:
-            base = f"{target_star}{overlay_label}化忌入【{target_palace_name}】（{wo_ta}）：{overlay_label}此领域损失{chong_str}"
-    else:
-        base = f"{target_star}{overlay_label}{hua_type}入【{target_palace_name}】"
-    
-    suffix: List[str] = []
-    if is_he_won_ji:
-        suffix.append("✦ 禄解忌（转机）")
-    if is_double_ji:
-        suffix.append("⚠ 双忌叠加（极凶）")
-    if is_lu_ji_war:
-        suffix.append("⚠ 禄忌交战（虚禄财损）")
-    if suffix:
-        base += "；" + "；".join(suffix)
-    return base
+    """层级不合并，本命与限年各自记录。"""
+    return overlay_label + "：" + _build_interpretation(
+        hua_type, target_star, target_palace_name, fh_type, chong_palace,
+        is_he_won_ji, is_double_ji, is_lu_ji_war, False, target_is_inner,
+    )
 
 
 def format_overlay_feihua_for_prompt(overlay_record: Dict[str, Any]) -> str:
@@ -1095,7 +1015,8 @@ def analyze_three_plate_concentration(
     annual_overlay: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
     """
-    三盘叠合分析：本命忌 + 大限忌 + 流年忌 汇聚同一宫位 = 三忌冲，极凶。
+    三盘叠合分析：本命忌 + 大限忌 + 流年忌汇聚同一宫位时，标记为
+    高优先级复核窗口；不得未经制化、三方和事件资料直接定为极凶。
     
     Returns:
         List[str]: 警示文本列表（如有）
@@ -1137,11 +1058,11 @@ def analyze_three_plate_concentration(
         # 至少 2 处汇聚才有警示价值
         if len(sources) >= 3:
             warnings.append(
-                f"⚠⚠⚠ 【{palace}】三忌汇聚（{ '、'.join(sources) }）→ 此宫事极凶，注意应期"
+                f"⚠⚠⚠ 【{palace}】三忌汇聚（{ '、'.join(sources) }）→ 重点复核制化、三方与应期，不直接断定事件"
             )
         elif len(sources) == 2:
             warnings.append(
-                f"⚠ 【{palace}】双忌汇聚（{ '、'.join(sources) }）→ 此宫事有阻"
+                f"⚠ 【{palace}】双忌汇聚（{ '、'.join(sources) }）→ 保留两层忌象，逐项核制化与实际主星"
             )
     
     return warnings

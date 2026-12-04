@@ -1,0 +1,144 @@
+/* A centred desktop masthead: equal side tracks keep the stone collection
+   on the page centre, independent of the brand and utility widths. */
+.app-header-main {
+  display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  grid-template-areas:'brand modules utilities'; align-items:center; gap:16px;
+  width:100%; max-width:none; height:80px; margin:0; padding:0 clamp(16px,2vw,28px);
+}
+.app-header-main > .brand-button { grid-area:brand; justify-self:start; min-width:0; }
+.app-header-main > .module-nav { grid-area:modules; justify-self:center; min-width:0; max-width:100%; border:0; background:none; }
+.module-nav-track { width:max-content; max-width:100%; gap:8px; align-items:center; justify-content:center; padding:6px 4px; }
+.app-header-main > .app-utilities { grid-area:utilities; justify-self:end; gap:3px; min-width:0; }
+
+/* One quiet utility row beside the stones. The marks are smaller than their
+   controls: the native select and both buttons still have 44px hit areas. */
+.app-utilities .service-status,
+.app-utilities .app-locale-select,
+.app-utilities .user-menu-trigger,
+.app-utilities .utility-icon {
+  box-sizing:border-box; height:44px; min-height:44px; margin:0; padding:0;
+  border:0; border-radius:4px; background:transparent; box-shadow:none; color:var(--text-secondary); line-height:1;
+}
+.app-utilities .service-status { position:relative; display:inline-flex; align-items:center; justify-content:center; min-width:16px; gap:0; }
+.app-utilities .service-status-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.app-utilities .service-status-dot { width:7px; height:7px; background:transparent; border:1.5px dotted var(--text-muted); box-shadow:none; }
+.app-utilities .service-status.is-online .service-status-dot { background:var(--jade); border:0; box-shadow:none; }
+.app-utilities .service-status.is-offline .service-status-dot { background:transparent; border:1.5px solid var(--red-light); border-radius:1px; transform:rotate(45deg); }
+.app-utilities .app-locale-select { position:relative; display:block; width:118px; max-width:none; }
+.app-utilities .app-locale-select > svg,
+.app-utilities .app-locale-select::after { position:absolute; inset-block-start:50%; pointer-events:none; color:var(--text-muted); }
+.app-utilities .app-locale-select > svg { inset-inline-start:7px; transform:translateY(-50%); }
+.app-utilities .app-locale-select::after { content:''; inset-inline-end:9px; width:5px; height:5px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:translateY(-70%) rotate(45deg); }
+.app-utilities .app-locale-select select {
+  appearance:none; display:block; width:100%; max-width:none; min-width:0; height:100%; min-height:44px;
+  margin:0; padding:0; padding-inline:27px 19px; border:0; background:transparent; box-shadow:none;
+  color:var(--text-secondary); font:500 13px/normal var(--font-sans); white-space:nowrap; text-align:center; text-align-last:center;
+}
+.app-utilities .app-locale-select option { color:var(--text-primary); background:var(--surface); }
+.app-utilities .app-locale-select select:focus { outline:0; box-shadow:none; }
+.app-utilities .user-menu { display:flex; align-items:center; margin-inline-start:4px; padding-inline-start:8px; }
+.app-utilities .user-menu::before { content:''; position:absolute; inset-inline-start:0; top:50%; width:1px; height:18px; background:var(--border); transform:translateY(-50%); pointer-events:none; }
+.app-utilities .user-menu-popover { inset-inline-start:auto; inset-inline-end:0; top:calc(100% + 6px); }
+.app-utilities .user-menu-trigger,
+.app-utilities .utility-icon { display:grid; place-items:center; width:44px; min-width:44px; padding:0; }
+.app-utilities .user-menu-monogram {
+  display:grid; place-items:center; width:29px; height:29px; border-radius:3px;
+  color:color-mix(in srgb,var(--text-primary) 64%,var(--jade)); background:color-mix(in srgb,var(--jade) 13%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--jade) 35%,var(--border)); font:600 15px/1 var(--font-serif);
+}
+.app-utilities .app-locale-select:hover,
+.app-utilities .user-menu-trigger:hover, .app-utilities .user-menu-trigger[aria-expanded="true"],
+.app-utilities .utility-icon:hover, .app-utilities .utility-icon.is-active { background:var(--bg-subtle); color:var(--text-primary); }
+.app-utilities .app-locale-select:focus-within,
+.app-utilities .user-menu-trigger:focus-visible,
+.app-utilities .utility-icon:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+
+.module-nav-item { display:flex; flex-direction:column; justify-content:center; align-items:center; flex:0 0 50px; width:50px; min-width:50px; height:50px; min-height:50px; gap:2px; padding:5px 2px; border:1px solid color-mix(in srgb,var(--module-color) 20%,transparent); border-radius:0; background:var(--module-bg); color:var(--module-color); text-align:center; box-shadow:inset 0 1px 1px #ffffff40,0 1px 3px #231b1512; scroll-snap-align:center; }
+.module-nav-item::before { content:''; position:absolute; z-index:0; inset:3px; border:1px solid currentColor; border-radius:0; background:radial-gradient(ellipse at 18% 28%,var(--module-vein),transparent 60%); opacity:.2; pointer-events:none; }
+.module-nav-item::after { content:''; position:absolute; inset:6px; height:auto; border:1px solid currentColor; border-radius:0; background:none; opacity:.1; pointer-events:none; }
+.module-nav-item:hover { background:var(--module-bg); border-color:color-mix(in srgb,var(--module-color) 50%,transparent); color:var(--module-color); }
+.module-nav-item.is-active { background:var(--module-bg); border-color:var(--module-color); color:var(--module-color); box-shadow:inset 0 0 0 1px #ffffff35,0 2px 5px #231b1518; transform:rotate(-2deg); }
+.module-nav-item.is-active::before { opacity:.65; }.module-nav-item.is-active::after { opacity:.35; background:none; }
+.module-nav-glyph { position:relative; display:block; width:auto; height:auto; border-radius:0; background:none; box-shadow:none; color:inherit; font:900 23px/1 var(--font-serif); opacity:.65; }
+.module-nav-glyph::after { display:none; }
+.module-nav-copy { position:relative; display:block; max-width:100%; min-width:0; color:inherit; }
+.module-nav-copy strong { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; font:500 10px/1.2 var(--font-serif); letter-spacing:.03em; white-space:nowrap; }
+.module-nav-item.is-active .module-nav-glyph,.module-nav-item:hover .module-nav-glyph { opacity:1; }
+.module-nav-item:focus-visible { outline:2px solid var(--text-primary); outline-offset:2px; }
+
+/* An outage deserves a visible explanation where space permits. */
+.folio-mobile-mast {display:none}
+.app-header.has-ritual-folio {border-bottom:1px solid var(--border)}
+@media(min-width:711px) {
+  .has-ritual-folio .app-header-main {height:clamp(42px,5.56vw,85px)}
+}
+@media(min-width:1600px) {
+  .has-ritual-folio .app-header-main {height:min(5.56vw,98px)}
+}
+@media (min-width:700px) {
+  .app-utilities .service-status.is-offline { gap:6px; margin-inline-end:4px; }
+  .app-utilities .service-status.is-offline .service-status-label { position:static; width:auto; height:auto; overflow:visible; clip-path:none; font:500 12px/1 var(--font-sans); }
+}
+@media (min-width:1280px) and (max-width:1439px) {
+  .app-header-main { gap:12px; padding-inline:16px; }
+}
+
+/* On tablets/phones, a second, scrollable row protects every module's
+   50px touch target instead of shrinking or hiding stones. */
+@media (max-width:1279px) {
+  .app-header-main { grid-template-columns:auto minmax(0,1fr); grid-template-areas:'brand utilities' 'modules modules'; height:auto; gap:6px 16px; padding:12px 18px 0; }
+  .app-header-main > .module-nav { justify-self:stretch; width:100%; margin-top:6px; border-top:1px solid var(--border); }
+  .module-nav-track { width:100%; padding:10px 4px 12px; }
+}
+@media (max-width:700px) {
+  .module-nav-track { justify-content:flex-start; }
+}
+@media (max-width:620px) {
+  .app-header-main { padding:10px 12px 0; gap:4px 8px; }
+  .app-header-main .brand-copy { display:none; }
+  .app-header-main > .app-utilities { gap:1px; }
+  .app-utilities .service-status { min-width:12px; }
+  .app-utilities .user-menu { margin-inline-start:1px; padding-inline-start:4px; }
+}
+/* Use one proportional seal row on all folios at tablet widths. On phones the
+   R5 scenes retain their special compact mast; all other pages retain every seal. */
+@media (min-width:711px) and (max-width:1279px) {
+  :is(.has-ritual-folio,.has-design-plate) .app-header-main {grid-template-areas:'brand modules utilities';grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:0 10px;gap:6px}
+  :is(.has-ritual-folio,.has-design-plate) .app-header-main>.module-nav {width:auto;justify-self:center;margin:0;border:0}
+  :is(.has-ritual-folio,.has-design-plate) .module-nav-track {width:max-content;gap:clamp(2px,.46vw,6px);padding:1px 2px}
+  :is(.has-ritual-folio,.has-design-plate) .module-nav-item {--folio-stone:clamp(33px,3.9vw,49px);flex:0 0 var(--folio-stone);width:var(--folio-stone);min-width:0;height:var(--folio-stone);min-height:0;gap:0;padding:2px 0}
+  :is(.has-ritual-folio,.has-design-plate) .module-nav-glyph {font-size:clamp(16px,1.8vw,22px)}
+  :is(.has-ritual-folio,.has-design-plate) .module-nav-copy strong {font-size:clamp(9px,.83vw,10px)}
+  :is(.has-ritual-folio,.has-design-plate) .brand-seal {width:clamp(29px,3.6vw,44px);height:clamp(29px,3.6vw,44px)}
+}
+@media (min-width:711px) and (max-width:960px) {
+  :is(.has-ritual-folio,.has-design-plate) .brand-copy small {display:none}
+  :is(.has-ritual-folio,.has-design-plate) .brand-copy strong {font-size:15px}
+  :is(.has-ritual-folio,.has-design-plate) .brand-button {gap:6px}
+  :is(.has-ritual-folio,.has-design-plate) .app-utilities .app-locale-select {width:70px}
+  :is(.has-ritual-folio,.has-design-plate) .app-utilities .app-locale-select select {padding-inline:0 12px;font-size:11px}
+  :is(.has-ritual-folio,.has-design-plate) .app-utilities .app-locale-select svg {display:none}
+  :is(.has-ritual-folio,.has-design-plate) .app-utilities .user-menu {margin:0;padding:0}
+  :is(.has-ritual-folio,.has-design-plate) .app-header-main>.app-utilities {gap:0}
+}
+/* Keep the account/language controls clear of the last seal when a tablet
+   has a little less room than two equal outer tracks would require. */
+@media(min-width:711px) and (max-width:850px) {
+  .has-design-plate .app-header-main{grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr)}
+  .has-design-plate .app-utilities .service-status.is-offline{margin:0;gap:0}
+  .has-design-plate .service-status.is-offline .service-status-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-width:710px) {
+  .folio-mobile-mast {display:flex;align-items:center;justify-content:space-between;gap:8px;height:51px;padding:0 10px 0 18px}
+  .folio-mobile-mast button {display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:none;border:0;padding:0;white-space:nowrap;color:var(--text-secondary);cursor:pointer}
+  .folio-mobile-mast .folio-mobile-brand {min-width:0;overflow:hidden;text-overflow:ellipsis;justify-content:flex-start;font:600 21px/1.2 "Noto Serif SC","STZhongsong","Songti SC","SimSun",serif;color:var(--text-primary)}
+  .folio-mobile-mast nav {display:flex;align-items:center;gap:8px}
+  .folio-mobile-mast nav button {gap:6px;font:400 14px/1.65 "Microsoft YaHei","PingFang SC",sans-serif}
+  .folio-mobile-mast nav i {display:grid;place-items:center;width:26px;height:26px;border:1px solid #60554a;outline:1px solid #b6a993;outline-offset:-3px;background:#37332f;color:#f2e5ca;font:600 17px/1 "Noto Serif SC","STZhongsong","Songti SC","SimSun",serif}
+  .folio-mobile-mast nav button:nth-child(2) i {border-color:#b34535;outline-color:#eda388;background:#b63d2d;color:#ffeddc}
+  .folio-mobile-mast .folio-menu-trigger {width:44px}
+  .folio-mobile-mast button:focus-visible {outline:2px solid var(--jade);outline-offset:1px}
+  .has-ritual-folio:not([data-folio-menu="open"])>.app-header-main {display:none}
+  .has-ritual-folio[data-folio-menu="open"]>.app-header-main {border-top:1px solid var(--border)}
+}
+

@@ -25,8 +25,8 @@ console.log('TEST: ClassicalCompendiumPanel 静态渲染')
 console.log('='.repeat(70))
 {
   const html = renderToStaticMarkup(React.createElement(Panel, {}))
-  assert(html.includes('典籍精读'), '标题')
-  assert(html.includes('十大命理学典籍'), '介绍文字')
+  assert(html.includes('专题导读'), '标题')
+  assert(html.includes('不等同全书正文或校勘定本'), '明确项目导读与全本原典的边界')
   assert(html.includes('历史背景') || html.includes('章节') || html.length > 500, '基本结构渲染')
 }
 

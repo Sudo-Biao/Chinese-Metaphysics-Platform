@@ -1,115 +1,59 @@
-"""
-core/date_selection/overview.py
-===============================
-择日·选期总论合成（综合总论层）。
-
-择日诸果（月令节气、建除十二神、黄道吉日、吉神凶煞、宜忌、岁破月破、三煞）
-原散见各日。本引擎以「本月首选吉日」为纲，织之成篇、扣事作答，并提炼选期定盘
-（吉日数 + 首选之日）置顶 hero。仿八字 overview 之法。
-"""
-from __future__ import annotations
-from typing import Dict, Any, List
+"""择日总览消费 selector 的条件裁决，不另按分数或日期数量定吉凶。"""
+from typing import Dict, Any
 
 
 def synthesize_overview(result: Dict[str, Any]) -> Dict[str, Any]:
-    best = result.get("best_days", []) or []
-    ausp = result.get("auspicious_days", []) or []
-    inausp = result.get("inauspicious_days", []) or []
+    best = result.get("best_days") or []
+    ausp = result.get("auspicious_days") or []
     purpose = result.get("purpose", "所择之事")
-    jieqi = result.get("month_jieqi", []) or []
-    three_kill = result.get("three_killings", "")
-
-    n_good = len(ausp)
-    top = best[0] if best else (ausp[0] if ausp else None)
-
-    # 质量：有高分吉日→吉；仅中平→中；全无→凶
-    if top and top.get("score", 0) >= 6:
-        q = "吉"
-    elif top and top.get("score", 0) >= 4:
-        q = "中"
-    elif not top:
-        q = "凶"
-    else:
-        q = "中"
-
-    paras: List[Dict[str, str]] = []
-
-    # ① 月令节气
-    p1 = f"择「{purpose}」之吉期，"
-    if jieqi:
-        p1 += f"本月含节气{('、'.join(jieqi))}，"
-    p1 += f"月建{result.get('month_zhi','')}、太岁{result.get('year_zhi','')}。择日之法，以年月日时四柱配建除、黄道、神煞，趋吉避凶以定良辰。"
-    paras.append({"title": "月令节气", "text": p1})
-
-    # ② 首选吉日（答案核心）
+    top = best[0] if best else None
+    decision = (top or {}).get("selection_decision") or {}
+    paras = [{"title": "月令节气", "text":
+        "本月节气：" + "、".join(result.get("month_jieqi") or []) +
+        "。日表逐日取 UTC+8 零点的节气月支；月中代表月支" + result.get("month_zhi", "") +
+        "不能概括整个月，交节当天须分时核对。"}]
     if top:
-        yi = top.get("yi", []) or []
-        yi_str = "、".join(yi[:5]) if isinstance(yi, list) else str(yi)
-        reasons = top.get("reasons", []) or []
-        p2 = (f"首选吉日：{top.get('date','')}（{top.get('weekday','')}）{top.get('ganzhi','')}日，"
-              f"{top.get('officer','')}日（{top.get('officer_nature','')}）、{top.get('star','')}宿，评分{top.get('score','')}。")
-        if yi_str:
-            p2 += f"老黄历宜：{yi_str}。"
-        if reasons:
-            p2 += "得吉之由：" + "；".join(str(r) for r in reasons[:2])[:80] + "。"
-        paras.append({"title": "首选吉日", "text": p2})
+        paras.append({"title": "首选吉日", "text":
+            f"引擎优先候选：{top.get('date', '')}（{top.get('ganzhi', '')}），"
+            f"{top.get('officer', '')}日、{top.get('star', '')}宿。"
+            + decision.get("reason", "条件记录未提供，不能由排序推定可用。")})
+        supports = [x.get("factor", "") for x in decision.get("supports", [])]
+        opposes = [x.get("factor", "") for x in decision.get("opposes", [])]
+        paras.append({"title": "成立与制约", "text":
+            "已记录支持：" + ("、".join(supports) or "未列") +
+            "；已记录制约：" + ("、".join(opposes) or "未列") +
+            "。是否已制化须核具体规则，未列不等于没有。"})
     else:
-        paras.append({"title": "首选吉日", "text": f"本月未见适宜「{purpose}」之上吉日，宜另择他月，或退求中平之日谨慎行事。"})
-
-    # ③ 次吉可选
+        paras.append({"title": "首选吉日", "text": "当前条件下没有进入候选池的日期；不自动放宽否决条件，也不据此断整个月凶。"})
     others = [d for d in ausp if not top or d.get("date") != top.get("date")]
     if others:
-        ds = "、".join(f"{d.get('date','')[5:]}（{d.get('ganzhi','')}·{d.get('score','')}分）" for d in others[:5])
-        paras.append({"title": "次吉可选", "text": f"本月另有吉日 {n_good} 天可选：{ds} 等，可视具体时辰、个人八字进一步遴选。"})
-
-    # ④ 忌避之日
-    breakers = [d for d in (result.get("all_days", []) or []) if d.get("is_year_breaker") or d.get("is_month_breaker")]
-    p4 = ""
-    if inausp:
-        ds = "、".join(d.get("date", "")[5:] for d in inausp[:6])
-        p4 += f"忌避之日：{ds} 等，犯凶煞或建除不利，不宜举事。"
-    if breakers:
-        bd = "、".join(f"{d.get('date','')[5:]}（{'岁破' if d.get('is_year_breaker') else '月破'}）" for d in breakers[:3])
-        p4 += f"　大凶岁破月破：{bd}，百事不宜、务必避之。"
-    if p4:
-        paras.append({"title": "忌避之日", "text": p4})
-
-    # ⑤ 三煞方位
-    if three_kill:
-        paras.append({"title": "三煞方位", "text": f"本{'年' if '年' in str(three_kill) else '月'}三煞在{three_kill}，此方忌动土、修造、安葬，举事时座向亦宜避之。"})
-
-    # ⑤.5 个人配合（八字个性化）
-    pz = result.get("personalization", {}) or {}
-    if pz.get("available") and pz.get("personal_best"):
-        prof = pz.get("profile", {})
-        pb = pz["personal_best"]
-        pp = (f"以本命八字论（用神{prof.get('yong','')}、忌神{prof.get('ji','')}、日支{prof.get('day_zhi','')}），"
-              f"于通用吉日中再择合本命者，个人首选：")
-        pp += "、".join(f"{b['date'][5:]}（{b['ganzhi']}·合{b['combined_score']}）" for b in pb[:3])
-        pp += "。此「日扶其用、不犯其冲」，方为合本命之真吉。"
-        paras.append({"title": "个人配合", "text": pp})
-
-    # ⑥ 总评
-    tone = {
-        "吉": f"本月吉日颇丰、首选之日上佳，宜把握良辰择吉「{purpose}」，配本人八字择时则更稳。",
-        "中": f"本月吉日中平，首选之日尚可用，然须细配时辰、避开冲煞，方为稳妥。",
-        "凶": f"本月乏善可陈、无上吉之日，「{purpose}」宜缓、另择吉月，强择则须重重化解。",
-    }.get(q)
+        paras.append({"title": "次吉可选", "text": "其余候选：" +
+            "、".join(d.get("date", "") for d in others) + "。这些是规则筛选结果，不是成功概率排序。"})
+    rejected = result.get("inauspicious_days") or []
+    if rejected:
+        paras.append({"title": "忌避之日", "text": "未进入候选的日期及理由：" + "；".join(
+            d.get("date", "") + "：" + (d.get("selection_decision") or {}).get("reason", "原因待核")
+            for d in rejected) + "。",
+            "intro": "未进入候选的日期及理由，逐日列示；不自动放宽否决条件。",
+            "items": [{"title": d.get("date", ""),
+                       "text": (d.get("selection_decision") or {}).get("reason", "原因待核")}
+                      for d in rejected]})
+    if result.get("three_killings"):
+        paras.append({"title": "三煞方位", "text": "年三煞山方记录：" + str(result["three_killings"]) +
+            "。这是另层空间资料，修造、动土、造葬等相应事项才进一步核山方，不能直接变成婚嫁等全部用事的坐向门槛。"})
+    pz = result.get("personalization") or {}
+    if pz.get("available"):
+        profile = pz.get("profile") or {}
+        dates = "、".join(d.get("date", "") for d in pz.get("personal_best", []))
+        paras.append({"title": "个人配合", "text":
+            "本命日支" + profile.get("day_zhi", "") + "；取用按调候、月令格局、扶抑分别核验。"
+            + ("个人关系过滤后候选：" + dates if dates else "本次没有通过个人关系过滤的候选")
+            + "。未决取用不补成某一五行；日支相合也不保证本事成立。"})
+    tone = f"本期有 {len(ausp)} 个引擎候选；须核本事条件、实际用时与未解决分支。" if ausp else "当前无合资格候选；先核输入和具体否决原因，不把空集解释为整月吉凶。"
     paras.append({"title": "选期总评", "text": tone})
-
-    headline = f"{purpose}·本月吉日{n_good}天"
-    if top:
-        headline += f"·首选{top.get('date','')[5:]}（{top.get('ganzhi','')}）"
-
-    return {
-        "available": True,
-        "headline": headline,
-        "quality": q,
-        "purpose": purpose,
-        "good_count": n_good,
-        "top_date": top.get("date", "") if top else "",
-        "top_ganzhi": top.get("ganzhi", "") if top else "",
-        "top_score": top.get("score", "") if top else "",
-        "verdict_line": tone,
-        "paragraphs": paras,
-    }
+    return {"available": True, "headline": f"{purpose}·本期候选{len(ausp)}天",
+            "quality": "中", "diagnostic_only": True, "selection_decision": decision,
+            "purpose": purpose, "good_count": len(ausp),
+            "top_date": (top or {}).get("date", ""), "top_ganzhi": (top or {}).get("ganzhi", ""),
+            "top_score": (top or {}).get("diagnostic_score", (top or {}).get("score", "")),
+            "verdict_line": tone, "paragraphs": paras}

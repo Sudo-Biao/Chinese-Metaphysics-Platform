@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "source_id": "ditian-qiongtong-1926",
+  "file_key": "volume-2",
+  "run_id": "rapidocr-v6-20261105",
+  "title": "滴天髓·穷通宝鉴",
+  "label": "合刊第二册",
+  "edition_label": "1926 年文明书局，秦慎安校勘，国图藏合刊两册",
+  "source_sha256": "a64fa0d6ec4bfea80fafbcaa230bc65f476bf1efabca232934992bac4eb3f7f2",
+  "ocr_manifest_sha256": "9eec6d80f197e514493fa00059253a1249677cfdbdee3c0e0bd476749dec7bc8",
+  "page_count": 107,
+  "characters": 32806,
+  "low_score_blocks": 161,
+  "empty_detection_pages": [],
+  "created_at": "2026-11-05T11:09:44.052292+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "4220103c8fea15eb9a098542d27c6eade14b36488a33ad36f84d4d567d45541d",
+    "pages.json": "66126e8a2a982c78111666e115c6971cde96133435dda1adf3cda64b91ddfde0"
+  }
+}

@@ -59,7 +59,7 @@ def test_mock_chart_patterns():
     # 所以本mock 不构成杀破狼格 — 这是正确的
     
     print()
-    return True
+    return None
 
 
 def test_zifu_tonggong():

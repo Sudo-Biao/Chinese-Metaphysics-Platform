@@ -13,7 +13,7 @@ from core.ziwei.birth_sihua import build_birth_sihua_panel
 
 
 def _chart(year=1985, month=3, day=15, hour=10, gender="male"):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     return c.post("/api/v1/ziwei/chart", json={
@@ -58,7 +58,8 @@ def test_mutual_double_lu():
     g = _build_graph(_mock_feihua())
     mut = _detect_mutual(g)
     dl = [m for m in mut if "双禄" in m["desc"]]
-    assert dl and dl[0]["nature"] == "吉"
+    assert dl and dl[0]["nature"] == "条件合参"
+    assert dl[0]["decision_scope"]["established"] is None
 
 
 def test_trace_ji_chain():
@@ -160,7 +161,7 @@ def test_layer_chains_differ():
 
 def test_layer_chains_in_triple_api():
     """/triple 输出 decade/annual 飞化链路。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     cl = TestClient(app)
     d = cl.post("/api/v1/ziwei/triple", json={

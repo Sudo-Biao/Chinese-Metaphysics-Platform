@@ -32,12 +32,11 @@ const JU_COLOR = {
   '北方水会': '#3498db', '东方木会': '#27ae60', '南方火会': '#e74c3c', '西方金会': '#95a5a6',
 }
 
-export default function LiuyaoHologram({ data, role = {} }) {
+export default function LiuyaoHologram({ data }) {
   if (!data || !data.yaos) return null
   
   const yaos = data.yaos || []
   const sanhe = (data.sanhe_sanhui?.sanhe || []).concat(data.sanhe_sanhui?.sanhui || [])
-  const yongShenName = data.topic_analysis?.yong_shen_name
   
   // 反向查询：哪些爻是用神/原神/忌神
   const dr = data.deep_relations || {}

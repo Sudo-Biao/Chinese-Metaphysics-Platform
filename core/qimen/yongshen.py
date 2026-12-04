@@ -30,7 +30,8 @@ def _day_hour_gan(dt: datetime) -> Dict[str, str]:
         from lunar_python import Solar
         ec = Solar.fromYmdHms(dt.year, dt.month, dt.day, dt.hour, 0, 0)\
             .getLunar().getEightChar()
-        return {"day_gan": ec.getDayGan(), "hour_gan": ec.getTimeGan()}
+        return {"day_gan": ec.getDayGan(), "hour_gan": ec.getTimeGan(),
+                "day_zhi": ec.getDayZhi(), "hour_zhi": ec.getTimeZhi()}
     except Exception:
         return {"day_gan": "", "hour_gan": ""}
 
@@ -45,17 +46,19 @@ def _nianming_zhi(birth_year: int) -> str:
         return ""
 
 
-def _locate_stem(layout: Dict[str, Any], stem: str) -> Dict[str, Optional[str]]:
-    """定位天干在天盘/地盘所落之宫。甲则归值符宫。"""
+def _locate_stem(layout: Dict[str, Any], stem: str, branch: Optional[str] = None) -> Dict[str, Optional[str]]:
+    """分别定位天地盘；六甲须带本柱地支，日甲不等于时旬值符。"""
     palaces = layout.get("palaces", [])
-    if stem == "甲":   # 甲遁旬首，从值符
-        zf = next((p for p in palaces if p.get("is_zhifu")), None)
-        n = zf.get("palace_name") if zf else None
-        return {"tian": n, "di": n, "via": "甲遁旬首·从值符"}
-    tian = next((p["palace_name"] for p in palaces if p.get("tian_pan") == stem), None)
-    di = next((p["palace_name"] for p in palaces
-               if (p.get("di_pan") or p.get("stem")) == stem), None)
-    return {"tian": tian, "di": di, "via": ""}
+    marker, via = stem, ""
+    if stem == "甲":
+        from .classical_states import SIX_JIA
+        marker = next((yi for yi, jia in SIX_JIA.items() if jia == "甲" + (branch or "")), None)
+        if not marker:
+            return {"tian": None, "di": None, "via": "甲柱地支不足，不能一律归当前时旬值符"}
+        via = "甲" + branch + "遁" + marker + "；天地盘分别定位"
+    tian = next((p["palace_name"] for p in palaces if p.get("tian_pan") == marker), None)
+    di = next((p["palace_name"] for p in palaces if (p.get("di_pan") or p.get("stem")) == marker), None)
+    return {"tian": tian, "di": di, "via": via, "marker": marker}
 
 
 def _palace_by_name(layout: Dict[str, Any], name: Optional[str]) -> Optional[Dict[str, Any]]:
@@ -84,6 +87,11 @@ def analyze_yongshen_palaces(layout: Dict[str, Any],
     except Exception:
         dt = datetime.now()
     gans = _day_hour_gan(dt)
+    for key in ("day_gan", "day_zhi", "hour_gan"):
+        if layout.get(key):
+            gans[key] = layout[key]
+    if layout.get("hour_dizhi"):
+        gans["hour_zhi"] = layout["hour_dizhi"]
     day_gan, hour_gan = gans["day_gan"], gans["hour_gan"]
 
     palaces = layout.get("palaces", [])
@@ -109,7 +117,7 @@ def analyze_yongshen_palaces(layout: Dict[str, Any],
         })
 
     # 日干宫（己/主）
-    rg_loc = _locate_stem(layout, day_gan) if day_gan else {}
+    rg_loc = _locate_stem(layout, day_gan, gans.get("day_zhi")) if day_gan else {}
     rg_palace = rg_loc.get("di") or rg_loc.get("tian")
     if rg_palace:
         items.append({
@@ -120,7 +128,7 @@ def analyze_yongshen_palaces(layout: Dict[str, Any],
         })
 
     # 时干宫（事/彼/客）
-    sg_loc = _locate_stem(layout, hour_gan) if hour_gan else {}
+    sg_loc = _locate_stem(layout, hour_gan, gans.get("hour_zhi")) if hour_gan else {}
     sg_palace = sg_loc.get("di") or sg_loc.get("tian")
     if sg_palace:
         items.append({
@@ -149,11 +157,11 @@ def analyze_yongshen_palaces(layout: Dict[str, Any],
     sg_wx = GAN_WX.get(hour_gan, "")
     rel = _wx_relation(rg_wx, sg_wx)
     REL_NOTE = {
-        "我克": f"日干{day_gan}({rg_wx})克时干{hour_gan}({sg_wx})——我克彼，事由我主、可得可成，宜主动进取。",
-        "克我": f"时干{hour_gan}({sg_wx})克日干{day_gan}({rg_wx})——彼克我，事受制于人、求之费力，宜待时或借力。",
-        "我生": f"日干{day_gan}生时干{hour_gan}——我生彼，我为之付出耗力，利人多于利己。",
-        "生我": f"时干{hour_gan}生日干{day_gan}——彼生我，事来助我、有人扶持，得益顺遂。",
-        "比和": f"日干时干同气({rg_wx})——我彼比和，事与我相合、和顺易谐。",
+        "我克": f"日干{day_gan}({rg_wx})克时干{hour_gan}({sg_wx})——只记录日克时的关系；须合日时各自旺衰及星门，不由此断可成。",
+        "克我": f"时干{hour_gan}({sg_wx})克日干{day_gan}({rg_wx})——只记录时克日的关系；须核各自旺衰，不能省略日旺时衰等例外。",
+        "我生": f"日干{day_gan}生时干{hour_gan}——记录日生时；生出是否有用须合本事与实际落宫。",
+        "生我": f"时干{hour_gan}生日干{day_gan}——记录时生日；是否有效须合时令和空墓制约。",
+        "比和": f"日干时干同气({rg_wx})——记录五行比和；比和不是事情成功的充分条件。",
     }
     rg_sg_rel = REL_NOTE.get(rel, "")
 

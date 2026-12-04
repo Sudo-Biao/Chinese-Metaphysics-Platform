@@ -1,0 +1,27 @@
+.birth-form { min-width: 0; border-radius: 12px; }
+.birth-form .card-title { margin-bottom: 18px; font-size: 17px; }
+.birth-calendar-row, .birth-gender-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; font-size: 12px; color: var(--text-secondary); }
+.birth-gender-row { margin-top: 16px; margin-bottom: 0; }
+.birth-segment { display: flex; padding: 3px; gap: 3px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; }
+.birth-segment button { min-height: 32px; min-width: 66px; padding: 5px 12px; border: 0; border-radius: 5px; background: transparent; color: var(--text-muted); font-size: 12px; cursor: pointer; white-space: nowrap; }
+.birth-segment button[aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 4px #20291e0b; font-weight: 600; }
+.birth-date-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.birth-date-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.birth-time-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 10px; margin-top: 16px; }
+.birth-form .form-group { min-width: 0; margin-bottom: 0; }
+.birth-form .form-group label { display: block; margin-bottom: 7px; font-size: 12px; line-height: 1.5; letter-spacing: 0; font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
+.birth-form input:not([type="checkbox"]), .birth-form select { width: 100%; min-width: 0; height: 40px; min-height: 40px; border-radius: 8px; padding: 8px 9px; font-size: 13px; }
+.birth-form select { padding-right: 23px; }
+.birth-leap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 11px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+.birth-leap input[type="checkbox"] { width: 15px; height: 15px; min-height: 0; margin: 0; accent-color: var(--accent); }
+.birth-leap span { font-size: 10px; color: var(--text-muted); }
+.birth-location { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.birth-location-heading { font-size: 12px; margin-bottom: 12px; color: var(--text-secondary); }
+.birth-location-heading span { margin-left: 5px; font-size: 10px; color: var(--text-faint); }
+.birth-location p { font-size: 11px; line-height: 1.75; margin: 10px 0 0; color: var(--text-muted); }
+.birth-form.is-compact { border: 0; padding: 0; box-shadow: none; background: transparent; margin: 18px 0 0; }
+.birth-form.is-compact::before, .birth-form.is-compact::after { display: none; }
+.birth-fill-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.birth-fill-bar button { border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); border-radius: 7px; min-height: 30px; padding: 5px 9px; font-size: 11px; cursor: pointer; }
+.birth-fill-bar button:disabled { opacity: .45; cursor: default; }
+.birth-fill-status { flex-basis: 100%; font-size: 11px; line-height: 1.6; color: var(--accent); }

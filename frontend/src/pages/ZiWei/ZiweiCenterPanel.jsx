@@ -26,8 +26,9 @@ const SHISHEN_COLOR = {
 const PILLAR_COLOR = ['#27ae60', '#2980b9', '#c0392b', '#f39c12']  // 年月日时
 
 export default function ZiweiCenterPanel({
-  meta, baziOverlay, layer, decadeData, tripleData,
+  meta, baziOverlay, layer, decadeData,
   onShiftDay, onShiftHour,
+  busy = false,
   school = 'feixing', onSchoolChange,
 }) {
   const [showSect, setShowSect] = useState('jieqi')  // 'jieqi' / 'nonjieqi'
@@ -40,7 +41,6 @@ export default function ZiweiCenterPanel({
   const canggan     = baziOverlay?.[`canggan_${suffix}`]     || baziOverlay?.canggan       || {}
   const nayin       = baziOverlay?.[`nayin_${suffix}`]       || baziOverlay?.nayin         || {}
   const qiyun = baziOverlay?.qiyun || {}
-  const dayun = baziOverlay?.dayun || []
   const realTime = baziOverlay?.real_time
 
   const pillars = [
@@ -95,10 +95,11 @@ export default function ZiweiCenterPanel({
         <div style={{
           fontSize:'var(--text-2xs)', color: 'var(--text-faint)',
           background: 'rgba(207,59,44,0.05)', padding: '2px 4px',
-          borderLeft: '2px solid var(--accent)',
+
         }}>
-          钟表 {realTime.clock_time} → 真太阳时 <strong style={{ color: 'var(--accent)' }}>{realTime.real_solar_time}</strong>
+          钟表 {realTime.original || realTime.clock_time} → 真太阳时 <strong style={{ color: 'var(--accent)' }}>{realTime.corrected || realTime.real_solar_time}</strong>
           {' '}（经度 {realTime.longitude}° · 差 {realTime.offset_minutes > 0 ? '+' : ''}{realTime.offset_minutes}分）
+          {realTime.note && <div style={{ marginTop: 4, fontSize: 'var(--text-2xs)', lineHeight: 1.6 }}>{realTime.note}</div>}
         </div>
       )}
 
@@ -222,9 +223,16 @@ export default function ZiweiCenterPanel({
           fontSize:'var(--text-2xs)', color: 'var(--text-muted)',
           textAlign: 'center', padding: '2px',
           background: 'rgba(155,89,182,0.05)',
-          borderLeft: '2px solid #9b59b6',
+
         }}>
-          ◈ {qiyun.summary}
+          八字附盘起运 · {qiyun.summary}
+          <details style={{ textAlign:'left', marginTop:4, lineHeight:1.6 }}>
+            <summary>附盘校时与起运方法</summary>
+            {baziOverlay?.time_basis?.note && <p>{baziOverlay.time_basis.note}</p>}
+            {qiyun.method_label && <p>{qiyun.method_label}</p>}
+            {qiyun.start_datetime && <p>本方法起运时刻：{qiyun.start_datetime}（UTC+08:00）</p>}
+            {qiyun.time_basis && <p>{qiyun.time_basis}</p>}
+          </details>
         </div>
       )}
 
@@ -279,14 +287,14 @@ export default function ZiweiCenterPanel({
         }}>
           {onShiftDay && (
             <>
-              <button onClick={() => onShiftDay(-1)} style={btnStyle} title="上一天">日↓</button>
-              <button onClick={() => onShiftDay(1)}  style={btnStyle} title="下一天">日↑</button>
+              <button disabled={busy} onClick={() => onShiftDay(-1)} style={btnStyle} title="同月上一天；跨月请手动选择">日↓</button>
+              <button disabled={busy} onClick={() => onShiftDay(1)}  style={btnStyle} title="同月下一天；跨月请手动选择">日↑</button>
             </>
           )}
           {onShiftHour && (
             <>
-              <button onClick={() => onShiftHour(-1)} style={btnStyle} title="上一时辰">时↓</button>
-              <button onClick={() => onShiftHour(1)}  style={btnStyle} title="下一时辰">时↑</button>
+              <button disabled={busy} onClick={() => onShiftHour(-1)} style={btnStyle} title="同日上一时辰；跨日请手动设置">时↓</button>
+              <button disabled={busy} onClick={() => onShiftHour(1)}  style={btnStyle} title="同日下一时辰；跨日请手动设置">时↑</button>
             </>
           )}
         </div>

@@ -18,9 +18,9 @@ sys.path.insert(0, '.')
 
 
 def test_najia_branches_full():
-    """8 卦纳甲表完整验证"""
+    """8 卦纳甲表；2026-11-09 依据原典纠正旧测试自身的四卦反向错误。"""
     print("=" * 70)
-    print("TEST 1: 八卦纳甲表（《京房易传》标准）")
+    print("TEST 1: 八卦纳甲表（《卜筮正宗》纳甲装卦歌、《增删卜易》全图）")
     print("=" * 70)
     from core.liuyao.najia import NAJIA_BRANCHES
     
@@ -29,10 +29,10 @@ def test_najia_branches_full():
         "坤": {"inner": ["未","巳","卯"], "outer": ["丑","亥","酉"]},
         "震": {"inner": ["子","寅","辰"], "outer": ["午","申","戌"]},
         "巽": {"inner": ["丑","亥","酉"], "outer": ["未","巳","卯"]},
-        "坎": {"inner": ["寅","子","戌"], "outer": ["申","午","辰"]},
-        "离": {"inner": ["卯","巳","未"], "outer": ["酉","亥","丑"]},
-        "艮": {"inner": ["辰","寅","子"], "outer": ["戌","申","午"]},
-        "兑": {"inner": ["巳","未","酉"], "outer": ["亥","丑","卯"]},
+        "坎": {"inner": ["寅","辰","午"], "outer": ["申","戌","子"]},
+        "离": {"inner": ["卯","丑","亥"], "outer": ["酉","未","巳"]},
+        "艮": {"inner": ["辰","午","申"], "outer": ["戌","子","寅"]},
+        "兑": {"inner": ["巳","卯","丑"], "outer": ["亥","酉","未"]},
     }
     for trig, exp in expected.items():
         actual = NAJIA_BRANCHES[trig]
@@ -205,14 +205,13 @@ def test_timing_calc_features():
     assert _get_sheng_from("酉") == "未"   # 酉金由土生 → 未旺
     print(f"  ✓ 生扶之日推算：卯←子（水生木）、午←卯（木生火）")
     
-    # 源码应包含化回头生/克
-    import inspect
-    src = inspect.getsource(_calc_timing)
-    assert "化回头生" in src, "应包含化回头生规则"
-    assert "化回头克" in src, "应包含化回头克规则"
-    assert "旺空" in src, "应区分旺空"
-    assert "衰空" in src or "真空" in src, "应区分衰空（真空）"
-    print(f"  ✓ 应期规则覆盖：化回头生/化回头克/化入墓/旺空/衰空/暗动/冲散")
+    # This compatibility stage must not run a second template-based oracle.
+    # Actual final per-target conditions are exercised by resolved timing and
+    # moving-relation API tests, not by finding keywords in dormant source.
+    pending = _calc_timing([], '求财', [], [])
+    assert pending['requires_final_resolution'] and not pending['available']
+    assert pending['rules_applied'] == []
+    print('  ✓ 应期在最终用神裁决后计算；前置适配层不另造吉凶模板')
     print()
 
 
@@ -328,8 +327,9 @@ def test_jin_tui_shen_correct_table():
     # 不应再有 子→丑 这种错误
     assert '"子":"丑"' not in src.replace(' ', ''), \
         "najia.py 中不应再有错误的「子化丑」（跨五行）"
-    assert '"寅":"卯"' in src.replace(' ', '') or "'寅':'卯'" in src.replace(' ', ''), \
-        "najia.py 应包含正确的「寅化卯」（同五行）"
+    assert analyze_hua_qi({'branch': '寅'}, {'branch': '卯'}, [], '子')['hua_type'] == '化进神'
+    assert analyze_hua_qi({'branch': '未'}, {'branch': '戌'}, [], '子')['hua_type'] == '化进神'
+    assert analyze_hua_qi({'branch': '戌'}, {'branch': '未'}, [], '子')['hua_type'] == '化退神'
     print(f"  ✓ najia.py analyze_hua_qi 中的进退神表已修正")
     print()
 

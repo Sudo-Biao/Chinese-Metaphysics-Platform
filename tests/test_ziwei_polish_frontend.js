@@ -126,7 +126,7 @@ console.log('='.repeat(70))
   assert(html.includes('君臣庆会格'), '吉格徽章')
   assert(html.includes('日月并明格'), '日月并明格徽章')
   assert(html.includes('双忌叠加'), '飞化警示双忌叠加')
-  assert(html.includes('禄解忌'), '飞化警示禄解忌')
+  assert(html.includes('禄入生年忌宫'), '飞化警示禄解忌')
   assert(html.includes('飞入命宫') || html.includes('→ 命宫'), '命宫飞入提示')
   assert(html.includes('冲命宫'), '化忌冲命提示')
   assert(html.includes('官禄宫'), '三方四正表显示官禄宫')
@@ -158,16 +158,16 @@ console.log('='.repeat(70))
 }
 
 console.log('\n' + '='.repeat(70))
-console.log('TEST 4: 评级颜色映射')
+console.log('TEST 4: 旧评级名称采用中性色')
 console.log('='.repeat(70))
 {
   // 测试每个评级的颜色
   const tests = [
-    { rating: '上格', score: 2.5, color: '#c8a04a' },
-    { rating: '中上格', score: 1.0, color: '#7fb069' },
-    { rating: '中格', score: -0.3, color: '#7f8c8d' },
-    { rating: '中下格', score: -1.5, color: '#e67e22' },
-    { rating: '下格', score: -2.5, color: '#e74c3c' },
+    { rating: '上格', score: 2.5, color: '#6f675b' },
+    { rating: '中上格', score: 1.0, color: '#6f675b' },
+    { rating: '中格', score: -0.3, color: '#6f675b' },
+    { rating: '中下格', score: -1.5, color: '#6f675b' },
+    { rating: '下格', score: -2.5, color: '#6f675b' },
   ]
   for (const t of tests) {
     const insights = {

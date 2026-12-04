@@ -8,21 +8,16 @@ import { persist } from 'zustand/middleware';
 
 export const useSettingsStore = create(
   persist(
-    (set, get) => ({
-      // API — empty string = same-origin relative requests ("/api/v1/...").
-      // Works automatically in three scenarios without any manual config:
-      //   1. Local dev:      vite proxy forwards /api & /health to the backend
-      //   2. Single-port prod: FastAPI serves the built frontend + API together
-      //   3. Reverse-proxied cloud: frontend and API share the public domain
-      // Only override this (in 设置) if the API truly lives on a different origin.
-      apiBaseUrl: '',
+    (set) => ({
+      // API
+      apiBaseUrl: 'http://localhost:8888',
 
       // LLM configuration
-      llmProvider: 'anthropic',   // 'anthropic' | 'deepseek' | 'openai' | 'moonshot' | 'gemini'
-      llmKey: '',                  // API key — stored in persisted store
+      llmProvider: 'server',     // server = administrator-configured credential, never sent to the browser
+      llmKey: '',                  // 仅保存在内存；禁止写入 localStorage
       llmBaseUrl: '',              // override base URL (empty = use provider default)
-      llmModel: 'claude-sonnet-4-6',  // model name
-      llmStyle: 'anthropic',            // api style: anthropic | openai | gemini
+      llmModel: '',
+      llmStyle: '',
       llmCustomName: '',                // display name for custom provider
 
       // Theme
@@ -30,6 +25,11 @@ export const useSettingsStore = create(
       accentColor: 'red',
 
       // Locale / defaults
+      locale: 'zh-CN',
+      autoDetectLocale: true,
+      localeDetection: null,
+      translationEnabled: true,
+      showOriginalClassics: true,
       defaultGender: 'male',
 
       // Display
@@ -44,19 +44,42 @@ export const useSettingsStore = create(
       setLlmModel:      (m)   => set({ llmModel: m }),
       setLlmStyle:      (v)   => set({ llmStyle: v }),
       setLlmCustomName: (n)   => set({ llmCustomName: n }),
+      confirmLlmSettings: (value) => set({
+        llmProvider: value.llmProvider, llmKey: value.llmKey,
+        llmBaseUrl: value.llmBaseUrl, llmModel: value.llmModel,
+        llmStyle: value.llmStyle, llmCustomName: value.llmCustomName,
+      }),
       setTheme:         (t)   => set({ theme: t }),
       setAccentColor:   (c)   => set({ accentColor: c }),
+      setLocale:        (v)   => set({
+        locale: v,
+        autoDetectLocale: false,
+        localeDetection: { locale: v, source: 'manual', country_code: null, confidence: 1, is_ip_based: false },
+      }),
+      setAutoDetectLocale: (v) => set({ autoDetectLocale: v, localeDetection: v ? null : undefined }),
+      applyDetectedLocale: (detection) => set((state) => state.autoDetectLocale
+        ? { locale: detection.locale || 'zh-CN', localeDetection: detection }
+        : {}),
+      setTranslationEnabled: (v) => set({ translationEnabled: v }),
+      setShowOriginalClassics: (v) => set({ showOriginalClassics: v }),
       setDefaultGender: (g)   => set({ defaultGender: g }),
       setCompactMode:   (v)   => set({ compactMode: v }),
       setAnimationsEnabled: (v) => set({ animationsEnabled: v }),
       resetAll: () => set({
-        apiBaseUrl: '',
-        llmProvider: 'anthropic', llmKey: '', llmBaseUrl: '', llmModel: 'claude-sonnet-4-6', llmStyle: 'anthropic', llmCustomName: '',
+        apiBaseUrl: 'http://localhost:8888',
+        llmProvider: 'server', llmKey: '', llmBaseUrl: '', llmModel: '', llmStyle: '', llmCustomName: '',
         theme: 'light', accentColor: 'red',
+        locale: 'zh-CN', autoDetectLocale: true, localeDetection: null,
+        translationEnabled: true, showOriginalClassics: true,
         defaultGender: 'male', compactMode: false, animationsEnabled: true,
       }),
     }),
-    { name: 'bagua-settings' }
+    {
+      name: 'bagua-settings',
+      partialize: (state) => Object.fromEntries(
+        Object.entries(state).filter(([key]) => key !== 'llmKey')
+      ),
+    }
   )
 );
 

@@ -1,39 +1,14 @@
-# 中国术数平台 Frontend
+# 八卦推演前端
 
-React + Vite frontend for the Chinese metaphysics platform.
+本目录是 React + Vite 客户端。首次启动请先看[项目运行说明](../README.md#运行)；从旧版本升级请见[版本差异与备份步骤](../docs/updates/2026-12-05.md)。
 
-## Quick start
+开发时在项目根目录启动后端，再在本目录执行：
 
-```bash
-npm install
-npm run dev        # → http://localhost:5173
-npm run build      # production build → dist/
+```sh
+npm ci
+npm run dev
 ```
 
-Backend must be running at `http://localhost:8888`:
-```bash
-cd ../bagua_backend && uvicorn main:app --host 0.0.0.0 --port 8888 --reload
-```
+前端默认 <http://localhost:5173>，本地 API 默认 <http://127.0.0.1:8888>。使用自己的账号登录。模块路径由 [router.js](src/router.js) 管理；排盘、问答、典籍和个人档案共用同一登录边界。管理员界面与普通导航分开。
 
-The API URL can be changed at runtime in **Settings → API 连接**.
-
-## Pages
-
-| Route | 模块 | Backend APIs |
-|---|---|---|
-| `/bazi` | 八字 | chart, fortune, career, marriage, health, wealth, compatibility |
-| `/liuyao` | 六爻 | divine (coin/yarrow/time/manual), hexagram library |
-| `/qimen` | 奇门遁甲 | layout, /now |
-| `/fengshui` | 风水 | analysis |
-| `/date-select` | 择日 | select |
-| `/knowledge` | 知识库 | search, categories, smart-search |
-| `/settings` | 设置 | — |
-
-## Settings (persisted to localStorage)
-
-`apiBaseUrl` · `theme` (dark/light) · `accentColor` (gold/red/jade)  
-`defaultGender` · `compactMode` · `animationsEnabled`
-
-## Stack
-
-React 18 · Vite · React Router v6 · Zustand · Pure CSS design system
+`npm test` 检查公共版交互约定，`npm run lint` 检查前端源码，`npm run build` 生成生产静态文件。生成的 `dist/` 和依赖不进入源码包。

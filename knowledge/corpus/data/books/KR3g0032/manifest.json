@@ -1,0 +1,62 @@
+{
+  "edition_id": "bufa-xiang-kao-kanripo-kr3g0032",
+  "repository": "https://github.com/kanripo/KR3g0032",
+  "source_revision": "a17d871b38e7a334e7da4418f424d42888d4e2ee",
+  "expected_units": [
+    {
+      "key": "KR3g0032_000.txt",
+      "title": "卜法詳考 提要 / 卜法詳考 原序"
+    },
+    {
+      "key": "KR3g0032_001.txt",
+      "title": "卜法詳考 卷一"
+    },
+    {
+      "key": "KR3g0032_002.txt",
+      "title": "卜法詳考 卷二"
+    },
+    {
+      "key": "KR3g0032_003.txt",
+      "title": "卜法詳考 卷三"
+    },
+    {
+      "key": "KR3g0032_004.txt",
+      "title": "卜法詳考 卷四"
+    },
+    {
+      "key": "KR3g0032_005.txt",
+      "title": "卜法詳考 卷五"
+    },
+    {
+      "key": "KR3g0032_006.txt",
+      "title": "卜法詳考 卷六"
+    },
+    {
+      "key": "KR3g0032_007.txt",
+      "title": "卜法詳考 卷七"
+    },
+    {
+      "key": "KR3g0032_008.txt",
+      "title": "卜法詳考 卷八"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "已人工查看上游目录并核对预期篇章数；目录快照与固定提交一并归档。",
+  "known_gaps": [],
+  "domains": [
+    "liuyao"
+  ],
+  "global_core": false,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://krx.kanripo.org/edition/CBETA/KR6i0560/",
+    "https://www.hcts.uni-heidelberg.de/en/research/heidelberg-research-architecture/digital-humanities-in-east-asian-studies"
+  ],
+  "rights_verified": true,
+  "attribution": "古籍原著属公有领域；电子文本及编排来源 Kanseki Repository / Christian Wittern 与贡献者；依 CC BY-SA 4.0 保留署名与相同方式共享。",
+  "retrieved_at": "2026-10-14T03:56:54.071025+00:00",
+  "collation_status": "not_collated_against_scans",
+  "catalog_sha256": "6f5014f3695664e8ed4b9ec54cea11283fff79ffc4c75cf06b12ce322b01f50f",
+  "edition_scope": "四库全书·文渊阁，卷首及八卷"
+}

@@ -13,7 +13,7 @@ def test_star_palace_suffix_tolerant():
 
 def test_all_palaces_get_interpretations():
     """十二宫凡有主星者，皆应得入宫断语（非仅命宫）。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     d = c.post("/api/v1/ziwei/chart",

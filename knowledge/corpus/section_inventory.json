@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "policy": "篇界仅依据固定校录文件中核对的原题头，不由模型生成；分章核对不等于与扫描底本逐字校勘。",
+  "units": [
+    {
+      "edition_id": "xingli-kaoyuan-kanripo-kr3g0050",
+      "unit_key": "KR3g0050_002.txt",
+      "revision": "4513fd5dcbca512fa59c30d723ee2fd5d3dcde08",
+      "text_sha256": "9ec5445ded0a96f67785c5a2819bc61fb8fa3793771cc6780496efca0607709b",
+      "boundary_review": "卷二依原题头对读年法、三元干支表、月法及十二月三列对照表；年法保留体用图的原电子见证，月法正文己／表头巳字形照录。只作时间星位的历法依据，不是沈氏下卦、替星和宅断底本。",
+      "bounded_sections": [
+        {"title": "三元年九星", "next_heading": "三元年九星入中宫"},
+        {"title": "三元年九星入中宫", "next_heading": "三元月九星"},
+        {"title": "三元月九星", "next_heading": "三元月九星入中宫"},
+        {"title": "三元月九星入中宫", "next_heading": "嵗德"}
+      ]
+    },
+    {
+      "edition_id": "dunjia-yanyi-kanripo-kr3g0048",
+      "unit_key": "KR3g0048_002.txt",
+      "revision": "e26b129b0c57f5cb7f3efcc1e36bcb7922f02c39",
+      "text_sha256": "7bd06211672f0556551fa65c8d0b20abbb047062678d273595c6ee570b38ad99",
+      "boundary_review": "2026-11-18完整读取以下六篇至下一原题头，保留三诈总论及各专用、大隔与小隔诸时干格的全部古例、星门不同伏反吟层次、天网的异说和篇末条件。这里只核固定电子本篇界，不代表影印逐字校勘。",
+      "bounded_sections": [
+        {"title": "三詐五假", "next_heading": "亭亭白奸"},
+        {"title": "大隔", "next_heading": "小隔并嵗隔月隔日隔時隔"},
+        {"title": "小隔并嵗隔月隔日隔時隔", "next_heading": "刑隔"},
+        {"title": "伏吟格", "next_heading": "反吟格"},
+        {"title": "反吟格", "next_heading": "門迫宫迫"},
+        {"title": "天網四張格　地網即壬臨時干不贅", "next_heading": "伏錯休囚"}
+      ]
+    },
+    {
+      "edition_id": "sanming-tonghui-kanripo-kr3g0042",
+      "unit_key": "KR3g0042_002.txt",
+      "revision": "efe780a4f6fd835f4e2d769ffc8f79b7099db3b1",
+      "text_sha256": "09b116742d5a19206f92b5b8f4f8710c619684648dcec8fc92086769149fbf37",
+      "boundary_review": "逐段读取这两个完整电子篇章，并核对下一原题头作结束边界；人元司事保留首段、玉井异表及醉醒子批评。未完成影印逐字校勘，不延伸为卷二所有篇界已审。水因、巳土等疑字保留。",
+      "bounded_sections": [
+        {"title": "論人元司事", "next_heading": "論四時節氣"},
+        {"title": "論五行旺相休囚死並寄生十二宫", "next_heading": "論遁月時"}
+      ]
+    },
+    {
+      "edition_id": "sanming-tonghui-kanripo-kr3g0042",
+      "unit_key": "KR3g0042_005.txt",
+      "revision": "efe780a4f6fd835f4e2d769ffc8f79b7099db3b1",
+      "text_sha256": "1de8d4105b46ffd32b98971e7fa7f96ae1f821e453518377b0013d71e73999d1",
+      "boundary_review": "已核对校录文件卷五各大篇题头及顺序；篇内命例、附论、小节和题头夹注一并保留。未完成影印逐字校勘。",
+      "headings": ["論古人立印食官財名義", "論正官", "論偏官", "論正財", "論偏財", "論印綬", "論倒食", "論雜氣", "論傷官", "論食神", "論陽刃", "論建禄"]
+    }
+  ]
+}

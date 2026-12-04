@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "source_id": "xieji-wuyingdian-1741-book5",
+  "file_key": "book-5",
+  "run_id": "rapidocr-v6-20261110-continuation",
+  "title": "协纪辨方书·武英殿本第五册",
+  "label": "第5册",
+  "edition_label": "清乾隆六年（1741）武英殿刻本，第5册，天津图书馆藏",
+  "source_sha256": "c27a54a60fcc9f4a8d187d96b3e51520b53df9fc1fa6160c4ce73d8f91c0b022",
+  "ocr_manifest_sha256": "ac949644949ffde43ed4c99e119461c7b32491e89f3ae3059952e0dc45191e26",
+  "page_count": 108,
+  "characters": 24083,
+  "low_score_blocks": 828,
+  "empty_detection_pages": [
+    1
+  ],
+  "created_at": "2026-11-10T15:26:19.372137+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "04c279c733de196cc69e17afc703f815c7b71067101d139ed95218325bd35c36",
+    "pages.json": "3dadf5d09ef58594a3da30120aeff7f65692a4824b169207ad650d5efb258f7d"
+  }
+}

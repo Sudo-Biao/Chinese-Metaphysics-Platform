@@ -32,25 +32,21 @@ def test_shensha_overlap_and_pair():
         assert x["nature"] in ("吉", "凶", "中") and x["desc"]
 
 
-def test_shensha_summary_polarity():
-    """全吉组合 → summary 言吉为主。"""
+def test_shensha_summary_does_not_vote_by_counts():
+    sc = shensha_combos(_chart(1985, 3, 15, 10))
+    assert sc["diagnostic_only"] and "不能用吉凶数量" in sc["summary"]
+    assert sc["combos"] and all(row["locations"] for row in sc["combos"])
+
+
+def test_geju_evaluation_keeps_individual_routes():
     c = _chart(1985, 3, 15, 10)
-    sc = shensha_combos(c)
-    if sc["ji_count"] > sc["xiong_count"]:
-        assert "吉为主" in sc["summary"]
-
-
-def test_geju_evaluation_structure():
-    """格局成破评断含 status/verdict，且与命局十神自洽。"""
-    c = _chart(1985, 3, 15, 10)   # 食神格 + 偏印(枭) + 财 → 破而有救
     ge = evaluate_geju(c)
-    assert ge["available"]
-    assert ge["pattern"] == c["pattern"]
-    assert ge["status"] in ("格成", "破而有救", "格破", "格局未显")
-    assert ge["verdict"]
-    # 食神格遇枭(偏印)又有财 → 破而有救
-    if ge["pattern"] == "食神格":
-        assert ge["status"] == "破而有救"
+    assert ge["available"] and ge["pattern"] == c["pattern"]
+    evaluation = ge["condition_evaluation"]
+    assert evaluation["route_checks"] and evaluation["source_chapter_ids"]
+    for route in evaluation["route_checks"]:
+        assert route["premises"] and route["established"] is False
+        assert route["structural_candidate"] == all(p["matched"] for p in route["premises"])
 
 
 def test_geju_rules_cover_eight_plus():
@@ -62,34 +58,20 @@ def test_geju_rules_cover_eight_plus():
         assert _GEJU_RULES[g]["jiu"]
 
 
-def test_geju_po_no_save_scan():
-    """能扫到一个'格破无救'之造（如偏印格遇食神而无财制枭）。"""
-    found = False
-    import random
-    random.seed(7)
-    for _ in range(300):
-        c = _chart(random.randint(1950, 2010), random.randint(1, 12),
-                   random.randint(1, 28), random.randint(0, 23))
-        ge = evaluate_geju(c)
-        if ge.get("status") == "格破":
-            assert ge["po_hit"] and not ge["cheng_hit"]
-            found = True
-            break
-    assert found
+def test_rescue_description_alone_cannot_establish_a_pattern():
+    c = _chart(1985, 3, 15, 10)
+    c["geju_cheng_bai"] = {"po": "合成破格说明", "jiu": "合成救应说明"}
+    ge = evaluate_geju(c)
+    assert ge["status"] != "破而有救"
+    assert ge["condition_evaluation"]["established"] is False
 
 
-def test_special_geju_fallback():
-    """专旺/化气/从格无标准成破规则 → available=False 但仍有 verdict。"""
-    import random
-    random.seed(123)
-    for _ in range(400):
-        c = _chart(random.randint(1940, 2015), random.randint(1, 12),
-                   random.randint(1, 28), random.randint(0, 23))
-        if c.get("pattern", "") not in _GEJU_RULES:
-            ge = evaluate_geju(c)
-            assert ge["available"] is False and ge["verdict"]
-            return
-    # 若未扫到特殊格也不算失败（多数命为正格）
+def test_special_geju_does_not_force_eight_pattern_template():
+    c = _chart(1985, 3, 15, 10)
+    c["pattern"] = "化气格候选"
+    ge = evaluate_geju(c)
+    assert ge["verdict"] and ge["status"] != "格成"
+    assert not (ge.get("condition_evaluation") or {}).get("established")
 
 
 def test_suiyun_bingli():
@@ -110,7 +92,8 @@ def test_suiyun_pinghe():
     """无并临无相战 → 平和。"""
     c = _chart(1985, 3, 15, 10)
     r = analyze_suiyun(c, "乙", "丑", "丙", "寅")
-    assert "岁运平和" in r["tags"] or r["notes"]
+    assert r["notes"] and r["diagnostic_only"]
+    assert "运势平稳" not in str(r)
 
 
 def test_suiyun_yindong():
@@ -151,17 +134,18 @@ def test_liunian_combo_structure():
     r = analyze_liunian_combo(c, "庚", "申", "庚", "子")
     assert r["success"]
     assert r["shishen_gan"] and r["shishen_zhi"]   # 天干+地支本气十神
-    assert r["xiji"] in ("喜", "忌", "平")
+    assert r["xiji"] in ("喜", "忌", "待核")
     assert r["quality"] in ("吉", "凶", "平")
     assert r["verdict"] and r["themes"]
 
 
-def test_liunian_combo_xiyong_ji():
-    """流年为调候喜用五行 → 喜 → 吉（中和命）。"""
+def test_liunian_does_not_take_tiaohou_presence_as_confirmed_use():
     from core.bazi.combos import analyze_liunian_combo
-    c = _chart(1985, 3, 15, 10)   # 癸日 中和 调候用神庚(金)
-    r = analyze_liunian_combo(c, "庚", "申", "庚", "子")   # 庚=金=喜用
-    assert r["xiji"] == "喜" and r["quality"] == "吉"
+    c = _chart(1985, 3, 15, 10)
+    r = analyze_liunian_combo(c, "庚", "申", "庚", "子")
+    assert r["quality"] == r["transit_decision"]["quality"] == "平"
+    assert r["xiji"] == "待核"
+    assert r["pillar_interactions"] and r["diagnostic_only"]
 
 
 def test_liunian_combo_dayun_combo():
@@ -184,7 +168,7 @@ def test_liunian_combo_themes_by_shishen():
 
 def test_liunian_combo_in_fortune_api():
     """/fortune 每个流年带 liunian_combo，且回填 shishen_zhi。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     cl = TestClient(app)
     d = cl.post("/api/v1/bazi/fortune", json={
@@ -224,7 +208,7 @@ def test_period_combo_parent_label():
 
 def test_period_combo_in_fortune_api():
     """/fortune 流月/流日 均带 combo。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     cl = TestClient(app)
     d = cl.post("/api/v1/bazi/fortune", json={
@@ -236,7 +220,7 @@ def test_period_combo_in_fortune_api():
 
 def test_period_combo_liushi_api():
     """/fortune 流时带 combo（parent=流日）。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     cl = TestClient(app)
     d = cl.post("/api/v1/bazi/fortune", json={

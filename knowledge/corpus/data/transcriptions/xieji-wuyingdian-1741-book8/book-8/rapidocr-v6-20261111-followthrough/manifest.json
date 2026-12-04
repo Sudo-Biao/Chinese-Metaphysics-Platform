@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "source_id": "xieji-wuyingdian-1741-book8",
+  "file_key": "book-8",
+  "run_id": "rapidocr-v6-20261111-followthrough",
+  "title": "协纪辨方书·武英殿本第八册",
+  "label": "第8册",
+  "edition_label": "清乾隆六年（1741）武英殿刻本，第8册，天津图书馆藏",
+  "source_sha256": "58bbdf03e26d0ace7043161b8dd63a11057012ccb5d6cfb69ed3576833cba376",
+  "ocr_manifest_sha256": "558744c60eb8e2aa5f3fe8f603890b94284264892d21b2d7e2695f4023f3d6fd",
+  "page_count": 77,
+  "characters": 20026,
+  "low_score_blocks": 234,
+  "empty_detection_pages": [
+    77
+  ],
+  "created_at": "2026-11-10T18:56:50.421082+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "c3dc954895832ee89fc0b2b508afc7d448673a3ad02bc3cbd9e567d54c180d8a",
+    "pages.json": "4adbefc5ab1fe99a304cd639c63898a1917be73e7de74bf13c6860c240a744f8"
+  }
+}

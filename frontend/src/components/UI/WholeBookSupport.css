@@ -1,0 +1,45 @@
+.wbs-trigger { margin-inline-start:auto; flex:none; border:1px solid currentColor; border-radius:6px; padding:.35rem .65rem; background:transparent; color:inherit; font:inherit; font-size:.76rem; white-space:nowrap; cursor:pointer; }
+.wbs-dialog { width:min(850px,calc(100vw - 32px)); max-height:85dvh; margin:auto; padding:24px; border:1px solid var(--border); border-radius:12px; background:var(--surface,#fcfaf5); color:var(--text-primary,#292b25); overflow:auto; box-sizing:border-box; }
+.wbs-dialog::backdrop { background:rgba(24,30,25,.45); }
+.wbs-dialog header { display:flex; gap:16px; justify-content:space-between; align-items:flex-start; border-bottom:1px solid var(--border); padding-bottom:14px; }
+.wbs-dialog header p { margin:0 0 5px; font-size:.75rem; color:var(--accent); }.wbs-dialog h2 { font:1.5rem var(--font-serif); margin:0; }
+.wbs-dialog h3 { font:1rem var(--font-serif); margin:24px 0 12px; }.wbs-dialog p { font-size:.84rem; line-height:1.85; }
+.wbs-dialog button,.wbs-scans button { padding:.35rem .65rem; border:1px solid var(--border); border-radius:5px; color:var(--accent); background:var(--surface,#fff); font:inherit; font-size:.78rem; cursor:pointer; }
+.wbs-dialog button:focus-visible,.wbs-trigger:focus-visible,.wbs-scans a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.wbs-policy,.wbs-missing { background:var(--bg-subtle,#f4f2ea);  padding:10px 14px; }.wbs-missing h3 { margin:0; }.wbs-missing p { margin:5px 0; }
+.wbs-books { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }.wbs-books a { display:flex; flex-direction:column; gap:6px; min-width:0; padding:14px; border:1px solid var(--border); border-radius:8px; color:inherit; text-decoration:none; }.wbs-books a:hover { border-color:var(--accent); }
+.wbs-books strong { font:1.05rem var(--font-serif); }.wbs-books span,.wbs-books small { font-size:.73rem; color:var(--text-muted); }.wbs-books p { margin:0; }.wbs-books b { color:var(--accent); font-size:.78rem; font-weight:500; margin-top:auto; }.wbs-books em { font-size:.75rem; color:var(--text-muted); font-style:normal; }
+.wbs-scans { display:flex; flex-direction:column; gap:12px; }.wbs-scan { border:1px solid var(--border); border-radius:8px; padding:16px; background:var(--surface,#fcfaf5); }.wbs-scan h4 { margin:0 0 5px; font:1.1rem var(--font-serif); }.wbs-scan p { font-size:.8rem; line-height:1.8; margin:5px 0; }.wbs-state { color:var(--accent); }.wbs-scan ul { list-style:none; margin:12px 0; padding:0; }.wbs-scan li { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; padding:8px 0; border-top:1px solid var(--border); font-size:.76rem; }.wbs-scan a { color:var(--accent); }.wbs-scan small { color:var(--text-muted); font-size:.72rem; line-height:1.7; }.wbs-scans button:disabled { opacity:.55; cursor:wait; }.wbs-error { color:#9b4535; }
+@media(max-width:600px) { .wbs-dialog { padding:16px; }.wbs-books { grid-template-columns:1fr; }.wbs-trigger { padding:.3rem .45rem; } }
+.wbs-ocr { width:100%; min-width:0; margin-block:8px; }
+.wbs-ocr summary { cursor:pointer; line-height:1.8; color:var(--accent); }
+.wbs-ocr-warning { border-inline-start:2px solid #aa8042; padding:8px 12px; background:#f5f0e5; color:#655335; }
+.wbs-ocr-reader nav { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; }
+.wbs-ocr-reader label { display:flex; align-items:center; gap:6px; }
+.wbs-ocr-reader select { max-width:100%; padding:5px; font:inherit; border:1px solid var(--border); border-radius:4px; background:var(--surface,#fff); color:inherit; }
+.wbs-ocr-spread { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
+.wbs-ocr-spread figure { margin:0; min-width:0; background:#fff; }
+.wbs-ocr-spread img { display:block; width:100%; height:auto; }
+.wbs-ocr-image { overflow:auto; max-height:65dvh; }
+.wbs-ocr-image.is-zoomed img { width:auto; max-width:none; }
+.wbs-ocr-image:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.wbs-ocr-spread figcaption { padding:8px; font-size:.72rem; line-height:1.6; color:var(--text-muted); }
+.wbs-ocr-text { min-width:0; max-height:600px; overflow:auto; overflow-wrap:anywhere; }
+.wbs-ocr-text h5 { margin:0; font-size:.92rem; }
+.wbs-ocr-text p { margin:8px 0; line-height:1.9; }
+.wbs-ocr-note { color:var(--text-muted); }
+.wbs-ocr-uncertain { background:#f6eddc; padding:4px 7px; }
+.wbs-ocr-text .wbs-ocr-uncertain small { color:#805c28; }
+.wbs-ocr-reader button:focus-visible,.wbs-ocr-reader select:focus-visible,.wbs-ocr summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+@media(max-width:600px) { .wbs-ocr-spread { grid-template-columns:1fr; }.wbs-ocr-text { max-height:none; } }
+.wbs-text-export { flex-basis:100%; min-width:0; padding:12px; border:1px solid var(--border); border-radius:6px; background:var(--bg-subtle,#f4f2ea); }
+.wbs-text-heading,.wbs-text-search,.wbs-text-pages,.wbs-text-hits nav { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-block:8px; }
+.wbs-text-heading strong { margin-inline-end:auto; font-weight:500; }
+.wbs-text-export summary { cursor:pointer; line-height:1.8; color:var(--accent); }
+.wbs-text-reader label { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.wbs-text-reader input,.wbs-text-reader select { max-width:100%; min-width:0; padding:6px 8px; font:inherit; color:inherit; border:1px solid var(--border); border-radius:4px; background:var(--surface,#fff); }
+.wbs-text-body { white-space:pre-wrap; overflow-wrap:anywhere; padding:20px; max-height:65dvh; overflow:auto; font:1rem/2 var(--font-serif,serif); background:var(--surface,#fff); border:1px solid var(--border); border-radius:5px; }
+.wbs-text-hits { max-height:320px; overflow:auto; }
+.wbs-text-hits>button { display:flex; flex-direction:column; gap:6px; text-align:start; width:100%; margin-block:6px; }
+.wbs-text-hits span { overflow-wrap:anywhere; white-space:pre-wrap; color:var(--text-primary,#292b25); }
+.wbs-text-reader button:focus-visible,.wbs-text-reader input:focus-visible,.wbs-text-reader select:focus-visible,.wbs-text-export summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }

@@ -7,7 +7,7 @@
 #   make metrics      跑独立量化脚本（打印指标 + 阈值断言，退出码即 CI 信号）
 #   make guards       前端守护（空值安全 + Hooks 导入）
 #   make ci           完整 CI 闸门：guards + 全量 test（含 regression）
-#   make package      打包发布 zip（需 VERSION，如 make package VERSION=139）
+#   make package      仅从 Git 已提交的文件生成公开源码包
 
 PYTHON ?= python
 NODE   ?= node
@@ -40,12 +40,5 @@ ci: guards test
 	@echo "✓ CI 闸门全通过：前端守护 + 全量测试（含护栏量化回归）"
 
 package:
-ifndef VERSION
-	$(error 需指定版本号：make package VERSION=139)
-endif
-	cd .. && \
-	  find bagua_v6_pack -type d -name "__pycache__" -prune -exec rm -rf {} + 2>/dev/null; \
-	  find bagua_v6_pack -type d -name ".pytest_cache" -prune -exec rm -rf {} + 2>/dev/null; \
-	  zip -rq bagua_v6_complete_$(VERSION).zip bagua_v6_pack \
-	    -x "*/node_modules/*" -x "*/__pycache__/*" -x "*/.pytest_cache/*" -x "*/.git/*" -x "*/dist/*"
-	@echo "✓ 已打包 ../bagua_v6_complete_$(VERSION).zip"
+	mkdir -p output
+	git archive --format=zip --prefix=bagua/ -o output/bagua-source-$(shell git rev-parse --short HEAD).zip HEAD

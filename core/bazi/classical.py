@@ -1,14 +1,16 @@
 """
 core/bazi/classical.py
 ======================
-八字·传统断语汇集（古籍原文层）。
+八字·传统材料整理及对应全本收录状态（不冒称古籍原文层）。
 
 各古籍断语（《穷通宝鉴》调候、《滴天髓》十干体性与取用、《子平真诠》格局成破）
 原本只注入 AI prompt、不示于用户。本模块据命盘汇集这些传统语句，连同出处，
-供前端「传统断语」层完整呈现——让用户既见综合总论，亦见古籍原文，再由 AI 解读。
+供前端呈现归属与校勘状态。原书目录和全文另由 full_book_support 提供；
+不能把代码词典、章节概要或书名归属反向当作逐字原文证据。
 """
 from __future__ import annotations
 from typing import Dict, Any, List
+from core.classical_evidence import build_statement_bundle
 
 
 def collect_classical_statements(chart: Dict[str, Any]) -> Dict[str, Any]:
@@ -28,8 +30,8 @@ def collect_classical_statements(chart: Dict[str, Any]) -> Dict[str, Any]:
                 "title": f"{dm}金日生{month_dz}月" if dm in "庚辛" else f"{dm}日生{month_dz}月",
                 "text": th if isinstance(th, str) else str(th),
             })
-    except Exception as _e1:
-        from core.log import log_failure; log_failure("bazi", "装配(自动补充日志)", _e1)
+    except Exception:
+        pass
 
     # 《滴天髓》十干体性 + 取用
     try:
@@ -63,16 +65,16 @@ def collect_classical_statements(chart: Dict[str, Any]) -> Dict[str, Any]:
                     txt += "　——" + sj["解析"]
                 out.append({"source": "《滴天髓》", "topic": "十干体性",
                             "title": f"{dm}干体性诀", "text": txt})
-        except Exception as _e2:
-            from core.log import log_failure; log_failure("bazi", "装配(自动补充日志)", _e2)
+        except Exception:
+            pass
         try:
             from knowledge.knowledge_deep import DITIAN_SUI_SHIGAN
             dt = DITIAN_SUI_SHIGAN.get(dm, {})
             if dt.get("取用要领"):
                 out.append({"source": "《滴天髓》", "topic": "四时取用",
                             "title": f"{dm}干四时取用", "text": dt["取用要领"]})
-        except Exception as _e3:
-            from core.log import log_failure; log_failure("bazi", "装配(自动补充日志)", _e3)
+        except Exception:
+            pass
 
     # 《子平真诠》格局
     _deep_ge = False
@@ -113,8 +115,8 @@ def collect_classical_statements(chart: Dict[str, Any]) -> Dict[str, Any]:
                 if parts:
                     out.append({"source": "《子平真诠》", "topic": "格局",
                                 "title": f"{pattern}取用", "text": "　".join(parts)})
-        except Exception as _e4:
-            from core.log import log_failure; log_failure("bazi", "装配(自动补充日志)", _e4)
+        except Exception:
+            pass
         try:
             from knowledge.knowledge_deep import ZIPING_GEJV_DEEP
             gd = ZIPING_GEJV_DEEP.get(pattern, {})
@@ -131,7 +133,7 @@ def collect_classical_statements(chart: Dict[str, Any]) -> Dict[str, Any]:
                 if parts:
                     out.append({"source": "《子平真诠》", "topic": "格局成破",
                                 "title": f"{pattern}成破行运", "text": "　".join(parts)})
-        except Exception as _e5:
-            from core.log import log_failure; log_failure("bazi", "装配(自动补充日志)", _e5)
+        except Exception:
+            pass
 
-    return {"available": bool(out), "count": len(out), "statements": out}
+    return build_statement_bundle(out, module_id="bazi")

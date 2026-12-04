@@ -1,0 +1,62 @@
+译文|Translation
+中文原文与依据|Chinese original and evidence
+译文只解释原结果，未经独立专业审核。|The translation explains the original result; it has not been independently reviewed.
+翻译暂不可用，已保留中文|Translation is unavailable. The original Chinese is shown.
+动态翻译已关闭，显示中文原文。|Dynamic translation is off. The original Chinese is shown.
+正在翻译本节…|Translating this section…
+重新翻译|Retry translation
+显示中文原文|Show Chinese original
+查看原文与逐题依据|View original and evidence for each question
+没有可翻译的解说，保留原始记录。|No explanatory text is available to translate. The original record is shown.
+未配置翻译服务，请在设置中选择模型。|Choose a translation model in Settings.
+多语言|Languages
+API 连接|API connection
+接口测试|Connection tests
+外观主题|Appearance
+AI 模型|AI model
+收起参数|Hide parameters
+核验条件|Verification conditions
+检索与筛选|Search and filter
+模型、语言与系统设置 →|Model, language and system settings →
+填写出生信息完成后优先展示十二宫命盘|Enter birth details to display the twelve-palace chart
+还没有此类命盘存档|No saved charts in this category
+前往排盘 →|Create a chart →
+整盘先看什么|Reading the chart as a whole
+今日纪要|Day at a glance
+宜忌提要|Almanac recommendations
+每日守护|Daily almanac
+项目编辑意象|Editorial motif
+冲与空亡|Clashes and void branches
+建除倾向|Day officer indications
+天神|Day spirit
+吉神|Favourable spirits
+凶煞|Adverse influences
+日课附记|Almanac notes
+日课节选|Almanac excerpt
+完整条件请查看日课原页|See the almanac page for the complete conditions
+项目内历法与规则 · 运行时未调用网络数据|In-app calendar and rules · no live data fetch
+本日未载时辰记录。|No hourly entries are recorded for this date.
+时神的吉凶与时宜、时忌分列，不替代具体用事。|Hourly spirits and listed activities are separate entries. Check the activity in question.
+查看本节中文依据|View the Chinese evidence for this section
+逐题核对 · 查看问题、答句与依据|Review each question, answer and supporting evidence
+本题有未决部分 · 查看具体缺项与下一步|Unresolved parts: see what is missing and what to do next
+回到直接回答|Back to the direct answer
+原典依据|Original source
+直接回答|Direct answer
+输入无法翻译，请检查模型设置并重试。|The question could not be translated. Check the model settings and try again.
+结果译文|Result translation
+查看本次排盘的中文原件|View the original Chinese chart
+原始证据|Original evidence
+查看中文排盘记录|View original Chinese chart records
+释文目录|Commentary index
+日宜明列开市，专条怎样记？|Opening for trade is listed among the day's recommended activities. What does the specific rule say?
+日忌明列开市，专条怎样记？|Opening for trade is listed among the day's discouraged activities. What does the specific rule say?
+日宜、日忌都列开市，如何对读？|Opening for trade appears on both lists. How do the entries compare?
+日历没有单列开市，怎样读限制语？|Opening for trade is not listed separately. How should the restriction be read?
+日历未列开市，建除条文怎样记？|Opening for trade is not listed in the almanac. What does the day-officer rule say?
+上一页|Previous page
+下一页|Next page
+此处为该时辰的记录，不替代全日宜忌。|These entries apply to this double hour, separately from the day's entries.
+子时跨午夜：本条取所选日 00:00，属前日 23 时至本日 01 时，不代表所选日的晚子时。|The Zi double hour crosses midnight. This entry uses 00:00 on the selected date, in the period from 23:00 the previous day to 01:00. It does not describe the late Zi hour of the selected date.
+时神虽记为黄道，此时历注仍列「诸事不宜」。两项分别呈现。|The hour spirit is listed as auspicious, yet this hour's almanac lists 「诸事不宜」 (no activities recommended). These are distinct entries.
+本盘对应结果|Corresponding result in this chart

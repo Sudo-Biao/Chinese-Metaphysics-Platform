@@ -4,36 +4,41 @@ api/liuyao.py
 FastAPI router for LiuYao (六爻) divination endpoints.
 """
 from fastapi import APIRouter, HTTPException
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from typing import Optional, List
 
-from models.common import ApiResponse
+from models.common import ApiResponse, ContractRouter
+from core.consultation.calculations import attach_calculation
 from models.liuyao import DivinationRequest
 from core.liuyao.divination import (
-    coin_divination, yarrow_divination, time_divination, manual_divination,
+    coin_divination, yarrow_divination, time_divination, number_divination, manual_divination,
 )
 from core.liuyao.interpreter import interpret
 from core.liuyao.najia import annotate_with_najia, HEXAGRAM_PALACE
 
-router = APIRouter(prefix="/liuyao", tags=["六爻"])
+router = ContractRouter(prefix="/liuyao", tags=["六爻"])
 
 
-@router.post("/divine", summary="占卜 — 起卦")
+@router.post("/divine", summary="占卜 — 起卦", response_model=ApiResponse)
 async def divine(req: DivinationRequest):
     """
     Perform a LiuYao divination using the specified method.
-    Methods: coin | yarrow | time | manual
+    Methods: coin | yarrow | time | number | manual
     """
     try:
         method = req.method.lower()
+        # Capture one UTC+8 instant for casting, Najia and later date candidates.
+        now = (datetime.fromisoformat(req.query_time) if req.query_time else
+               datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None))
 
         if method == "coin":
             result = coin_divination(req.yao_values)
         elif method == "yarrow":
             result = yarrow_divination()
         elif method == "time":
-            dt = datetime.fromisoformat(req.query_time) if req.query_time else None
-            result = time_divination(dt)
+            result = time_divination(now)
+        elif method == 'number':
+            result = number_divination(req.numbers)
         elif method == "manual":
             if not req.yao_values or len(req.yao_values) != 6:
                 raise ValueError("manual方法需要提供6个爻值 (6/7/8/9)")
@@ -47,10 +52,6 @@ async def divine(req: DivinationRequest):
         # 占卦时刻：任何起卦皆有时间影响（月令定用神旺衰、日辰定应期），
         # 故所有方法（含手动/铜钱）均尊重 query_time；未给则取当前。
         # najia 日辰月令与应期推算基准共用此时刻，保证一致。
-        if req.query_time:
-            now = datetime.fromisoformat(req.query_time)
-        else:
-            now = datetime.now()
         # 日干支与月令一律走历法底座（节气月支、节气日干支），杜绝自造转换。
         _dgz = day_ganzhi_at(now)
         day_gan, day_zhi = _dgz[0], _dgz[1]
@@ -66,8 +67,10 @@ async def divine(req: DivinationRequest):
                 result, hex_num, lower_name, upper_name,
                 day_gan, day_idx, month_zhi,   # 第7参为 month_zhi（月令）：六爻旺衰严格按月令，非日支
             )
-        except Exception as _e1:
-            from core.log import log_failure; log_failure("api", "装配(自动补充日志)", _e1)  # Najia is enhancement; don't fail the whole request
+        except Exception as exc:
+            from core.log import log_failure, mark_degraded
+            log_failure("liuyao", "纳甲装配", exc)
+            mark_degraded(result, "najia", "najia_annotation_failed", required=True)
 
         # 注入月日地支让 interpret 用（L-1 关系深度分析需要）
         result["month_zhi"] = month_zhi
@@ -83,29 +86,54 @@ async def divine(req: DivinationRequest):
             is_proxy=getattr(req, "is_proxy", False),
             explicit_topic=getattr(req, "topic", None),
         )
-        # 把占者性别/是否代占这两个用户输入原样带回结果里 —— 之前 interpret()
-        # 内部用它们选对了用神（男看妻财/女看官鬼），但从未回写进返回数据，
-        # 导致后续 AI 解读环节完全看不到这两个用户实际选择的输入。
-        interpreted["gender"] = getattr(req, "gender", "male")
-        interpreted["is_proxy"] = getattr(req, "is_proxy", False)
+        interpreted["methodology"] = {
+            "school": "京房纳甲框架 + 项目用神七维合参",
+            "calendar": "节气月建与日辰共用历法公共层",
+            "strict_cross_school_consensus": False,
+            "limitations": ["用神合参按作用条件分支裁决，不设加权成败净分；一卦只对应本次明确问题与起卦时刻"],
+        }
+        if interpreted.get('casting'):
+            interpreted['methodology']['casting_method'] = interpreted['casting']['label']
+            interpreted['methodology']['limitations'].append(interpreted['casting']['note'])
 
-        # 用神力量综合评估：汇旺衰×动变×合局×空破墓于用神，显式呈现子模块互助
-        try:
-            from core.liuyao.yongshen_synthesis import synthesize_yongshen_strength
-            ys_syn = synthesize_yongshen_strength(interpreted)
-            if ys_syn.get("available"):
-                interpreted["yongshen_strength"] = ys_syn
-        except Exception as _e:
-            from core.log import log_failure; log_failure("liuyao", "装配六件套/总汇", _e)
+        # Full chapters replace client-side invented "iron rules". Navigation
+        # remains distinct from the actually selected AI evidence packet.
+        from core.liuyao.method_readings import chapter_readings
+        interpreted['method_readings'] = chapter_readings()
 
         # 用神落爻多维断语：现伏×旺衰×动静化象×空破墓×元神×忌神×世应 → 综合成败
         try:
             from core.liuyao.yongshen_judgment import synthesize_yongshen_judgment
             yj = synthesize_yongshen_judgment(interpreted)
+            if not yj.get('available'):
+                raise ValueError('最终用神条件未完成')
             if yj.get("available"):
                 interpreted["yongshen_judgment"] = yj
+                # 伏神定位与三墓细分可能替换了前一阶段的候选和结论；
+                # 展示总览、占事提示和力量面板必须读取同一份最终状态。
+                from core.liuyao.duan_overview import build_duan_overview
+                from core.liuyao.topic_templates import build_topic_verdict
+                resolved = interpreted['zonghe_duan']
+                from core.liuyao.yingqi_calculator import resolved_yingqi
+                interpreted['yingqi'] = resolved_yingqi(interpreted)
+                topic = interpreted.get('topic') or (interpreted.get('topic_analysis') or {}).get('topic', '')
+                interpreted['duan_overview'] = build_duan_overview(resolved, interpreted.get('yingqi', {}), topic, req.question)
+                interpreted['topic_verdict'] = build_topic_verdict(topic, resolved, interpreted.get('yaos', []))
+                if isinstance(interpreted.get('topic_analysis'), dict):
+                    interpreted['topic_analysis']['verdict'] = interpreted['topic_verdict'].get('verdict', '')
+                    from core.liuyao.resolved_reading import timing_panel
+                    interpreted['topic_analysis']['timing'] = timing_panel(interpreted)
+                from core.liuyao.yongshen_synthesis import synthesize_yongshen_strength
+                interpreted['yongshen_strength'] = synthesize_yongshen_strength(interpreted)
         except Exception as _e:
-            from core.log import log_failure; log_failure("liuyao", "装配六件套/总汇", _e)
+            from core.log import log_failure, mark_degraded
+            log_failure("liuyao", "最终用神与应期同步", _e)
+            interpreted['yingqi'] = {'available': False, 'reason': '最终用神与应期同步未完成，未沿用旧候选日期。'}
+            if isinstance(interpreted.get('topic_analysis'), dict):
+                from core.liuyao.resolved_reading import timing_panel
+                interpreted['topic_analysis']['timing'] = timing_panel(interpreted)
+            interpreted.pop('duan_overview', None)
+            mark_degraded(interpreted, 'resolved_yingqi', 'final_use_timing_sync_failed', required=True)
 
         # 完整断卦合成：以所问为纲，织全卦信号成篇（置顶呈现 / 入 AI）
         try:
@@ -143,7 +171,13 @@ async def divine(req: DivinationRequest):
         except Exception as _e:
             from core.log import log_failure; log_failure("liuyao", "装配六件套/总汇", _e)
 
-        return ApiResponse(success=True, data=interpreted)
+        from core.log import ensure_completeness
+        # Replay obtained lines; later interpretation must not randomly cast again.
+        values = {"老阴": 6, "少阳": 7, "少阴": 8, "老阳": 9}
+        replay = {**req.model_dump(mode="json", exclude_none=True), 'query_time': now.isoformat()}
+        if method not in ('number', 'time'):
+            replay.update(method='manual', yao_values=[values[line['yao_type']] for line in interpreted['yaos']])
+        return ApiResponse(success=True, data=attach_calculation(ensure_completeness(interpreted), "liuyao", req, replay=replay))
 
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# start.sh — 中国术数平台 One-click launcher
+# start.sh — 八卦推演 One-click launcher
 # =============================================================================
 # Usage:
 #   ./start.sh          — start both backend + frontend (dev mode)
@@ -15,12 +15,15 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$SCRIPT_DIR"
 FRONTEND_DIR="$SCRIPT_DIR/frontend"
+VENV_PYTHON="$SCRIPT_DIR/.venv/bin/python"
 
 BACKEND_PORT=8888
 FRONTEND_PORT=5173
 
-BACKEND_PID_FILE="/tmp/bagua_backend.pid"
-FRONTEND_PID_FILE="/tmp/bagua_frontend.pid"
+RUN_DIR="$SCRIPT_DIR/.run/unix"
+BACKEND_PID_FILE="$RUN_DIR/backend.pid"
+FRONTEND_PID_FILE="$RUN_DIR/frontend.pid"
+source "$SCRIPT_DIR/scripts/unix_process_guard.sh"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -56,8 +59,9 @@ check_python() {
 
 check_node() {
   if ! command -v node &>/dev/null; then
-    error "Node.js 18+ is required. Install from https://nodejs.org"
+    error "Node.js 20.19+ (20.x) or 22.12+ is required. Install from https://nodejs.org"
   fi
+  node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit((a===20&&b>=19)||(a===22&&b>=12)||a>22?0:1)' || error "Node version is unsupported by Vite"
   NODE_VER=$(node --version)
   info "Node $NODE_VER detected"
 }
@@ -75,30 +79,21 @@ install_backend() {
   info "Installing Python dependencies..."
   cd "$BACKEND_DIR"
 
-  # Prefer venv when not already active
-  if [[ -z "${VIRTUAL_ENV:-}" ]]; then
-    if [[ ! -d ".venv" ]]; then
-      python3 -m venv .venv
-      log "Created virtual environment at .venv"
-    fi
-    # shellcheck disable=SC1091
-    source .venv/bin/activate
-    log "Activated virtual environment"
-  else
-    log "Using existing virtual environment: $VIRTUAL_ENV"
+  if [[ ! -x "$VENV_PYTHON" ]]; then
+    python3 -m venv "$SCRIPT_DIR/.venv"
+    log "Created project virtual environment at .venv"
   fi
-
-  pip install -r requirements.txt -q
+  "$VENV_PYTHON" -m pip install -r requirements.txt -q
+  "$VENV_PYTHON" "$SCRIPT_DIR/scripts/check_backend_dependencies.py"
+  "$VENV_PYTHON" -m pip check
   log "Backend dependencies installed"
 }
 
 install_frontend() {
   info "Installing Node dependencies..."
   cd "$FRONTEND_DIR"
-  npm install --silent
-  # 自动修复 dev 依赖漏洞（vite/postcss 等），无破坏性
-  info "Running npm audit fix (non-breaking security updates)..."
-  npm audit fix --silent 2>/dev/null || true
+  npm ci --no-fund
+  node "$SCRIPT_DIR/scripts/check_frontend_dependencies.cjs"
   log "Frontend dependencies installed"
 }
 
@@ -147,30 +142,26 @@ wait_for_port() {
 # ─────────────────────────────────────────────
 start_backend() {
   cd "$BACKEND_DIR"
+  process_start_stamp "$$" >/dev/null || error "Cannot verify process start times on this system"
+  (umask 077; mkdir -p "$RUN_DIR")
 
-  # Activate venv if present
-  if [[ -f ".venv/bin/activate" ]]; then
-    # shellcheck disable=SC1091
-    source .venv/bin/activate
+  if [[ ! -x "$VENV_PYTHON" ]] || ! "$VENV_PYTHON" "$SCRIPT_DIR/scripts/check_backend_dependencies.py" || ! "$VENV_PYTHON" -m pip check; then
+    install_backend
   fi
 
-  # Kill stale process
-  if [[ -f "$BACKEND_PID_FILE" ]]; then
-    OLD_PID=$(cat "$BACKEND_PID_FILE")
-    kill "$OLD_PID" 2>/dev/null && warn "Stopped stale backend (PID $OLD_PID)"
-    rm -f "$BACKEND_PID_FILE"
-  fi
+  stop_owned_process "$BACKEND_PID_FILE" "$SCRIPT_DIR" || error "Cannot verify the previous backend; no unknown process was stopped"
 
   info "Starting FastAPI backend on :$BACKEND_PORT ..."
-  nohup python3 -m uvicorn main:app \
-    --host 0.0.0.0 \
+  nohup "$VENV_PYTHON" -m uvicorn main:app \
+    --host 127.0.0.1 \
     --port "$BACKEND_PORT" \
     --reload \
     --log-level info \
-    > /tmp/bagua_backend.log 2>&1 &
+    > "$RUN_DIR/backend.log" 2>&1 &
 
-  echo $! > "$BACKEND_PID_FILE"
-  log "Backend PID: $(cat "$BACKEND_PID_FILE")  |  Logs: /tmp/bagua_backend.log"
+  BACKEND_PID=$!
+  save_owned_process "$BACKEND_PID" "$BACKEND_PID_FILE" "$SCRIPT_DIR" || error "Could not record backend ownership; inspect $RUN_DIR/backend.log"
+  log "Backend PID: $BACKEND_PID  |  Logs: $RUN_DIR/backend.log"
 
   wait_for_port "$BACKEND_PORT" "Backend"
 }
@@ -180,26 +171,22 @@ start_backend() {
 # ─────────────────────────────────────────────
 start_frontend() {
   cd "$FRONTEND_DIR"
+  process_start_stamp "$$" >/dev/null || error "Cannot verify process start times on this system"
+  (umask 077; mkdir -p "$RUN_DIR")
 
-  if [[ ! -d "node_modules" ]]; then
-    warn "node_modules not found — running npm install first..."
-    npm install --silent
-    npm audit fix --silent 2>/dev/null || true
+  if ! node "$SCRIPT_DIR/scripts/check_frontend_dependencies.cjs"; then
+    install_frontend
   fi
 
-  # Kill stale process
-  if [[ -f "$FRONTEND_PID_FILE" ]]; then
-    OLD_PID=$(cat "$FRONTEND_PID_FILE")
-    kill "$OLD_PID" 2>/dev/null && warn "Stopped stale frontend (PID $OLD_PID)"
-    rm -f "$FRONTEND_PID_FILE"
-  fi
+  stop_owned_process "$FRONTEND_PID_FILE" "$SCRIPT_DIR" || error "Cannot verify the previous frontend; no unknown process was stopped"
 
   info "Starting Vite frontend on :$FRONTEND_PORT ..."
-  nohup npm run dev -- --host 0.0.0.0 \
-    > /tmp/bagua_frontend.log 2>&1 &
+  nohup node "$FRONTEND_DIR/node_modules/vite/bin/vite.js" --host 127.0.0.1 --port "$FRONTEND_PORT" --strictPort \
+    > "$RUN_DIR/frontend.log" 2>&1 &
 
-  echo $! > "$FRONTEND_PID_FILE"
-  log "Frontend PID: $(cat "$FRONTEND_PID_FILE")  |  Logs: /tmp/bagua_frontend.log"
+  FRONTEND_PID=$!
+  save_owned_process "$FRONTEND_PID" "$FRONTEND_PID_FILE" "$SCRIPT_DIR" || error "Could not record frontend ownership; inspect $RUN_DIR/frontend.log"
+  log "Frontend PID: $FRONTEND_PID  |  Logs: $RUN_DIR/frontend.log"
 
   wait_for_port "$FRONTEND_PORT" "Frontend"
 }
@@ -209,18 +196,11 @@ start_frontend() {
 # ─────────────────────────────────────────────
 stop_all() {
   info "Stopping all bagua processes..."
-  for PID_FILE in "$BACKEND_PID_FILE" "$FRONTEND_PID_FILE"; do
-    if [[ -f "$PID_FILE" ]]; then
-      PID=$(cat "$PID_FILE")
-      if kill "$PID" 2>/dev/null; then
-        log "Killed PID $PID"
-      else
-        warn "PID $PID not running"
-      fi
-      rm -f "$PID_FILE"
-    fi
-  done
-  log "Done"
+  local failed=0
+  stop_owned_process "$BACKEND_PID_FILE" "$SCRIPT_DIR" || failed=1
+  stop_owned_process "$FRONTEND_PID_FILE" "$SCRIPT_DIR" || failed=1
+  [[ "$failed" -eq 0 ]] || { warn "Unverified process records preserved; no unknown process was stopped"; return 1; }
+  log "Owned services received stop requests"
 }
 
 # ─────────────────────────────────────────────
@@ -269,21 +249,13 @@ case "$MODE" in
     check_npm
     setup_env
 
-    # Install only if missing
-    if [[ ! -f ".venv/bin/activate" ]] && [[ -z "${VIRTUAL_ENV:-}" ]]; then
-      install_backend
-    fi
-    if [[ ! -d "frontend/node_modules" ]]; then
-      install_frontend
-    fi
-
     start_backend
     start_frontend
     print_summary
 
     # Keep script alive so Ctrl+C cleans up
     trap stop_all EXIT INT TERM
-    info "Running. Logs: /tmp/bagua_backend.log  /tmp/bagua_frontend.log"
-    tail -f /tmp/bagua_backend.log /tmp/bagua_frontend.log 2>/dev/null
+    info "Running. Logs: $RUN_DIR/backend.log  $RUN_DIR/frontend.log"
+    tail -f "$RUN_DIR/backend.log" "$RUN_DIR/frontend.log" 2>/dev/null
     ;;
 esac

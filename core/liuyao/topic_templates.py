@@ -50,8 +50,8 @@ _TEMPLATES: Dict[str, Dict[str, Any]] = {
         "watch": [("妻财", "财爻"), ("子孙", "财源"), ("兄弟", "劫财之忌")],
     },
     "求官仕途": {
-        "yong": "官鬼为用神（官职功名）、父母为原神（文书印绶）、子孙为忌神（伤官克官）。",
-        "ji": "官星旺相、父母生扶，功名有望、升迁可期，宜积极进取。",
+        "yong": "官鬼为用神（官职功名）、妻财为原神（财生官）、子孙为忌神（克官）；父母另作文书印绶辅察。",
+        "ji": "本次引擎综断偏吉；仍须分别核对官爻旺衰、财爻生官及父母文书，不把文书辅察误作父母生官。",
         "xiong": "官星无力或子孙动克，仕途多阻、谋职费力，须待官旺之运。",
         "zhong": "官运中平，须文书（父母）得力、贵人扶持方成。",
         "watch": [("官鬼", "官星"), ("父母", "文书印绶"), ("子孙", "克官之忌")],
@@ -92,11 +92,11 @@ _TEMPLATES: Dict[str, Dict[str, Any]] = {
         "watch": [("子孙", "解神"), ("官鬼", "官刑"), ("父母", "状词理据")],
     },
     "求子嗣": {
-        "yong": "子孙为用神（子嗣），妻财为原神（生子孙），父母为忌神（克子孙）。",
-        "ji": "子孙旺相、妻财生扶，子嗣有望、宜把握求嗣之机。",
+        "yong": "子孙为用神（子嗣），兄弟为原神（兄生子），父母为忌神（克子孙）；妻财为子孙所生，不是生子孙之原神。",
+        "ji": "本次引擎综断偏吉；子孙得兄弟生扶，仍须核父母忌爻及空破动变，不单凭原神名目定成败。",
         "xiong": "子孙受克或父母动克，求子多阻、须调养待时。",
-        "zhong": "子嗣之缘中平，须子孙不空不破、妻财得力方成。",
-        "watch": [("子孙", "子嗣"), ("妻财", "生子之原神"), ("父母", "克子之忌")],
+        "zhong": "本次引擎综断中平；须分核子孙空破、兄弟生扶与父母克制，不把妻财当作生子之原神。",
+        "watch": [("子孙", "子嗣"), ("兄弟", "生子之原神"), ("父母", "克子之忌")],
     },
     "找人行人": {
         "yong": "以应爻（或所寻者类神）为用神，看其旺衰动静与马星。",
@@ -143,13 +143,23 @@ def build_topic_verdict(topic: str, zonghe: Dict[str, Any],
     if not zonghe or not zonghe.get("available"):
         return {"available": False}
 
+    if zonghe.get('hidden_location_pending'):
+        return {'available':True,'topic':topic,'yong_desc':tpl['yong'],
+                'verdict':zonghe['verdict'],'watch_points':[]}
     if zonghe.get("fu_shen"):
         return {
             "available": True, "topic": topic,
             "yong_desc": tpl["yong"],
-            "verdict": f"{tpl['yong']}然用神不上卦、伏而未现——其事隐伏未发，目下未可遽断，待用神出伏之时再观。",
+            "verdict": f"{tpl['yong']}" + (zonghe.get('verdict') or '伏神已定位，飞伏作用仍须合日月动爻核验。'),
             "watch_points": [],
         }
+
+    if zonghe.get('decision_model'):
+        decision = zonghe['decision_model']
+        return {'available':True, 'topic':topic, 'yong_desc':tpl['yong'],
+                'polarity':'待', 'diagnostic_only':True,
+                'verdict':tpl['yong'] + decision.get('verdict', zonghe.get('verdict','')),
+                'watch_points':list(decision.get('waiting_conditions', []))}
 
     conclusion = zonghe.get("conclusion", "中")
     pol = "吉" if "吉" in conclusion and "中" not in conclusion else \

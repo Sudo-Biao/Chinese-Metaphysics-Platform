@@ -16,7 +16,7 @@ def _qi_ziwei(day, ju):
 
 
 def _chart(sd, h):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     y, m, d = map(int, sd.split("-"))
     return TestClient(app).post("/api/v1/ziwei/chart",

@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "core_works": ["zhouyi", "zhouyi-zhengyi"],
+  "principle": "原典是基础；经、传、注、疏及现代解释分别归属，不把全书收录等同于规则实现。",
+  "modules": [
+    {"id":"sanqing","name":"三清","domain":"sanqing","required_works":["daode-jing","qingjing-jing"],"scope":"道教义理与静修阅读；电子上香属于现代交互，不冒称古代科仪复原。"},
+    {"id":"daily","name":"日课","domain":"date","required_works":["zhouyi","xingli-kaoyuan"],"scope":"本地经典读章与历法知识；不把随机抽句当作古籍对用户当天的断言。"},
+    {"id":"agent","name":"问答","domain":null,"required_works":["zhouyi","zhouyi-zhengyi"],"scope":"共享全书检索，再按问题领域选用专书；没有证据须明确指出。"},
+    {"id":"yijing","name":"易学","domain":"yijing","required_works":["zhouyi","zhouyi-zhengyi"],"scope":"六十四卦卦爻辞及十翼整体覆盖；注疏只作为相应作者的解释。"},
+    {"id":"bazi","name":"八字","domain":"bazi","required_works":["sanming-tonghui","qiongtong-baojian","ditiansui","ditiansui-renzhu","ziping-zhenquan"],"scope":"《三命通会》十二卷作为整体参考；实际使用的调候、十干体性、任注及格局成败分别需要对应全本，不能以一部通论替代。","feature_requirements":[{"name":"月令、格局、成败救应","works":["sanming-tonghui","ziping-zhenquan"]},{"name":"十干十二月调候","works":["qiongtong-baojian"]},{"name":"十干体性与任氏注文","works":["ditiansui","ditiansui-renzhu"]}]},
+    {"id":"ziwei","name":"紫微","domain":"ziwei","required_works":["ziwei-quanshu"],"scope":"全书版本卷数需要核实；已有卷一至三段落不能自动视为古刻全本。"},
+    {"id":"date","name":"择日","domain":"date","required_works":["xingli-kaoyuan","xieji-bianfang"],"scope":"历法、神煞起例及辨伪；缺卷必须披露，现代时区算法单独验证。"},
+    {"id":"qimen","name":"奇门","domain":"qimen","required_works":["dunjia-yanyi","qimen-tongzong","xieji-bianfang"],"scope":"《遁甲演义》四卷目录齐备，逐字校勘另核；《协纪辨方书》所收电子本缺卷十四，不称全文齐备。九宫飞布盘层具体对照卷三十五，不以择日通论替代奇门方法。《奇门遁甲统宗》已收整本影印及逐页转录，OCR 不等于校勘；已核篇章独立列出，定局、盘层与用事分开核对，不混并不同流派。"},
+    {"id":"liuyao","name":"六爻","domain":"liuyao","required_works":["bufa-xiang-kao","jingshi-yizhuan","zengshan-buyi","bushi-zhengzong"],"scope":"《卜法详考》为龟卜资料，不以其中同名术语证明六爻断法；《京氏易传》仅按对应篇章使用。六爻取用、旬空、应期等须核对《增删卜易》或《卜筮正宗》对应专书，包括分类占、反例和卦例。"},
+    {"id":"fengshui","name":"风水","domain":"fengshui","required_works":["zhaijing","tianyu-jing","shen-shi-xuankong","yangzhai-sanyao","bazhai-mingjing"],"reference_works":["yangzhai-jicheng","yinzhai-jiyao","xingli-kaoyuan"],"scope":"宅经与天玉经已有全文；沈氏宅盘、八宅命宅和阳宅门主灶须各查各书。《星历考原》卷二可核独立年月紫白，不替代宅断。阴阳二宅合刻的机器转录只作待校对读入口。","feature_requirements":[{"name":"八宅命卦、坐山定宅及命宅配合","works":["bazhai-mingjing"]},{"name":"玄空元运飞星与形势","works":["shen-shi-xuankong"]},{"name":"门主灶与静动变化宅","works":["yangzhai-sanyao"]},{"name":"紫白、贯井及形势全篇对读","works":["yangzhai-jicheng"]},{"name":"三元年月九星及入中表（独立时间层）","works":["xingli-kaoyuan"]}]},
+    {"id":"knowledge","name":"典籍","domain":null,"required_works":["zhouyi","zhouyi-zhengyi"],"scope":"展示完整目录、全卷阅读、授权和缺卷状态；现代知识专题不作为原典。"}
+  ]
+}

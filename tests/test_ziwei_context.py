@@ -308,9 +308,11 @@ def test_individual_helpers():
     print(f"✓ collect_natal_sihua → 禄=太阳, 权=武曲, 科=太阴, 忌=天同 (all 4 found)")
 
     # 4. find_laiyin_palace (生年化忌天同在疾厄宫)
-    laiyin = find_laiyin_palace(natal_sihua)
+    assert find_laiyin_palace(natal_sihua) is None
+    laiyin = find_laiyin_palace(natal_sihua, data)
     assert laiyin is not None
-    assert laiyin["palace"] == "疾厄宫"
+    assert laiyin["palace"] != laiyin["ji_palace"]
+    assert laiyin["ji_palace"] == "疾厄宫"
     assert laiyin["ji_star"] == "天同"
     print(f"✓ find_laiyin_palace → 疾厄宫（天同化忌坐守）")
 
@@ -403,33 +405,33 @@ def test_full_build():
         print(f"✗ Missing keywords: {missing}")
         print("Output was:")
         print(output)
-        return False
+        raise AssertionError(f"完整上下文缺失关键词: {missing}")
     print(f"✓ All {len(must_contain)} required keywords present")
 
     # 检查空宫信息
     # 兄弟宫和田宅宫都是空宫，应在十二宫概览出现"空宫"标记
     if "兄弟宫(辛巳)：空宫" not in output:
         print(f"✗ Empty palace 兄弟宫 not marked as 空宫")
-        return False
+        raise AssertionError("兄弟宫空宫标记缺失")
     if "田宅宫(乙酉)：空宫" not in output:
         print(f"✗ Empty palace 田宅宫 not marked as 空宫")
-        return False
+        raise AssertionError("田宅宫空宫标记缺失")
     print(f"✓ Empty palaces correctly marked")
 
     # 检查煞星标记 — 擎羊在夫妻宫（不在三方四正中，但应在十二宫概览出现"煞：擎羊"）
     if "煞：擎羊" not in output and "六煞：擎羊" not in output:
         print(f"✗ 擎羊 not marked in any 煞 context")
-        return False
+        raise AssertionError("擎羊煞星标记缺失")
     # 地空地劫在疾厄宫（也不在三方四正），同理走单行格式
     if "煞：地空" not in output and "煞：地劫" not in output and "六煞：地" not in output:
         print(f"✗ 地空地劫 not marked in any 煞 context")
-        return False
+        raise AssertionError("地空地劫煞星标记缺失")
     print(f"✓ Sha stars correctly marked in 煞 channel")
 
     # 检查桃花星
     if "红鸾" not in output:
         print(f"✗ 红鸾 not present in output")
-        return False
+        raise AssertionError("红鸾桃花星标记缺失")
     print(f"✓ Taohua stars present")
 
     print()
@@ -440,7 +442,7 @@ def test_full_build():
     print()
     print(f"Total output length: {len(output)} chars")
     print(f"Total lines: {output.count(chr(10))+1}")
-    return True
+    return None
 
 
 def test_edge_cases():
@@ -493,7 +495,8 @@ def test_edge_cases():
 
 if __name__ == "__main__":
     test_individual_helpers()
-    ok = test_full_build()
+    test_full_build()
+    ok = True
     test_edge_cases()
     print()
     print("=" * 70)

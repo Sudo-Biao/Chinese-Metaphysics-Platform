@@ -39,9 +39,9 @@ function FourGodsCard({ yyj }) {
     { label: '仇神', wx: yyj['仇神_wx'], role: '生忌神（间接敌）', mood: 'bad',  color: '#7f8c8d' },
     { label: '食神', wx: yyj['食神_wx'], role: '用神所生（耗气）', mood: 'neutral', color: '#3498db' },
   ]
-  
+
   return (
-    <div className="card" style={{ padding: '0.85rem 1rem', borderLeft: '3px solid #c8a04a' }}>
+    <div className="card" style={{ padding: '0.85rem 1rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
         <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
           四神五行 · 断卦核心
@@ -149,7 +149,7 @@ function KeyLinesCard({ keyLines }) {
   if (sections.length === 0) return null
 
   return (
-    <div className="card" style={{ padding: '0.7rem 1rem', borderLeft: '3px solid #9b59b6' }}>
+    <div className="card" style={{ padding: '0.7rem 1rem' }}>
       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: '0.55rem' }}>
         四神爻位详查 · 用神为本，原神为护
       </div>
@@ -328,7 +328,7 @@ function LineStrengthCard({ details, keyLines }) {
         fontFamily: 'var(--font-serif)', lineHeight: 1.6, padding: '0.3rem 0.5rem',
         background: 'rgba(212,160,64,0.04)', borderRadius: 'var(--r-sm)' }}>
         力量分 = 月令长生分（×1.5）+ 日辰长生分（×1.0）；月破/日破额外扣分。
-        《卜筮正宗》：用神得令为旺，失令为衰；旺相之爻力强，可决吉凶。
+        据《卜筮正宗》相关旺衰章法的规则摘要（非逐字引文）：得令、失令只是力量条件之一，仍须合看日月、动变与空破。
       </div>
     </div>
   )
@@ -339,8 +339,8 @@ function ChangingRelationsCard({ relations }) {
   
   // 化关系颜色 + 古书评价
   const REL_META = {
-    '回头生': { color: '#27ae60', mood: 'good', desc: '化神反生本爻，事必成（大吉）' },
-    '回头克': { color: '#c0392b', mood: 'bad',  desc: '化神反克本爻，事必败（大凶）' },
+    '回头生': { color: '#27ae60', mood: 'good', desc: '化神反生本爻，为支持条件；须合看用忌、旺衰与空破' },
+    '回头克': { color: '#c0392b', mood: 'bad',  desc: '化神反克本爻，为重要牵制；须合看用忌、旺衰与救应' },
     '化进神': { color: '#27ae60', mood: 'good', desc: '同五行递进，气势渐增' },
     '化退神': { color: '#e74c3c', mood: 'bad',  desc: '同五行递退，气势渐衰' },
     '化空':   { color: '#bdc3c7', mood: 'neutral', desc: '化入旬空，有始无终' },
@@ -349,9 +349,9 @@ function ChangingRelationsCard({ relations }) {
     '化绝':   { color: '#4a4a4a', mood: 'bad',  desc: '化入绝地，无气难发' },
     '化同（伏吟、扶持）': { color: '#7f8c8d', mood: 'neutral', desc: '同五行扶持，力量加倍但事重复' },
   }
-  
+
   return (
-    <div className="card" style={{ padding: '0.85rem 1rem', borderLeft: '3px solid #e67e22' }}>
+    <div className="card" style={{ padding: '0.85rem 1rem' }}>
       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: '0.55rem',
         display: 'flex', justifyContent: 'space-between' }}>
         <span>动爻变化分析（共 {relations.length} 处）</span>
@@ -369,7 +369,7 @@ function ChangingRelationsCard({ relations }) {
             <div key={i} style={{
               padding: '0.6rem 0.7rem',
               background: isGood ? 'rgba(39,174,96,0.08)' : isBad ? 'rgba(231,76,60,0.08)' : 'var(--bg-raised)',
-              borderLeft: `3px solid ${meta.color}`,
+
               borderRadius: 'var(--r-sm)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
@@ -421,7 +421,7 @@ function ChangingRelationsCard({ relations }) {
               
               <div style={{ fontSize:'var(--text-xs)', color: 'var(--text-secondary)',
                 lineHeight: 1.6, fontFamily: 'var(--font-serif)', marginTop: '0.3rem',
-                paddingLeft: '0.5rem', borderLeft: '2px solid var(--border)' }}>
+                paddingLeft: '0.5rem' }}>
                 {r.interpretation}
               </div>
             </div>
@@ -477,8 +477,8 @@ export default function LiuyaoDeepRelations({ data }) {
       <SummaryCard summary={dr.summary} />
       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-faint)', textAlign:'center',
         padding: '0.3rem', fontFamily: 'var(--font-serif)', lineHeight: 1.6 }}>
-        《增删卜易》：用神旺相又有原神生扶 = 大吉；用神死绝又被忌神克 = 大凶<br/>
-        忌神动化回头克 = 化解；用神动化回头生 = 大利
+        《增删卜易》相关章法强调用神旺衰、生扶、冲克与动变合参；下列是规则摘要，不是原文逐字引句。<br/>
+        在用神取法、月日旺衰与动变条件均成立时，传统才进一步判断回头生克的作用方向。
       </div>
     </div>
   )

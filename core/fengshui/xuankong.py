@@ -57,8 +57,11 @@ YUAN_YUN_PERIODS: List[Tuple[int, int, int, str]] = [
 ]
 
 
-def get_yun(year: int) -> Dict[str, Any]:
+def get_yun(year: int, reference_year: Optional[int] = None) -> Dict[str, Any]:
     """根据年份返回所在运。"""
+    if reference_year is None:
+        from datetime import datetime, timezone, timedelta
+        reference_year = datetime.now(timezone(timedelta(hours=8))).year
     for yun, start, end, sanyuan in YUAN_YUN_PERIODS:
         if start <= year <= end:
             return {
@@ -66,14 +69,14 @@ def get_yun(year: int) -> Dict[str, Any]:
                 "yun_name": ["一白", "二黑", "三碧", "四绿", "五黄", "六白", "七赤", "八白", "九紫"][yun-1],
                 "start": start, "end": end,
                 "sanyuan": sanyuan,
-                "is_current": True if yun == 9 else False,  # 九运为当令
+                "is_current": start <= reference_year <= end,
             }
     # 推算未来运
     if year > 2043:
         offset = (year - 1864) // 20
         yun = (offset % 9) + 1
         start = 1864 + offset * 20
-        return {"yun": yun, "yun_name": "推算", "start": start, "end": start + 19, "sanyuan": "推算", "is_current": False}
+        return {"yun": yun, "yun_name": "推算", "start": start, "end": start + 19, "sanyuan": "推算", "is_current": start <= reference_year <= start + 19}
     return {"yun": 0, "yun_name": "", "start": 0, "end": 0, "sanyuan": "", "is_current": False}
 
 
@@ -197,6 +200,8 @@ def fly_stars(center_star: int, direction: str) -> Dict[int, int]:
     Returns:
         {luoshu_position: star_number} (1-9 -> 1-9)
     """
+    if center_star not in range(1, 10) or direction not in ("yang", "yin"):
+        raise ValueError("飞星须为一至九，顺逆须明确")
     palace_seq = YANG_FLY_SEQ if direction == "yang" else YIN_FLY_SEQ
     palace_to_star: Dict[int, int] = {}
     for i, palace in enumerate(palace_seq):
@@ -204,6 +209,39 @@ def fly_stars(center_star: int, direction: str) -> Dict[int, int]:
         star = ((center_star - 1 + i) % 9) + 1
         palace_to_star[palace] = star
     return palace_to_star
+
+
+def star_flight_basis(star: int, mountain: str) -> Dict[str, Any]:
+    """《沈氏玄空学》卷四九宫挨星掌诀：入中星取同元龙；五随山向。"""
+    original = get_mountain_by_name(mountain)
+    if not original or star not in range(1, 10):
+        raise ValueError("入中星或山向无效")
+    guas = {1: "坎", 2: "坤", 3: "震", 4: "巽", 6: "乾", 7: "兑", 8: "艮", 9: "离"}
+    selected = original if star == 5 else next(
+        m for m in TWENTY_FOUR_MOUNTAINS if m["gua"] == guas[star] and m["idx"] == original["idx"]
+    )
+    return {"star": star, "reference_mountain": mountain,
+            "yuan": {1: "地", 2: "天", 3: "人"}[original["idx"]],
+            "mapped_mountain": selected["name"], "yin_yang": selected["yin_yang"],
+            "direction": "yang" if selected["yin_yang"] == "阳" else "yin",
+            "five_rule": "五黄随实际山向阴阳" if star == 5 else None,
+            "source": "《沈氏玄空学》卷四·九宫挨星掌诀（电子转录对读）"}
+
+
+def substitute_flight_basis(basis: Dict[str, Any]) -> Dict[str, Any]:
+    """卷一《论起星》：先取运到星之同元龙，再寻替；阴阳仍随所寻之龙。"""
+    from core.fengshui.xuankong_advanced import get_ti_star
+    original = basis["star"]
+    replacement = 5 if original == 5 else get_ti_star(basis["mapped_mountain"])
+    return {**basis, "original_star": original, "star": replacement,
+            "substituted": replacement != original,
+            "method": "同元寻替，保留同元龙顺逆",
+            "substitution_note": "五黄仍五入中，不作用替论" if original == 5 else
+                ("本字无替，不能据此宣称兼向得旺" if replacement == original else "有替可寻"),
+            "source": "《沈氏玄空学》卷一·论起星（电子全文对读）",
+            "source_url": "https://www.diancangwang.cn/xuanxuewushu/f6f37803664b/fdd5aba0a259.html",
+            "site_applicability": None,
+            "pending": ["兼向多寡与来去水须实测", "排盘法由使用者明选，不将原文分数擅定为统一角度阈值"]}
 
 
 # ─────────────────────────────────────────────────────────────
@@ -215,6 +253,7 @@ def calculate_xuankong_chart(
     sitting_mountain: str = None,
     sitting_degree: float = None,
     analysis_year: int = None,
+    chart_method: str = "lower",
 ) -> Dict[str, Any]:
     """
     计算玄空飞星完整三盘（运/山/向）。
@@ -233,6 +272,8 @@ def calculate_xuankong_chart(
     from datetime import datetime as _dt_now
     if analysis_year is None:
         analysis_year = _dt_now.now().year
+    if chart_method not in ("lower", "substitute"):
+        raise ValueError("排盘法须为 lower（下卦）或 substitute（替卦）")
     chart_type_info = None
     
     # 如果只提供度数，自动反查坐山名
@@ -243,7 +284,7 @@ def calculate_xuankong_chart(
     # 如果提供了度数，判定下卦/起星
     if sitting_degree is not None:
         from core.fengshui.xuankong_advanced import calculate_chart_type
-        chart_type_info = calculate_chart_type(sitting_degree, sitting_mountain)
+        chart_type_info = calculate_chart_type(sitting_degree, sitting_mountain, chart_method)
     
     if sitting_mountain is None:
         raise ValueError("须提供 sitting_mountain 或 sitting_degree 之一")
@@ -269,8 +310,11 @@ def calculate_xuankong_chart(
     sitting_palace_yun_star = yun_chart[sitting_luoshu]
     # 山盘入中星 = 坐山所在宫位的运星
     # 飞行方向：阳山顺飞 / 阴山逆飞
-    mtn_direction = "yang" if mtn["yin_yang"] == "阳" else "yin"
-    mountain_chart = fly_stars(sitting_palace_yun_star, mtn_direction)
+    mountain_flight = star_flight_basis(sitting_palace_yun_star, sitting_mountain)
+    if chart_method == "substitute":
+        mountain_flight = substitute_flight_basis(mountain_flight)
+    mtn_direction = mountain_flight["direction"]
+    mountain_chart = fly_stars(mountain_flight["star"], mtn_direction)
     
     # === 向盘 ===
     facing_mtn_name = MOUNTAIN_OPPOSITE[sitting_mountain]
@@ -278,8 +322,11 @@ def calculate_xuankong_chart(
     facing_gua = facing_mtn["gua"]
     facing_luoshu = GUA_TO_LUOSHU[facing_gua]
     facing_palace_yun_star = yun_chart[facing_luoshu]
-    facing_direction = "yang" if facing_mtn["yin_yang"] == "阳" else "yin"
-    direction_chart = fly_stars(facing_palace_yun_star, facing_direction)
+    facing_flight = star_flight_basis(facing_palace_yun_star, facing_mtn_name)
+    if chart_method == "substitute":
+        facing_flight = substitute_flight_basis(facing_flight)
+    facing_direction = facing_flight["direction"]
+    direction_chart = fly_stars(facing_flight["star"], facing_direction)
     
     # === 合参 ===
     combined: Dict[int, Dict[str, int]] = {}
@@ -308,23 +355,23 @@ def calculate_xuankong_chart(
     if is_wangshan and is_wangxiang:
         verdict = "旺山旺向"
         verdict_level = "auspicious_great"
-        verdict_desc = "山星到坐丁旺，向星到向财旺，乃上吉之局，丁财两旺"
+        verdict_desc = "当运山星到坐、向星到向；这是星位结构，仍须核对坐方实山、向方水路及用替条件。"
     elif is_shangshan and is_xiashui:
         verdict = "上山下水"
         verdict_level = "inauspicious_great"
-        verdict_desc = "山星到向、向星到坐，错位之凶局，损丁破财"
+        verdict_desc = "当运山星到向、向星到坐；原书另论实地形势、合十与连珠水路，不由星位直接推断损丁破财。"
     elif is_wangshan and is_xiashui:
         verdict = "双星到坐"
         verdict_level = "mixed"
-        verdict_desc = "山星与向星皆到坐方，丁旺财不利，宜坐方见山"
+        verdict_desc = "山向当运星同到坐方；须分别核对该方山水，不由双星所在推断个人丁财。"
     elif is_shangshan and is_wangxiang:
         verdict = "双星到向"
         verdict_level = "mixed"
-        verdict_desc = "山星与向星皆到向方，财旺丁不利，宜向方见水"
+        verdict_desc = "山向当运星同到向方；须分别核对该方山水，不由双星所在推断个人丁财。"
     else:
         verdict = "一般格局"
         verdict_level = "neutral"
-        verdict_desc = "令星分布平均，需配合山水形势综合判断"
+        verdict_desc = "未命中上述四类令星结构；逐宫保留山向星与元运，不把未命中解释成平均或平安。"
     
     # === 特殊格局检测 ===
     patterns = detect_special_patterns(combined, yun)
@@ -344,17 +391,19 @@ def calculate_xuankong_chart(
     zheng_ling = analyze_zheng_ling_layout(yun, sitting_gua, facing_gua)
     
     # 2. 反伏吟检测
-    fan_fu_yin = detect_fan_fu_yin(yun, sitting_palace_yun_star, facing_palace_yun_star)
+    fan_fu_yin = detect_fan_fu_yin(yun, mountain_flight["star"], facing_flight["star"],
+                                 mountain_chart, direction_chart)
     
     # 3. 流年紫白叠加（动态辅参：用分析流年，非建宅年——宅静时动）
     overlaid = overlay_annual_on_base(combined, analysis_year)
     annual_warnings = detect_annual_warnings(overlaid, analysis_year)
     
     # 4. 精确七星打劫
-    qixing = detect_qixing_dajie_precise(combined, facing_gua)
+    qixing = detect_qixing_dajie_precise(combined, facing_gua, sitting_mountain)
     
     # 5. 收山出煞
-    shoushan_chusha = analyze_shoushan_chusha(combined, sitting_luoshu, facing_luoshu, yun)
+    analysis_yun = get_yun(analysis_year)["yun"]
+    shoushan_chusha = analyze_shoushan_chusha(combined, sitting_luoshu, facing_luoshu, analysis_yun)
     
     # 6. 太岁刑冲（流年现象：太岁随年迁，用分析流年而非建宅年）
     taisui = detect_taisui_conflict(analysis_year, sitting_mountain)
@@ -371,7 +420,10 @@ def calculate_xuankong_chart(
     palace_judgments = {}
     for pos, stars in combined.items():
         m, f = stars["mountain"], stars["facing"]
-        judgment = get_double_star_judgment(m, f, current_yun=yun)
+        judgment = get_double_star_judgment(
+            m, f, current_yun=analysis_yun,
+            context={"palace": pos, "direction": stars["direction"], "time_layer": "宅盘"},
+        )
         wuxing = get_wuxing_interaction(m, f)
         palace_judgments[pos] = {
             **judgment,
@@ -396,6 +448,7 @@ def calculate_xuankong_chart(
         "yun": yun_info,
         "sitting_mountain": sitting_mountain,
         "sitting_degree": sitting_degree,
+        "chart_method": chart_method,
         "chart_type": chart_type_info,   # 下卦/起星/兼线过度（仅当提供度数时）
         "sitting_gua": sitting_gua,
         "sitting_yin_yang": mtn["yin_yang"],
@@ -403,6 +456,7 @@ def calculate_xuankong_chart(
         "facing_gua": facing_gua,
         "facing_yin_yang": facing_mtn["yin_yang"],
         "yun_chart": yun_chart,
+        "flight_basis": {"mountain": mountain_flight, "facing": facing_flight},
         "mountain_chart": mountain_chart,
         "direction_chart": direction_chart,
         "combined": combined,
@@ -416,7 +470,7 @@ def calculate_xuankong_chart(
         "verdict_level": verdict_level,
         "verdict_desc": verdict_desc,
         "special_patterns": patterns,
-        "remedies": _get_remedies(combined, yun),
+        "remedies": _get_remedies(combined, analysis_yun),
         # ─── 高级专业内容 ───
         "zheng_ling_shen": zheng_ling,            # 零正神
         "fan_fu_yin": fan_fu_yin,                  # 反伏吟
@@ -449,85 +503,17 @@ def _calculate_overall_verdict(wangshan, wangxiang, shangshan, xiashui,
       -2 ~ -1：凶局
       ≤ -3：大凶局
     """
-    score = 0
-    factors = []
-    
-    # 维度 1：令星到位
-    if wangshan and wangxiang:
-        score += 2; factors.append(("令星到位", 2, "旺山旺向（上吉）"))
-    elif shangshan and xiashui:
-        score -= 2; factors.append(("令星到位", -2, "上山下水（大凶）"))
-    elif wangshan and xiashui:
-        score += 0; factors.append(("令星到位", 0, "双星到坐（丁旺财不利）"))
-    elif shangshan and wangxiang:
-        score += 0; factors.append(("令星到位", 0, "双星到向（财旺丁不利）"))
-    else:
-        score -= 1; factors.append(("令星到位", -1, "令星散乱"))
-    
-    # 维度 2：零正神（《天玉经》核心）
-    if zheng_ling:
-        verdict = zheng_ling.get("verdict", "neutral")
-        zl_score = {"perfect": 2, "good": 1, "neutral": 0, "bad": -1, "very_bad": -2}.get(verdict, 0)
-        score += zl_score
-        factors.append(("零正神", zl_score, f"{zheng_ling.get('desc', '')[:30]}…"))
-    
-    # 维度 3：反伏吟
-    if fan_fu_yin and fan_fu_yin.get("has_fan_fu_yin"):
-        ffy_count = len(fan_fu_yin.get("patterns", []))
-        ffy_score = -2 * ffy_count
-        # 反吟比伏吟更凶
-        if any("反吟" in p.get("type","") for p in fan_fu_yin.get("patterns", [])):
-            ffy_score -= 1
-        score += ffy_score
-        factors.append(("反伏吟", ffy_score, f"犯 {ffy_count} 处反伏吟"))
-    
-    # 维度 4：七星打劫
-    if qixing and qixing.get("type", "无") != "无":
-        if qixing.get("is_real"):
-            score += 3; factors.append(("七星打劫", 3, "真打劫（玄空至贵）"))
-        else:
-            score += 1; factors.append(("七星打劫", 1, qixing.get("type", "假打劫")))
-    
-    # 维度 5：太岁刑冲
-    if taisui and taisui.get("has_conflict"):
-        if taisui.get("type") == "冲太岁":
-            score -= 2; factors.append(("太岁", -2, "冲太岁（岁破）"))
-        else:
-            score -= 1; factors.append(("太岁", -1, taisui.get("type", "")))
-    
-    # 额外特殊格局加减
-    for p in special_patterns or []:
-        if "父母三般卦" in p.get("name", ""):
-            score += 1; factors.append(("特殊格局", 1, "父母三般卦"))
-        elif "合十" in p.get("name", "") and "全盘" in p.get("name", ""):
-            score += 1; factors.append(("特殊格局", 1, "全盘合十"))
-        elif "五黄入" in p.get("name", ""):
-            score -= 0.5; factors.append(("特殊格局", -0.5, p["name"]))
-    
-    # 归一化等级
-    if score >= 5:
-        grade = "上吉局"; grade_level = "auspicious_great"
-        desc = "极品玄空局，丁财两旺、富贵绵长，三元不败之贵格"
-    elif score >= 3:
-        grade = "吉局"; grade_level = "auspicious"
-        desc = "上等玄空局，财运亨通、家口平安"
-    elif score >= 0:
-        grade = "平局"; grade_level = "mixed"
-        desc = "玄空局有得有失，须配合形理及人事综合判断"
-    elif score >= -2:
-        grade = "凶局"; grade_level = "inauspicious"
-        desc = "玄空局凶象明显，须及时化解或改门换向"
-    else:
-        grade = "大凶局"; grade_level = "inauspicious_great"
-        desc = "玄空大凶局，不利居住，宜尽早搬迁或彻底改局"
-    
-    return {
-        "score": round(score, 1),
-        "grade": grade,
-        "grade_level": grade_level,
-        "desc": desc,
-        "factors": [{"dim": d, "score": s, "note": n} for d, s, n in factors],
-    }
+    factors = [
+        {"dim": "令星排布", "score": None, "note": f"山星到坐：{wangshan}；向星到向：{wangxiang}；山星到向：{shangshan}；向星到坐：{xiashui}"},
+        {"dim": "零正神", "score": None, "note": "按元运与实际砂水核对", "condition": zheng_ling},
+        {"dim": "反伏吟", "score": None, "note": "结构须逐宫核，不作为加减分", "condition": fan_fu_yin},
+        {"dim": "特殊格局", "score": None, "note": "特殊结构与救应是否成立分别判断", "condition": special_patterns},
+        {"dim": "岁运叠加", "score": None, "note": "流年层不替代宅盘和现场形势", "condition": taisui},
+    ]
+    return {"score": None, "grade": "宅盘条件合参", "grade_level": "neutral",
+            "diagnostic_only": True,
+            "desc": "山向、零正与岁运分层核对；缺少现场砂水时不认定宅运，更不由分数建议搬迁或改造。",
+            "factors": factors}
 
 
 # ─────────────────────────────────────────────────────────────
@@ -535,233 +521,91 @@ def _calculate_overall_verdict(wangshan, wangxiang, shangshan, xiashui,
 # ─────────────────────────────────────────────────────────────
 
 def detect_special_patterns(combined: Dict, current_yun: int) -> List[Dict[str, Any]]:
-    """检测特殊格局：合十、连珠、父母三般卦、七星打劫"""
+    """逐宫记录数理关系；全盘结构须九宫皆成，不以六宫阈值冒充格局。"""
     patterns = []
-    
-    # === 合十（运星+山星=10 或 运星+向星=10）===
-    he_shi_mountain = []
-    he_shi_facing = []
-    for pos, stars in combined.items():
-        if stars["yun"] + stars["mountain"] == 10:
-            he_shi_mountain.append(LUOSHU_DIRECTION[pos])
-        if stars["yun"] + stars["facing"] == 10:
-            he_shi_facing.append(LUOSHU_DIRECTION[pos])
-    
-    if len(he_shi_mountain) == 9:
-        patterns.append({
-            "name": "全盘合十（山盘）",
-            "level": "auspicious_great",
-            "desc": "九宫运星与山星处处合十，主旺丁，家口平安，乃大吉之局",
-            "source": "《沈氏玄空学·合十吉格》",
-        })
-    elif len(he_shi_mountain) >= 3:
-        patterns.append({
-            "name": f"部分合十（山盘，{len(he_shi_mountain)}宫）",
-            "level": "auspicious",
-            "desc": f"{', '.join(he_shi_mountain)}方运山合十，主该方旺人丁",
-            "source": "《沈氏玄空学》",
-        })
-    
-    if len(he_shi_facing) == 9:
-        patterns.append({
-            "name": "全盘合十（向盘）",
-            "level": "auspicious_great",
-            "desc": "九宫运星与向星处处合十，主旺财，财源广进",
-            "source": "《沈氏玄空学·合十吉格》",
-        })
-    elif len(he_shi_facing) >= 3:
-        patterns.append({
-            "name": f"部分合十（向盘，{len(he_shi_facing)}宫）",
-            "level": "auspicious",
-            "desc": f"{', '.join(he_shi_facing)}方运向合十，主该方旺财",
-            "source": "《沈氏玄空学》",
-        })
-    
-    # === 父母三般卦（147/258/369）===
-    # 检查山向运三盘星组成 147/258/369 之一
-    sanban_count = 0
-    for pos, stars in combined.items():
-        s = {stars["yun"], stars["mountain"], stars["facing"]}
-        if s == {1, 4, 7} or s == {2, 5, 8} or s == {3, 6, 9}:
-            sanban_count += 1
-    
-    if sanban_count >= 6:
-        patterns.append({
-            "name": "父母三般卦",
-            "level": "auspicious_great",
-            "desc": f"九宫多见 147/258/369 组合（{sanban_count}/9 宫），最贵之局，主三元不败",
-            "source": "《地理辨正·天玉经》「父母三般卦，时师未曾话」",
-        })
-    
-    # === 连珠三般卦（123/234/345/456/567/678/789/891/912）===
-    lianzhu_count = 0
-    for pos, stars in combined.items():
-        s = sorted([stars["yun"], stars["mountain"], stars["facing"]])
-        # 连续三数
-        if s[1] - s[0] == 1 and s[2] - s[1] == 1:
-            lianzhu_count += 1
-        # 跨越9-1的特殊连珠
-        if s == [1, 8, 9] or s == [1, 2, 9]:
-            lianzhu_count += 1
-    
-    if lianzhu_count >= 6:
-        patterns.append({
-            "name": "连珠三般卦",
-            "level": "auspicious",
-            "desc": f"九宫多见三星连珠（{lianzhu_count}/9 宫），主一气流通，吉利之局",
-            "source": "《地理辨正·青囊奥语》",
-        })
-    
-    # === 七星打劫（一四七 / 二五八 / 三六九） ===
-    # 检查向盘是否构成"打劫局"（一定方位上有特殊星组合）
-    facing_stars_by_dir = {LUOSHU_DIRECTION[pos]: stars["facing"] for pos, stars in combined.items()}
-    # 北中南 / 东中西 / 东南中西北 / 东北中西南 四组之一构成 147 / 258 / 369
-    qixing_groups = [
-        ["北", "中", "南"], ["东", "中", "西"],
-        ["东南", "中", "西北"], ["东北", "中", "西南"],
-    ]
-    for group in qixing_groups:
-        stars_in_group = sorted([facing_stars_by_dir[d] for d in group])
-        if stars_in_group == [1, 4, 7] or stars_in_group == [2, 5, 8] or stars_in_group == [3, 6, 9]:
-            patterns.append({
-                "name": "七星打劫",
-                "level": "auspicious",
-                "desc": f"{' - '.join(group)}三宫向星成 {''.join(map(str, stars_in_group))} 之局，主一气贯通，劫财得宝",
-                "source": "《玄空秘旨》「七星打劫，离宫要相合」",
-            })
-            break
-    
-    # === 五黄到坐/到向（凶象警示）===
-    sitting_palace_facing_star = None
-    facing_palace_facing_star = None
-    # 找出坐位/向位的星
-    for pos, stars in combined.items():
-        if stars["mountain"] == 5:
-            patterns.append({
-                "name": "五黄入山",
-                "level": "inauspicious",
-                "desc": f"五黄飞临{LUOSHU_DIRECTION[pos]}方山盘，此方位忌动土修造，主疾病灾祸",
-                "source": "《沈氏玄空学·五黄忌》",
-            })
-        if stars["facing"] == 5:
-            patterns.append({
-                "name": "五黄入向",
-                "level": "inauspicious",
-                "desc": f"五黄飞临{LUOSHU_DIRECTION[pos]}方向盘，此方位忌见水路或大门，主破财灾难",
-                "source": "《沈氏玄空学》",
-            })
-    
+    rows = {int(p):stars for p,stars in combined.items()}
+    for key,label in (("mountain","山盘"),("facing","向盘")):
+        matched = [p for p,s in rows.items() if s["yun"] + s[key] == 10]
+        if matched:
+            full = len(matched) == 9 and set(rows) == set(range(1,10))
+            patterns.append({"name":("全盘合十" if full else "局部合十数理")+"（"+label+"）",
+                "level":"neutral","palaces":matched,"full_pattern":full,
+                "desc":f"{len(matched)}/9宫运星与{label}星数合十；逐方山水与应期另核，不由星数推断丁财。",
+                "source":"沈氏玄空学·论四十八局与合十相关章；当前仅核星数条件"})
+    triads = ({1,4,7},{2,5,8},{3,6,9})
+    consecutive = [{(start + j - 1) % 9 + 1 for j in range(3)} for start in range(1,10)]
+    for name,sets in (("父母三般数理",triads),("连珠三般数理",consecutive)):
+        matched = [p for p,s in rows.items() if {s["yun"],s["mountain"],s["facing"]} in sets]
+        if matched:
+            full = len(matched) == 9 and set(rows) == set(range(1,10))
+            patterns.append({"name":("全盘" if full else "局部")+name,"level":"neutral",
+                "palaces":matched,"full_pattern":full,
+                "desc":f"逐宫核运、山、向三盘，{len(matched)}/9宫符合此数序；局部命中不视为全盘成格。",
+                "source":"数序计算层；不能替代经文中的形势、城门、收水条件"})
+    # 七星打劫只在专用函数按离乾震/坎巽兑核验，删除横贯中宫的重复错误判法。
+    five_positions = {key:[p for p,s in rows.items() if s[key]==5] for key in ("mountain","facing")}
+    patterns.append({"name":"五黄山向位置","level":"neutral","positions":five_positions,
+        "desc":"逐盘记录五黄所在；五运五黄当令，其他时运须另核，不按星名一概判灾害。",
+        "source":"九宫星位计算；旺衰和现场条件另层"})
     return patterns
 
 
-def _get_remedies(combined: Dict, current_yun: int) -> List[Dict[str, Any]]:
-    """生成化解建议"""
-    remedies = []
-    for pos, stars in combined.items():
-        direction = LUOSHU_DIRECTION[pos]
-        m, f = stars["mountain"], stars["facing"]
-        
-        # 五黄
-        if m == 5 or f == 5:
-            remedies.append({
-                "direction": direction,
-                "issue": f"五黄星临{direction}方",
-                "remedy": "放铜质风铃、六帝钱、葫芦化煞；忌动土",
-                "color_suggestion": "白色、金色（金泄土）",
-            })
-        # 二黑病符
-        if m == 2 or f == 2:
-            remedies.append({
-                "direction": direction,
-                "issue": f"二黑病符临{direction}方",
-                "remedy": "放铜葫芦、铜钟化病气；老人小孩避免久居",
-                "color_suggestion": "白色（金泄土）",
-            })
-        # 三碧蚩尤（口舌）
-        if m == 3 or f == 3:
-            remedies.append({
-                "direction": direction,
-                "issue": f"三碧蚩尤临{direction}方",
-                "remedy": "放红色物品、红地毯化解（火克木）",
-                "color_suggestion": "红色、紫色",
-            })
-        # 七赤破军（血光口舌）
-        if m == 7 or f == 7:
-            remedies.append({
-                "direction": direction,
-                "issue": f"七赤破军临{direction}方",
-                "remedy": "放蓝色水晶、水种植物化解（水泄金）",
-                "color_suggestion": "蓝色、黑色",
-            })
-    
-    # 当运吉星
-    for pos, stars in combined.items():
-        direction = LUOSHU_DIRECTION[pos]
-        # 当令星到向
-        if stars["facing"] == current_yun:
-            remedies.append({
-                "direction": direction,
-                "issue": f"{['','一白','二黑','三碧','四绿','五黄','六白','七赤','八白','九紫'][current_yun]}当令向星到{direction}方",
-                "remedy": "此方位宜见水（鱼缸、流水）、放大门、开窗；旺财之地",
-                "color_suggestion": "招财色（金黄、紫色）",
-                "is_auspicious": True,
-            })
-        # 当令星到坐
-        if stars["mountain"] == current_yun:
-            remedies.append({
-                "direction": direction,
-                "issue": f"{['','一白','二黑','三碧','四绿','五黄','六白','七赤','八白','九紫'][current_yun]}当令山星到{direction}方",
-                "remedy": "此方位宜见山（实体建筑、靠山）、放主卧床头；旺人丁之地",
-                "color_suggestion": "稳重色（土黄、深棕）",
-                "is_auspicious": True,
-            })
-        # 八白财星（九运辅佐财星）
-        if (stars["mountain"] == 8 or stars["facing"] == 8) and current_yun == 9:
-            remedies.append({
-                "direction": direction,
-                "issue": f"八白财星临{direction}方",
-                "remedy": "此方位宜放招财物品（貔貅、聚宝盆、水晶）",
-                "color_suggestion": "金黄、土黄",
-                "is_auspicious": True,
-            })
-    
-    return remedies
+def _get_remedies(combined: Dict, current_yun: int, observations=None) -> List[Dict[str, Any]]:
+    """兼容旧字段名，内容为有计算依据的逐方核对，非售卖物件或医学建议。"""
+    from core.fengshui.xuankong_luantou import analyze_palace_luantou
+    sites = {r["direction"]:r for r in (observations or [])}
+    rows = []
+    for pos,stars in combined.items():
+        direction = LUOSHU_DIRECTION[int(pos)]
+        if direction == "中":
+            continue
+        analysis = analyze_palace_luantou({**stars,"direction":direction},current_yun,sites.get(direction))
+        rows.append({"direction":direction,"issue":f"{direction}方山向、时位与现场核对",
+            "remedy":" ".join(analysis["advice"]),"color_suggestion":"",
+            "is_auspicious":None,"site_conditions":analysis["site_conditions"],
+            "missing_inputs":analysis["missing_inputs"],"kind":"现场核对建议"})
+    return rows
 
 
 # ─────────────────────────────────────────────────────────────
 # 6. 城门诀（特殊水法）
 # ─────────────────────────────────────────────────────────────
 
-def get_chengmen_jue(sitting_mountain: str) -> Dict[str, Any]:
-    """
-    城门诀（《沈氏玄空学》）：坐山左右两个山为"城门"，可放水开门得吉。
-    
-    Args:
-        sitting_mountain: 坐山名
-    
-    Returns:
-        {'left_chengmen': ..., 'right_chengmen': ..., 'desc': ...}
-    """
+def get_chengmen_jue(sitting_mountain: str, yun: int | None = None) -> Dict[str, Any]:
+    """向旁二卦同元取候选；逐运飞吊，不把候选方当作已核现场水口。"""
     mtn = get_mountain_by_name(sitting_mountain)
     if not mtn:
-        return {}
-    
-    # 找到当前山在 24 山中的索引
-    idx = next((i for i, m in enumerate(TWENTY_FOUR_MOUNTAINS) if m["name"] == sitting_mountain), 0)
-    # 朝向对面 + 左右各一山
-    facing_idx = (idx + 12) % 24
-    left_idx = (facing_idx - 1) % 24
-    right_idx = (facing_idx + 1) % 24
-    
-    return {
-        "sitting": sitting_mountain,
-        "facing": TWENTY_FOUR_MOUNTAINS[facing_idx]["name"],
-        "left_chengmen": TWENTY_FOUR_MOUNTAINS[left_idx]["name"],
-        "right_chengmen": TWENTY_FOUR_MOUNTAINS[right_idx]["name"],
-        "desc": (
-            f"坐{sitting_mountain}朝{TWENTY_FOUR_MOUNTAINS[facing_idx]['name']}，"
-            f"左城门{TWENTY_FOUR_MOUNTAINS[left_idx]['name']}，"
-            f"右城门{TWENTY_FOUR_MOUNTAINS[right_idx]['name']}。"
-            f"城门方位宜见水或开门，可催财气，乃《玄空秘旨》「城门一诀最为良」之妙。"
-        ),
-    }
+        raise ValueError("未知坐山")
+    facing = MOUNTAIN_OPPOSITE[sitting_mountain]
+    idx = next(i for i, m in enumerate(TWENTY_FOUR_MOUNTAINS) if m["name"] == facing)
+    candidates = [TWENTY_FOUR_MOUNTAINS[(idx - 3) % 24], TWENTY_FOUR_MOUNTAINS[(idx + 3) % 24]]
+    gua_num = {"坎": 1, "坤": 2, "震": 3, "巽": 4, "乾": 6, "兑": 7, "艮": 8, "离": 9}
+    rows = []
+    if yun is not None and yun not in range(1, 10):
+        raise ValueError("城门飞吊须指定一至九运")
+    for candidate in candidates:
+        row = {"mountain": candidate["name"], "gua": candidate["gua"],
+               "palace": gua_num[candidate["gua"]], "established": False,
+               "site_confirmed": False}
+        if yun is not None:
+            center = fly_stars(yun, "yang")[row["palace"]]
+            # 城门的五黄随运：原书九运子方五黄「五本午阴」。
+            mapped_star = yun if center == 5 and yun != 5 else center
+            basis = star_flight_basis(mapped_star, candidate["name"])
+            chart = fly_stars(center, basis["direction"])
+            row.update({"center_star": center, "flight_basis": basis, "chart": chart,
+                        "arrival_star": chart[row["palace"]],
+                        "period_condition": chart[row["palace"]] == yun})
+            row["status"] = "飞吊令星到候选宫·待核水口" if row["period_condition"] else "本运飞吊未得令星"
+        else:
+            row.update({"period_condition": None, "status": "仅有方位·待提供元运"})
+        row["pending"] = ["实测缺口或三叉水与候选方重合", "砂水形态、山向盘和生克合参", "与实际门口分别核实，不能直接据此改门"]
+        rows.append(row)
+    return {"sitting": sitting_mountain, "facing": facing, "yun": yun,
+            "left_chengmen": candidates[0]["name"], "right_chengmen": candidates[1]["name"],
+            "candidates": rows, "diagnostic_only": True,
+            "source": {"work": "沈氏玄空学", "chapter": "卷一·论城门", "pdf_pages": [57, 58, 59, 60, 61],
+                       "printed_pages": "115—122", "verification": "影印章页对读，非全书校勘",
+                       "url": "https://vr-d.com/pdf-file/%E9%A3%8E%E6%B0%B4%2F%E6%B2%89%E6%B0%8F%E7%8E%84%E7%A9%BA_%E4%B8%8A.pdf"},
+            "desc": f"坐{sitting_mountain}向{facing}，向旁二卦同元候选为{candidates[0]['name']}、{candidates[1]['name']}。"
+                    "逐运飞吊结果列于下方；尚未核实现场水口，不等于城门可用，也不直接建议开门、放水。"}

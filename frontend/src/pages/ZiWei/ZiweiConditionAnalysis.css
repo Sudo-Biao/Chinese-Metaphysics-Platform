@@ -1,0 +1,18 @@
+.ziwei-condition-palaces {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-block:18px;}
+.ziwei-condition-palaces article {padding:14px;border:1px solid var(--border);background:var(--bg-raised);min-width:0;}
+.ziwei-condition-palaces small {color:var(--text-muted);}
+.ziwei-condition-analysis h4 {margin:6px 0 10px;font-size:15px;}
+.ziwei-condition-analysis p,.fortune-condition p {line-height:1.85;overflow-wrap:anywhere;}
+.ziwei-condition-analysis summary {cursor:pointer;line-height:1.7;color:var(--text-secondary);}
+.ziwei-condition-palaces details {margin-top:10px;font-size:12px;}
+.ziwei-condition-step,.fortune-condition {padding:12px 0;border-bottom:1px solid var(--border);}
+.ziwei-pattern-checks {margin-block:18px;}
+.ziwei-pattern-checks > details {padding:12px 0;border-bottom:1px solid var(--border);}
+.ziwei-pattern-checks summary span {margin-inline-start:12px;color:var(--text-muted);font-size:12px;}
+.ziwei-pattern-checks h5 {margin:14px 0 6px;font-size:13px;}
+.ziwei-pattern-checks ul {padding-inline-start:20px;line-height:1.9;}
+.ziwei-method-pair {margin-block:18px;padding:14px 16px;border-inline-start:2px solid var(--jade);background:var(--bg-subtle);}
+.ziwei-method-pair blockquote {margin:12px 0;font-family:var(--font-serif);line-height:1.9;}
+.ziwei-method-pair a {color:var(--accent);font-size:13px;}
+@media(max-width:1000px){.ziwei-condition-palaces{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:540px){.ziwei-condition-palaces{grid-template-columns:1fr;}.ziwei-pattern-checks summary span{display:block;margin-inline-start:16px;}}

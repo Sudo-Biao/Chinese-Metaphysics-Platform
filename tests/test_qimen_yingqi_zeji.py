@@ -43,10 +43,8 @@ def test_yingqi_far_near():
     """旺衰定远近：吉宫近应、凶宫远应。"""
     res = _enriched()
     for r in res["yingqi"]["rows"]:
-        if r.get("quality") in ("大吉", "吉", "小吉"):
-            assert "近应" in r["far_near"]
-        elif r.get("quality") in ("凶", "大凶"):
-            assert "远应" in r["far_near"]
+        assert r["far_near"].startswith("时限未定")
+        assert not r["established"]
 
 
 def test_yingqi_kong_fill():
@@ -62,7 +60,10 @@ def test_yingqi_mu_chong():
     res = _enriched()
     mu_rows = [r for r in res["yingqi"]["rows"] if "入墓" in r.get("flags", [])]
     for r in mu_rows:
-        assert "冲墓开库" in r["yingqi"]
+        if any(c["rule"].startswith("三奇入墓") for c in r["candidates"]):
+            assert "冲墓开库" in r["yingqi"]
+        else:
+            assert any("墓支" in note for note in r["unresolved_conditions"])
 
 
 def test_chong_table():
@@ -82,8 +83,8 @@ def test_zeji_returns_ranked():
     """择吉返回排序后的最佳时空。"""
     r = select_qimen_times("求财", 2024, 6, birth_year=1988, top_n=5, day_limit=6)
     assert r["success"] and r["best_times"]
-    scores = [c["total_score"] for c in r["best_times"]]
-    assert scores == sorted(scores, reverse=True)   # 降序
+    assert all(c["total_score"] is None for c in r["best_times"])
+    assert all(c["palace_decision"]["eligible"] for c in r["best_times"])
 
 
 def test_zeji_time_structure():
@@ -92,7 +93,9 @@ def test_zeji_time_structure():
     for c in r["best_times"]:
         for k in ("date", "shichen", "best_dir", "total_score", "day_score", "qimen_score"):
             assert k in c
-        assert c["total_score"] == c["day_score"] + c["qimen_score"]
+        assert c["total_score"] is None
+        assert c["palace_decision"]["eligible"]
+        assert c["palace_layers"]
 
 
 def test_zeji_performance():
@@ -105,7 +108,8 @@ def test_zeji_performance():
 def test_zeji_purpose_mapping():
     """择日近义用事映射到奇门用事。"""
     r = select_qimen_times("搬家", 2024, 6, top_n=2, day_limit=3)
-    assert r["purpose"] in ("出行", "谋事")   # 搬家→出行
+    assert not r["success"] and r["best_times"] == []
+    assert "搬家" in str(r)  # 无规则时不得悄悄改作出行或谋事
 
 
 def test_shichen_hour_map():

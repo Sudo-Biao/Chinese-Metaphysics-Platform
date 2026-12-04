@@ -5,7 +5,7 @@ from core.liuyao.perspectives import build_perspectives
 
 
 def _divine(vals, q="求测"):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     return c.post("/api/v1/liuyao/divine", json={

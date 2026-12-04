@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "source_id": "zengshan-buyi-1925",
+  "file_key": "complete-file",
+  "run_id": "rapidocr-v6-20261105",
+  "title": "增删卜易",
+  "label": "六卷合册影印",
+  "edition_label": "1925 年文明书局，秦慎安校勘，国图藏本",
+  "source_sha256": "caac111bc5c5b1c08fd27b3828e7cf6b5430503800f2427d8f2b28809022abaa",
+  "ocr_manifest_sha256": "0bb11c78c40ca8120e118241487e551f2bf36755e3280b84dcf4b04fb61f73da",
+  "page_count": 394,
+  "characters": 99500,
+  "low_score_blocks": 1881,
+  "empty_detection_pages": [
+    287
+  ],
+  "created_at": "2026-11-05T11:09:48.447167+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "e0df76f5421f35854a58ab0461639d718f0285bd1cf0f24509d18e9abf95e88a",
+    "pages.json": "a02c4f22c21a3fd37acc08420eaf7f38ccd694988fa2e88d05ebde70b2ce83cc"
+  }
+}

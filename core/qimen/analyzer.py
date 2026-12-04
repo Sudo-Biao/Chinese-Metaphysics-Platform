@@ -1,7 +1,7 @@
 """
 core/qimen/analyzer.py
 ======================
-奇门遁甲断事核心引擎 — 完整经典理论实现
+奇门遁甲断事核心引擎 — 结构化传统规则实现（定局方法见 methodology）
 整合四盘体系：天（九星）× 地（九宫）× 人（八门）× 神（八神）
 核心断法：值符值使体系、用神取法、格局检测、应期推算
 """
@@ -126,29 +126,25 @@ def _detect_patterns(layout: Dict, palaces: List[Dict], ck: Dict) -> List[Dict]:
     gejv_db = ck.get("gejv", {})
     patterns = []
 
-    # Fuyin / Fanyin —— 由 detect_fuyin_fanyin 按局数/遁判定（旧版读 layout.get("fuyin")
-    # 键错配恒 None、伏吟反吟大凶格从不进格局列表；现直接以局数判，纳入 patterns）。
+    # A ju number alone does not determine repetition; inspect actual layers.
     try:
         from core.qimen.purpose_analysis import detect_fuyin_fanyin
-        _ff = detect_fuyin_fanyin(layout.get("ju_number", 1),
-                                  layout.get("ju_type", "阳遁") == "阳遁")
+        _ff = detect_fuyin_fanyin({'palaces': palaces})
     except Exception:
         _ff = {}
-    if _ff.get("type") == "伏吟":
-        g = gejv_db.get("伏吟", {})
+    if _ff.get("is_fuyin"):
         patterns.append({
             "name": "伏吟",
+            "states": _ff.get('states', []), "interpretation_scope": _ff.get('interpretation_scope', ''),
             "level": "大凶",
-            "desc": g.get("应事", _ff.get("desc") or "万事停滞，原地踏步，宜静守待时"),
-            "kou": g.get("口诀", "伏吟之局最难行，万事停滞莫强动"),
+            "desc": _ff['desc'], "source": _ff['source'], "source_url": _ff['source_url'],
         })
-    if _ff.get("type") == "反吟":
-        g = gejv_db.get("反吟", {})
+    if _ff.get("is_fanyin"):
         patterns.append({
             "name": "反吟",
+            "states": _ff.get('states', []), "interpretation_scope": _ff.get('interpretation_scope', ''),
             "level": "大凶",
-            "desc": g.get("应事", _ff.get("desc") or "反覆动荡，进退两难，事与愿违"),
-            "kou": g.get("口诀", "反吟之局事颠倒，进退两难莫轻动"),
+            "desc": _ff['desc'], "source": _ff['source'], "source_url": _ff['source_url'],
         })
 
     # Check star/door relationship (星克门吉，门克星凶)
@@ -171,18 +167,8 @@ def _detect_patterns(layout: Dict, palaces: List[Dict], ck: Dict) -> List[Dict]:
                     "kou": "门克星凶人胜天，虽成有损要防险",
                 })
 
-    # San qi de shi (三奇得使)
-    zhishi_palace = next((p for p in palaces if p.get("is_zhishi")), None)
-    if zhishi_palace:
-        stem = zhishi_palace.get("stem", "")
-        if stem in ("乙", "丙", "丁"):
-            qi_names = {"乙": "天奇", "丙": "地奇", "丁": "人奇"}
-            patterns.append({
-                "name": "三奇得使",
-                "level": "大吉",
-                "desc": f"值使门宫有{stem}（{qi_names.get(stem, '')}）临之，三奇得使大吉，贵人主动相助，谋事必成",
-                "kou": "三奇得使诸事吉，贵人相助无阻隔",
-            })
+    # 三奇得使 is supplied by the shared source-scoped detector below.
+    # A ground-plate 三奇 at the chief door is not an equivalent predicate.
 
     return patterns  # Return ALL detected patterns (no truncation, frontend handles display)
 
@@ -277,7 +263,7 @@ def _build_verdict(zhifu: Dict, zhishi: Dict, rel: str, level: str,
 # Purpose-based yong shen analysis (用神取法)
 # ─────────────────────────────────────────────────────────────
 def _analyze_yong_shen(palaces: List[Dict], question: str, ck: Dict,
-                       purpose: str = "", day_gan: str = "", hour_gan: str = "") -> Dict[str, Any]:
+                       purpose: str = "", day_gan: str = "", hour_gan: str = "", day_zhi: str = "", hour_zhi: str = "") -> Dict[str, Any]:
     """据用事（purpose 优先，question 关键词回退）取用神及其落宫。
 
     用神取法以《奇门法穷》《烟波钓叟赋》用事门为据：求财生门、事业开门、
@@ -327,11 +313,11 @@ def _analyze_yong_shen(palaces: List[Dict], question: str, ck: Dict,
 
     # 官司/胜负另法：日干为我、时干为彼，比二宫强弱定胜负（《奇门法穷·词讼/竞斗章》）
     if topic in ("官司", "胜负") and day_gan and hour_gan:
-        return _analyze_guansi(palaces, day_gan, hour_gan, logic, topic=topic)
+        return _analyze_guansi(palaces, day_gan, hour_gan, logic, topic=topic, day_zhi=day_zhi, hour_zhi=hour_zhi)
 
     # 寻人另法：以时干为所寻之人，观其落宫门星断远近归否（《奇门法穷·寻人章》）
     if topic == "寻人" and hour_gan:
-        return _analyze_xunren(palaces, hour_gan, logic)
+        return _analyze_xunren(palaces, hour_gan, logic, hour_zhi=hour_zhi)
 
     best_doors = logic.get("best_doors", ["生门"]) or ["生门"]
     best_stars = logic.get("best_stars", []) or []
@@ -355,8 +341,8 @@ def _analyze_yong_shen(palaces: List[Dict], question: str, ck: Dict,
         if yong_palace:
             used_marker = _marker
             explicit_name = f"{_marker}（{ys_spec.get('label', logic.get('title','') + '用神')}）"
-    # 门类用神（或星/神用神不上盘时）走门定位
-    if yong_palace is None:
+    # 显式指定的星、神、干不得被另一个门偷偷替换。
+    if yong_palace is None and not ys_spec:
         yong_palace = next((p for p in palaces if primary_door in p.get("door", "")), None)
         used_marker = primary_door
         # 主用神门不上盘则取次门
@@ -403,6 +389,8 @@ def _analyze_yong_shen(palaces: List[Dict], question: str, ck: Dict,
             else:
                 quality = q0
 
+    if ys_spec and not explicit_name:
+        explicit_name = f"{ys_spec.get('marker', '')}（{ys_spec.get('label', '指定用神')}）"
     if explicit_name:
         name = explicit_name
     else:
@@ -412,6 +400,10 @@ def _analyze_yong_shen(palaces: List[Dict], question: str, ck: Dict,
 
     return {
         "topic":   topic,
+        "type": (ys_spec or {}).get("type", "door"),
+        "marker": (ys_spec or {}).get("marker", used_marker),
+        "polarity": (ys_spec or {}).get("polarity", "auspicious"),
+        "selection_status": "located" if yong_palace else "not_located",
         "name":    name,
         "palace":  yong_palace.get("palace_name", "未上盘") if yong_palace else "未上盘",
         "quality": quality,
@@ -420,179 +412,80 @@ def _analyze_yong_shen(palaces: List[Dict], question: str, ck: Dict,
     }
 
 
-def _analyze_guansi(palaces: List[Dict], day_gan: str, hour_gan: str,
-                    logic: Dict, topic: str = "官司") -> Dict[str, Any]:
-    """官司/胜负用神另法：日干为我、时干为彼，比二宫旺衰吉凶 + 干五行生克定胜负。
-    《奇门法穷》：我宫旺、彼宫衰，又我克彼，则我胜；反之则负。"""
-    _XUNSHOU = {"甲": "戊"}   # 甲遁不上盘，以值符六仪戊代（旬首近似）
-
-    def _locate(gan):
-        g = _XUNSHOU.get(gan, gan)
-        return next((p for p in palaces
-                     if p.get("di_pan") == g or p.get("stem") == g), None)
-
-    me = _locate(day_gan)       # 我方（日干）
-    other = _locate(hour_gan)   # 对方（时干）
-
-    def _pscore(p):
-        # 落宫吉凶分（score 已含门星神综合）；缺则以 quality 粗估
-        if not p:
-            return -99
-        s = p.get("score")
-        if isinstance(s, (int, float)):
-            return s
-        q = p.get("quality", "平")
-        return {"大吉": 2, "吉": 1, "平": 0, "凶": -1, "大凶": -2}.get(q, 0)
-
-    sm, so = _pscore(me), _pscore(other)
-
-    # 干五行生克（我=日干 vs 彼=时干）
-    _KE = {"木": "土", "土": "水", "水": "火", "火": "金", "金": "木"}
-    wx_me = _TIANGAN_WX.get(day_gan, "")
-    wx_ot = _TIANGAN_WX.get(hour_gan, "")
-    ke_rel = ""
-    if wx_me and wx_ot:
-        if _KE.get(wx_me) == wx_ot:
-            ke_rel = "我克彼"      # 利我（制得住对方）
-        elif _KE.get(wx_ot) == wx_me:
-            ke_rel = "彼克我"      # 不利（受制于人）
-        elif _WX_SHENG.get(wx_me) == wx_ot:
-            ke_rel = "我生彼"      # 泄我（耗力，略不利）
-        elif _WX_SHENG.get(wx_ot) == wx_me:
-            ke_rel = "彼生我"      # 利我（得对方之助/对方让步）
-
-    # 综合：宫位强弱差 + 生克倾向
-    edge = (sm - so)
-    if ke_rel == "我克彼":
-        edge += 1.5
-    elif ke_rel == "彼克我":
-        edge -= 1.5
-    elif ke_rel == "我生彼":
-        edge -= 0.5
-    elif ke_rel == "彼生我":
-        edge += 0.5
-
-    _is_sf = (topic == "胜负")
-    if edge >= 1.5:
-        quality = "吉"
-        verdict = ("我方占优，宜主动进取，胜算较大" if _is_sf
-                   else "我方得理得势，宜进取，胜算较大")
-    elif edge <= -1.5:
-        quality = "凶"
-        verdict = ("对方居优，我方不利，宜避其锋、另择吉时再战" if _is_sf
-                   else "对方居优，我方受制，宜守宜和，强争不利")
-    else:
-        quality = "平"
-        verdict = ("双方旗鼓相当，胜负在毫厘，宜抢占吉方吉时" if _is_sf
-                   else "双方势均，胜负未明，宜求和解或择吉时再图")
-
-    me_pname = me.get("palace_name", "未上盘") if me else "未上盘"
-    ot_pname = other.get("palace_name", "未上盘") if other else "未上盘"
-    name = (f"日干{day_gan}（我·{me_pname}）⚔ 时干{hour_gan}（彼·{ot_pname}）"
-            + (f"，{ke_rel}" if ke_rel else ""))
-
-    return {
-        "topic":   topic,
-        "name":    name,
-        "palace":  me_pname,                 # 以我方落宫为主用神宫
-        "other_palace": ot_pname,            # 对方落宫
-        "quality": quality,
-        "verdict": verdict,
-        "me_score": sm, "other_score": so, "ke_relation": ke_rel,
-        "rules":   logic.get("principle", f"{topic}以日干为我、时干为彼，比二宫旺衰吉凶定胜负。"),
-        "best":    logic.get("advanced", ""),
-    }
+def _stem_participant(palaces, stem, branch, role):
+    """六甲以本干支旬首遁仪定位；缺支时不得假设甲子戊。"""
+    from .algorithm import XUNSHOU_LIUYI
+    from .yongshen_judgment import synthesize_yongshen_judgment
+    marker = XUNSHOU_LIUYI.get(stem + branch, "") if stem == "甲" else stem
+    palace = next((p for p in palaces if marker and p.get("di_pan") == marker), None)
+    selection = {"type": "stem", "marker": marker, "element_stem": stem,
+                 "selection_status": "located" if palace else "not_located"}
+    checked = synthesize_yongshen_judgment(selection, palace, role)
+    return {"role": role, "stem": stem, "branch": branch, "marker": marker,
+            "palace": palace.get("palace_name", "未定位") if palace else "未定位",
+            "position": palace.get("position") if palace else None,
+            "plate": "地盘定位（本程序既有方法；主客取法须另按专章核定）",
+            "conditions": checked, "selection": selection}
 
 
-def _analyze_xunren(palaces: List[Dict], hour_gan: str, logic: Dict) -> Dict[str, Any]:
-    """寻人用神：以时干为所寻之人，观其落宫门星断远近、归否。
-    《奇门法穷·寻人章》：临生门、休门、开门则近而易归；临死门、绝则凶；逢驿马、冲宫则远走他方。"""
-    _XUNSHOU = {"甲": "戊"}
-    g = _XUNSHOU.get(hour_gan, hour_gan)
-    p = next((x for x in palaces if x.get("di_pan") == g or x.get("stem") == g), None)
+def _analyze_guansi(palaces, day_gan, hour_gan, logic, topic="官司", day_zhi="", hour_zhi=""):
+    me = _stem_participant(palaces, day_gan, day_zhi, "日干候选")
+    other = _stem_participant(palaces, hour_gan, hour_zhi, "时干候选")
+    from .yongshen_judgment import _wx_relation
+    relation = _wx_relation(_TIANGAN_WX.get(day_gan, ""), _TIANGAN_WX.get(hour_gan, ""))
+    dimensions = [{"dim": person["role"] + "·" + d["dim"], "text": d["text"]}
+                  for person in (me, other) for d in person["conditions"].get("dimensions", [])]
+    role_note = "竞赛双方、先后行动与主客尚须明确" if topic == "胜负" else "原被告、先后动静与主客并非同一概念"
+    reason = (f"日干{day_gan}{day_zhi}取{me['marker'] or '待核遁仪'}落{me['palace']}，"
+              f"时干{hour_gan}{hour_zhi}取{other['marker'] or '待核遁仪'}落{other['palace']}；两方宫层条件分别列出。"
+              f"{role_note}；角色未核定，不能把日时干直接当固定双方，更不能按宫分差断输赢。")
+    decision = {"type": "conditional_rule_graph", "status": "role_conditions_pending",
+                "status_label": "双方条件已分列·主客尚须核定", "reason": reason,
+                "established": False, "score_decides": False,
+                "unresolved_conditions": ["明确所问主体及原被告/先后行动角色", "据所选专章核主客取法", "分别核空墓刑迫的作用与解救"],
+                "source_scope": "六甲遁仪见《遁甲演义》卷一；原代码所署《奇门法穷·词讼章》尚无核定全文，不沿用其归属断言"}
+    return {"topic": topic, "type": "paired_stems", "name": f"日干{day_gan}（{me['palace']}）·时干{hour_gan}（{other['palace']}）",
+            "palace": me["palace"], "other_palace": other["palace"], "participants": [me, other],
+            "quality": "条件合参", "verdict": reason, "ke_relation": relation,
+            "me_score": None, "other_score": None, "rules": decision["source_scope"], "best": "",
+            "diagnostic_only": True, "judgment_dimensions": dimensions, "decision_model": decision}
 
-    if not p:
-        return {
-            "topic": "寻人", "name": f"时干{hour_gan}（所寻之人·未上盘）",
-            "palace": "未上盘", "quality": "平",
-            "verdict": "所寻之人用神未明现，音讯难寻，宜另择时再占。",
-            "rules": logic.get("principle", ""), "best": logic.get("advanced", ""),
-        }
 
-    door = p.get("door", "")
-    pname = p.get("palace_name", "")
-    q0 = p.get("quality", "平")
-    _JI_MEN = ("生门", "休门", "开门")    # 三吉门
-    _XIONG_MEN = ("死门", "伤门", "惊门")
-    is_ma = ("驿马" in str(p.get("notes", "")) or p.get("is_horse"))
-
-    if any(m in door for m in _JI_MEN):
-        quality = "吉"
-        verdict = f"所寻之人临{door}于{pname}，门吉气顺，其人安好、近在可寻，不日可归或得音讯。"
-    elif "死门" in door:
-        quality = "凶"
-        verdict = f"所寻之人临死门于{pname}，主凶，恐有险厄或音讯断绝，宜速寻、报官求助。"
-    elif any(m in door for m in _XIONG_MEN):
-        quality = "凶" if "凶" in q0 else "平"
-        verdict = f"所寻之人临{door}于{pname}，其人或有惊扰阻滞、行踪不定，寻之费力。"
-    elif is_ma:
-        quality = "平"
-        verdict = f"所寻之人逢驿马于{pname}，主远行他方、动而难定，须往远处或动向上寻。"
-    else:
-        quality = "平"
-        verdict = (f"所寻之人落{pname}（{door or '无门'}），"
-                   + ("门为杜塞，其人或自隐踪迹、暂难露面，宜耐心待时。" if "杜门" in door
-                      else "气象平和，假以时日可寻。"))
-
-    return {
-        "topic":   "寻人",
-        "name":    f"时干{hour_gan}（所寻之人·{pname}临{door or '无门'}）",
-        "palace":  pname,
-        "quality": quality,
-        "verdict": verdict,
-        "rules":   logic.get("principle", "寻人以时干为所寻之人，观落宫门星断远近归否。"),
-        "best":    logic.get("advanced", ""),
-    }
+def _analyze_xunren(palaces, hour_gan, logic, hour_zhi=""):
+    person = _stem_participant(palaces, hour_gan, hour_zhi, "寻人候选")
+    reason = (f"按既有时干候选定位：{hour_gan}{hour_zhi}取{person['marker'] or '遁仪待核'}落{person['palace']}。"
+              "关系身份与年命尚未给出，时干不能冒充所有所寻之人的定用。门星不证明其安全、距离或归期；涉及失联请按实际情况及时联系有关机构。")
+    return {"topic": "寻人", "name": f"时干{hour_gan}（寻人候选·{person['palace']}）",
+            "palace": person["palace"], "participants": [person], "quality": "条件合参", "verdict": reason,
+            "rules": "保留时干候选及实际宫层；未核专章的近归/遇险断语不作为事实。", "best": "",
+            "diagnostic_only": True, "judgment_dimensions": person["conditions"].get("dimensions", []),
+            "decision_model": {"type": "conditional_rule_graph", "status": "identity_pending",
+                 "status_label": "关系身份与取用待核", "reason": reason, "established": False, "score_decides": False,
+                 "unresolved_conditions": ["所寻人与求问者关系及已知年命", "按所选专章确定用神，不由同宫吉门替代"]}}
 
 
 # ─────────────────────────────────────────────────────────────
 # Timing analysis (应期推算)
 # ─────────────────────────────────────────────────────────────
 def _analyze_timing(zhifu_palace: Optional[Dict], zhishi_palace: Optional[Dict],
-                    ck: Dict) -> Dict[str, str]:
-    """Apply 《奇门法穷》 timing rules."""
-    yq = ck.get("yingqi", {})
-
-    # Determine speed from zhishi door quality
-    shi_door = zhishi_palace.get("door", "") if zhishi_palace else ""
-    zhifu_stem = zhifu_palace.get("stem", "") if zhifu_palace else ""
-
-    if shi_door in ("死门", "惊门") or zhifu_stem == "庚":
-        speed = "应月甚至应年（值使凶门或庚阻，事情迟缓）"
-        speed_reason = "值使逢凶门或庚金阻格"
-    elif shi_door in ("开门", "生门", "休门"):
-        speed = "应日或应时辰（值使吉门，事情快速应验）"
-        speed_reason = "值使临三吉门，力量旺盛"
-    else:
-        speed = "应日至应月（中性，视用神旺衰而定）"
-        speed_reason = "格局中等平稳"
-
-    # Key timing method from 《奇门法穷》
-    fu_stem_info = ""
-    if zhifu_palace:
-        palace = zhifu_palace.get("palace_name", "")
-        stem   = zhifu_palace.get("stem", "")
-        fu_stem_info = f"值符（{stem}）临{palace}，按值符相冲法推算：该宫地支相冲之日月为应期"
-
+                    ck: Dict, layout: Optional[Dict] = None) -> Dict[str, Any]:
+    """Reuse the same conditional timing engine as the detailed result."""
+    from .yingqi import analyze_yingqi, SOURCE
+    context = dict(layout or {})
+    result = analyze_yingqi(context) if layout else {"rows": [], "summary": "完整盘层尚未提供"}
+    rows = result.get("rows", [])
+    fu = next((r for r in rows if r.get("role") == "值符宫"), {})
+    shi = next((r for r in rows if r.get("role") == "值使宫"), {})
     return {
-        "speed":       speed,
-        "speed_reason": speed_reason,
-        "fu_method":   fu_stem_info or "值符落宫参照《奇门法穷》值符相冲法",
-        "shi_method":  f"值使门（{shi_door}）旺衰决定应期快慢，" + (
-            "吉门旺相则快，死惊凶门则慢" if shi_door else "综合判断"),
-        "general":     yq.get("总则", "先定地支，后配天干。先以值符落宫定应期，后以值使门落宫定应期。"),
-        "three_methods": yq.get("三法", {}),
-        "fu_shi_order": yq.get("符使先后", "符应主先，使应主后"),
+        "speed": "应期时限未定",
+        "speed_reason": "需合事情远近、星门奇仪衰旺及配干，门名的吉凶不等同时间快慢。",
+        "fu_method": fu.get("yingqi", "值符所带六仪及实际宫支不足，不能泛取宫支之冲。"),
+        "shi_method": shi.get("yingqi", "值使应期须结合完整用事与盘层，不能用吉门直接定近日。"),
+        "general": SOURCE["quote"],
+        "three_methods": {"条件支例": "冲刑取合、合取冲", "实际空墓": "空支出旬与三奇冲墓分别核验", "配干时限": "未决，不借门名定日期"},
+        "fu_shi_order": result.get("summary", "符使分先后，不等于日期已经落定。"),
+        "rows": rows, "source": SOURCE, "established": False,
+        "decision_status": "timing_conditions_pending",
     }
 
 
@@ -604,6 +497,10 @@ def analyze_qimen(layout: Dict[str, Any]) -> Dict[str, Any]:
     奇门遁甲完整断事分析
     四盘体系 × 值符值使断法 × 用神取法 × 格局检测 × 应期推算
     """
+    # 用神裁决与应期必须读取同一盘的宫层，不得在形成判断后才补门迫、空墓刑。
+    # enrich_palace_layers 对缺失时柱保留未知，不用当前系统时间冒充起局时间。
+    from .palace_layers import enrich_palace_layers
+    enrich_palace_layers(layout)
     palaces = layout["palaces"]
     question = layout.get("question", "")
     purpose = layout.get("purpose", "")
@@ -652,19 +549,15 @@ def analyze_qimen(layout: Dict[str, Any]) -> Dict[str, Any]:
         sd_rel   = _wx_rel(star_wx, door_wx)
         sd_note  = ""
         if sd_rel == "克":
-            sd_note = f"★星克门（{star_wx}克{door_wx}），天时助人和，主吉"
+            sd_note = f"星克门（{star_wx}克{door_wx}）；仅列生克方向，未据此断用事吉凶"
         elif sd_rel == "被克":
-            sd_note = f"▲门克星（{door_wx}克{star_wx}），逆天时，主有阻"
+            sd_note = f"门克星（{door_wx}克{star_wx}）；须分星门旺衰与所问用事"
 
         # Stem (奇仪) info
-        stem_info = ""
+        stem_info = p.get("stem_info", "")
         if stem in ("乙", "丙", "丁"):
-            qi_name = {"乙": "天奇（大吉）", "丙": "地奇（大吉）", "丁": "人奇（吉）"}
-            stem_info = f"三奇 {stem}·{qi_name.get(stem, '')} — 贵人相助"
-        elif stem == "庚":
-            stem_info = "庚·太白（大凶）— 阻格损伤"
-        elif stem == "戊":
-            stem_info = "戊·值符本气（吉）— 稳健中正"
+            qi_name = {"乙": "日奇", "丙": "月奇", "丁": "星奇"}
+            stem_info += f"；地盘{stem}属三奇·{qi_name[stem]}，得使、门宫及刑墓另核"
 
         # Gong-door WX relationship
         gong_door_rel = _wx_rel(gong_wx, door_wx)
@@ -689,7 +582,8 @@ def analyze_qimen(layout: Dict[str, Any]) -> Dict[str, Any]:
             "door_yanbo":    door_yanbo,
             "star_kou":      star_kou,
             "stem_info":     stem_info,
-            "sd_rel":        sd_note,
+            "sd_rel":        (p.get("layers") or {}).get("sd_rel", ""),
+            "star_door_relation": sd_note,
             "gong_wx":       gong_wx,
             "notes":         notes,
             "is_auspicious": quality in ("大吉", "吉", "小吉"),
@@ -705,14 +599,16 @@ def analyze_qimen(layout: Dict[str, Any]) -> Dict[str, Any]:
     best  = [p for p in enriched if p["quality"] in ("大吉", "吉", "小吉")]
     worst = [p for p in enriched if p["quality"] in ("大凶", "凶")]
 
-    # 格局检测：合并简单格局 + 完整 30+ 格局
+    # 合并原有星门关系与来源分列的格局；不冒称全套古法已经审定。
     patterns = _detect_patterns(layout, enriched, ck)
     
-    # ─── 加入 calculate_qimen 的完整格局（30+ 种）───
+    # ─── 加入 calculate_qimen 的同源格局、位置及异说 ───
     layout_patterns = layout.get("patterns", []) or []
-    existing_names = {p["name"] for p in patterns}
+    def pattern_key(p):
+        return (p.get('name'), p.get('position'), p.get('direction', ''), p.get('rule_variant', ''))
+    existing_names = {pattern_key(p) for p in patterns}
     for ep in layout_patterns:
-        if ep.get("name") and ep["name"] not in existing_names:
+        if ep.get("name") and pattern_key(ep) not in existing_names:
             # 转换 severity → level 兼容前端
             sev = ep.get("severity", "")
             lv_map = {
@@ -729,10 +625,11 @@ def analyze_qimen(layout: Dict[str, Any]) -> Dict[str, Any]:
                 "desc": ep.get("desc", ""),
                 "kou": ep.get("kou", ep.get("source", "")),
                 "source": ep.get("source", ""),
+                **{key: ep[key] for key in ('source_url', 'source_note', 'rule_id', 'position', 'rule_variant', 'application_status') if key in ep},
                 "direction": ep.get("direction", ""),
             }
             patterns.append(ep_norm)
-            existing_names.add(ep["name"])
+            existing_names.add(pattern_key(ep))
 
     # 值符值使断法 (mark zhifu/zhishi)
     zhifu_palace  = next((p for p in enriched if p.get("is_zhifu")), None)
@@ -742,7 +639,8 @@ def analyze_qimen(layout: Dict[str, Any]) -> Dict[str, Any]:
     # 用神分析
     yong_shen = _analyze_yong_shen(enriched, question, ck, purpose,
                                    day_gan=layout.get("day_gan", "") or "",
-                                   hour_gan=layout.get("hour_gan", "") or "")
+                                   hour_gan=layout.get("hour_gan", "") or "",
+                                   day_zhi=layout.get("day_zhi", "") or "", hour_zhi=layout.get("hour_dizhi", "") or "")
 
     # 用神落宫多维断语（门×星×神×旺衰×神煞），深化用神之断
     # 官司/胜负/寻人自有专断（日干vs时干/时干远近），故仅对门星神类用神合成。
@@ -755,11 +653,15 @@ def analyze_qimen(layout: Dict[str, Any]) -> Dict[str, Any]:
             if _yj.get("paragraph"):
                 yong_shen["judgment_dimensions"] = _yj["dimensions"]
                 yong_shen["judgment"] = _yj["paragraph"]
-        except Exception as _e1:
-            from core.log import log_failure; log_failure("qimen", "装配(自动补充日志)", _e1)
+                yong_shen["decision_model"] = _yj["decision_model"]
+                yong_shen["diagnostic_quality"] = yong_shen.get("quality")
+                yong_shen["quality"] = "条件合参"
+                yong_shen["diagnostic_only"] = True
+        except Exception:
+            pass
 
     # 应期推算
-    timing = _analyze_timing(zhifu_palace, zhishi_palace, ck)
+    timing = _analyze_timing(zhifu_palace, zhishi_palace, ck, {**layout, "palaces": enriched})
 
     # Summary and advice
     summary = _build_summary_full(layout, best, worst, zhifu_analysis, patterns)
@@ -787,54 +689,25 @@ def analyze_qimen(layout: Dict[str, Any]) -> Dict[str, Any]:
 
 def _build_summary_full(layout: Dict, best: List, worst: List,
                         zf: Dict, patterns: List) -> str:
-    ju_type   = layout.get("ju_type", "")
-    ju_number = layout.get("ju_number", "")
-    yuan      = layout.get("yuan", "")
-    best_str  = "、".join(p["palace_name"] for p in best[:3]) or "无"
-    worst_str = "、".join(p["palace_name"] for p in worst[:2]) or "无"
-    verdict   = zf.get("relationship", {}).get("detail", "") if zf else ""
-
-    base = (f"当前为{ju_type}第{ju_number}局（{yuan}），"
-            f"吉方：{best_str}，凶方：{worst_str}。")
-    if verdict:
-        base += f" 值符值使：{verdict}"
+    base = (f"当前为{layout.get('ju_type', '')}第{layout.get('ju_number', '')}局"
+            f"（{layout.get('yuan', '')}）；盘层、取用与用事条件分别分析。")
     if patterns:
-        pats = "、".join(f"【{p['name']}】{p['level']}" for p in patterns[:2])
-        base += f" 特殊格局：{pats}。"
-    return base
+        base += " 检出结构：" + "、".join(f"【{p['name']}】" for p in patterns) + "。"
+    return base + "结构名称和宫位诊断标签不直接决定全事成败。"
 
 
 def _build_advice_full(layout: Dict, best: List, worst: List, patterns: List,
                         zf: Dict, ys: Dict) -> str:
-    # Pattern override for major bad patterns
-    for pat in patterns:
-        if pat.get("level") == "大凶" and pat["name"] in ("伏吟", "反吟"):
-            return (f"【{pat['name']}格】{pat['desc']}。"
-                    f"{pat.get('kou', '')}。当前宜静守待时，万事不宜轻动。")
-
-    if not best:
-        return "当前格局偏弱，宜静守。《烟波》：时不至者不可强行。"
-
-    top = best[0]
-    door = top.get("door", "")
-    yanbo = top.get("door_yanbo", "")
-    door_yi = top.get("door_yi", [])
-
-    # Main direction advice
-    shi_verdict = zf.get("verdict", "") if zf else ""
-    yi_str = "、".join(door_yi[:3]) if door_yi else door
-
-    advice = (f"最佳宫位：{top['palace_name']}（{door} × {top.get('star','')} × {top.get('deity','')}）。"
-              f"此宫宜：{yi_str}。")
-
-    if shi_verdict:
-        advice += f" {shi_verdict}"
-    if yanbo:
-        advice += f" 《烟波》：{yanbo}"
-
-    # Yong shen note
-    if ys.get("topic") and ys.get("palace"):
-        advice += (f" 就{ys['topic']}而言，用神（{ys['name'][:4]}）"
-                   f"在{ys['palace']}，格局{'有利' if ys.get('quality') in ('大吉','吉') else '需谨慎'}。")
-
-    return advice
+    parts = []
+    if ys.get("topic"):
+        parts.append(f"所问{ys['topic']}：{ys.get('name', '取用待核')}，落{ys.get('palace') or '待定位'}。")
+    decision = ys.get("decision_model") or {}
+    if decision.get("reason"):
+        parts.append(decision["reason"])
+    for item in ys.get("judgment_dimensions", []):
+        if item.get("text"):
+            parts.append(f"{item.get('dim', '条件')}：{item['text']}")
+    if decision.get("unresolved_conditions"):
+        parts.append("继续核验：" + "；".join(decision["unresolved_conditions"]))
+    parts.append("各宫按具体用事、主客、空墓刑迫及制化逐项合参；不把列表第一宫称为最佳，也不以伏吟、反吟一名概断万事。")
+    return " ".join(parts)

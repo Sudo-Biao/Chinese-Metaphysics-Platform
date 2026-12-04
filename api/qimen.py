@@ -4,18 +4,24 @@ api/qimen.py
 FastAPI router for QiMen DunJia (奇门遁甲) endpoints.
 """
 from fastapi import APIRouter, HTTPException
-from models.common import ApiResponse
-from models.qimen import QimenRequest
+from models.common import ApiResponse, ContractRouter
+from core.consultation.calculations import attach_calculation
+from models.qimen import QimenRequest, QimenZejiRequest
 from core.qimen.algorithm import calculate_qimen
 from core.qimen.analyzer import analyze_qimen
 from core.qimen.purpose_analysis import enrich_qimen_analysis
 
-router = APIRouter(prefix="/qimen", tags=["奇门遁甲"])
+router = ContractRouter(prefix="/qimen", tags=["奇门遁甲"])
 
 
-@router.post("/layout", summary="排盘 — 奇门遁甲布局")
+@router.post("/layout", summary="排盘 — 奇门遁甲布局", response_model=ApiResponse)
 async def get_layout(req: QimenRequest):
     """Calculate a full QiMen DunJia layout with interpretation."""
+    return build_layout_result(req)
+
+
+def build_layout_result(req: QimenRequest):
+    """Same native calculation used for a new plate and for a change of purpose."""
     try:
         layout = calculate_qimen(
             req.year, req.month, req.day, req.hour, req.minute,
@@ -67,7 +73,8 @@ async def get_layout(req: QimenRequest):
                 result["master_synthesis"] = ms
         except Exception as _e:
             from core.log import log_failure; log_failure("qimen", "装配六件套/总汇", _e)
-        return ApiResponse(success=True, data=result)
+        from core.log import ensure_completeness
+        return ApiResponse(success=True, data=attach_calculation(ensure_completeness(result), "qimen", req))
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -78,10 +85,7 @@ async def get_now_layout():
     from datetime import datetime
     now = datetime.now()
     try:
-        layout = calculate_qimen(now.year, now.month, now.day, now.hour, now.minute)
-        result = analyze_qimen(layout)
-        result = enrich_qimen_analysis(result)
-        return ApiResponse(success=True, data=result)
+        return await get_layout(QimenRequest(year=now.year, month=now.month, day=now.day, hour=now.hour, minute=now.minute))
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -111,7 +115,7 @@ async def get_hour_layout(req: QimenRequest):
             result["palaces"] = combined
         except Exception:
             result["palaces"] = result.get("combined", result.get("hour_plate", []))
-        return ApiResponse(success=True, data=result)
+        return ApiResponse(success=True, data=attach_calculation(result, "qimen", req, variant="hour"))
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -119,35 +123,15 @@ async def get_hour_layout(req: QimenRequest):
 @router.get("/hour-now", summary="即时时家奇门排盘")
 async def get_hour_now():
     from datetime import datetime
-    from core.qimen.algorithm import calculate_qimen_hour
     now = datetime.now()
     try:
-        result = calculate_qimen_hour(now.year, now.month, now.day, now.hour, now.minute)
-        # Run analysis on combined palaces
-        try:
-            combined = result.get("combined", result.get("hour_plate", []))
-            layout_for_analysis = {
-                "palaces": combined,
-                "ju_type": result.get("ju_type"),
-                "ju_number": result.get("hour_ju", result.get("day_ju")),
-                "yuan": result.get("yuan"),
-                "datetime": result.get("datetime"),
-            }
-            analysis = analyze_qimen(layout_for_analysis)
-            result["zhifu_analysis"] = analysis.get("zhifu_analysis")
-            result["summary"] = analysis.get("summary", "")
-            result["advice"] = analysis.get("advice", "")
-            result["purpose_analyses"] = analysis.get("purpose_analyses", {})
-            result["palaces"] = combined
-        except Exception:
-            result["palaces"] = result.get("combined", result.get("hour_plate", []))
-        return ApiResponse(success=True, data=result)
+        return await get_hour_layout(QimenRequest(year=now.year, month=now.month, day=now.day, hour=now.hour, minute=now.minute))
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post("/zeji", summary="奇门择吉 — 为某事择日×时辰×方位（与择日打通）")
-async def qimen_zeji(req: dict):
+async def qimen_zeji(req: QimenZejiRequest):
     """
     Body:
       {
@@ -161,11 +145,11 @@ async def qimen_zeji(req: dict):
     try:
         from core.qimen.zeji import select_qimen_times
         result = select_qimen_times(
-            purpose=str(req.get("purpose", "谋事")),
-            year=int(req.get("year")),
-            month=int(req.get("month")),
-            birth_year=req.get("birth_year"),
-            top_n=int(req.get("top_n", 8)),
+            purpose=req.purpose,
+            year=req.year,
+            month=req.month,
+            birth_year=req.birth_year,
+            top_n=req.top_n,
         )
         if not result.get("success"):
             raise HTTPException(status_code=400, detail=result.get("error", "参数有误"))

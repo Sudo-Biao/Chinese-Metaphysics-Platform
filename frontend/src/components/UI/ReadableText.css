@@ -1,0 +1,14 @@
+.readable-text { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.readable-text > p { margin: 0; white-space: pre-wrap; font: inherit; color: inherit; }
+.readable-text > p + p { margin-top: .85em; }
+.readable-text > h4 { margin: 1.2em 0 .5em; font: 600 1em/1.7 var(--font-sans); color: var(--text-primary); }
+.readable-text > :first-child { margin-top: 0; }
+.readable-text > ol, .readable-text > ul { margin: .7em 0; padding-left: 1.5em; }
+.readable-text > ol > li, .readable-text > ul > li { margin: .4em 0; white-space: pre-wrap; }
+.readable-verbatim { margin: .7em 0; white-space: pre-wrap; }
+.readable-text .reading-explicit-list { list-style: none; padding-left: 0; }
+.readable-text .reading-explicit-list > li { display: flex; align-items: baseline; gap: .55em; margin: .55em 0; }
+.reading-list-marker { flex: 0 0 auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.reading-list-content { min-width: 0; white-space: pre-wrap; flex: 1; }
+.reading-list-content > ul, .reading-list-content > ol { margin: .45em 0; padding-left: 1.3em; }
+.reading-list-content > .reading-explicit-list { padding-left: .6em; }

@@ -1,17 +1,21 @@
 """
 main.py
 =======
-中国术数平台 — FastAPI application entry point.
+八卦推演 — FastAPI application entry point.
 
 Run with:
-    uvicorn main:app --host 0.0.0.0 --port 8888 --reload
+    uvicorn main:app --host 127.0.0.1 --port 8888 --reload
 """
-import os
+import logging
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
 from config import settings
 from api.bazi          import router as bazi_router
@@ -25,18 +29,28 @@ from api.models        import router as models_router
 from api.ziwei         import router as ziwei_router
 from api.narration     import router as narration_router
 from api.auth          import router as auth_router
+from api.admin         import router as admin_router
+from api.localization  import router as localization_router
 
 # ─────────────────────────────────────────────────────────────
 # App
 # ─────────────────────────────────────────────────────────────
 
+@asynccontextmanager
+async def lifespan(_app):
+    from knowledge.corpus.public_seed import ensure_public_corpus
+    ensure_public_corpus()
+    yield
+
+
 app = FastAPI(
-    title="中国术数平台 API",
+    lifespan=lifespan,
+    title="八卦推演 API",
     description=(
         "中国传统命理系统后端 API\n\n"
         "涵盖：八字 | 六爻 | 奇门遁甲 | 风水 | 择日 | 知识库"
     ),
-    version="2.0.0",
+    version="2.1.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
@@ -45,15 +59,65 @@ app = FastAPI(
 # CORS
 # ─────────────────────────────────────────────────────────────
 
-# CORS — allow all origins so local dev always works regardless of how
-# the .env was written (JSON array, comma-separated, or missing entirely).
+# The browser client is local by default.  LAN/public deployments must opt in
+# to their exact origins through CORS_ORIGINS; a wildcard is never accepted.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.allowed_cors_origins,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Content-Type", "X-User-Token", "X-Admin-Token",
+        "X-Locale", "X-Translation-Enabled", "X-Show-Original-Classics",
+        "X-LLM-Key", "X-LLM-Provider", "X-LLM-Base-Url",
+        "X-LLM-Model", "X-LLM-Style",
+    ],
 )
+
+_PUBLIC_API_PATHS = {
+    "/api/v1/user/register",
+    "/api/v1/user/login",
+    "/api/v1/i18n/locales",
+    "/api/v1/i18n/detect",
+}
+
+
+@app.middleware("http")
+async def require_authenticated_api(request: Request, call_next):
+    """Require a valid user session for every non-public application API."""
+    path = request.url.path.rstrip("/") or "/"
+    protected = (
+        settings.auth_required
+        and request.method != "OPTIONS"
+        and path.startswith("/api/v1/")
+        and path not in _PUBLIC_API_PATHS
+        and not path.startswith("/api/v1/admin/")
+    )
+    if protected:
+        from core.user_db import get_user_by_token
+
+        token = request.headers.get("X-User-Token", "").strip()
+        if not token or not get_user_by_token(token):
+            return JSONResponse(
+                status_code=401,
+                content={
+                    "success": False, "message": "请先登录", "detail": "请先登录",
+                    "data": None, "errors": ["请先登录"],
+                },
+                headers={"Cache-Control": "no-store"},
+            )
+    response = await call_next(request)
+    # Custom session headers are not HTTP Authorization; shared caches must
+    # never reuse account/model/locale responses across clients.
+    if path.startswith('/api/v1/'):
+        cache_policy = response.headers.get('Cache-Control', '')
+        directives = {part.strip().split('=', 1)[0].lower() for part in cache_policy.split(',')}
+        if 'no-store' not in directives:
+            response.headers['Cache-Control'] = (cache_policy + ', ' if cache_policy else '') + 'no-store'
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    return response
 
 # ─────────────────────────────────────────────────────────────
 # Routers
@@ -70,26 +134,28 @@ app.include_router(models_router,     prefix="/api/v1")
 app.include_router(ziwei_router,      prefix="/api/v1")
 app.include_router(auth_router,       prefix="/api/v1")
 app.include_router(narration_router,  prefix="/api/v1")
+app.include_router(admin_router,       prefix="/api/v1", include_in_schema=False)
+app.include_router(localization_router, prefix="/api/v1")
 
-# ─────────────────────────────────────────────────────────────
-# Frontend static hosting (production / cloud deployment)
-#
-# If the frontend has been built (frontend/dist exists), we serve
-# it from the SAME process/port as the API — convenient for cloud
-# platforms that only expose a single port. Run `npm run build`
-# inside frontend/ before starting the server to enable this.
-# In local dev (no dist/ folder) this is a no-op and "/" falls
-# back to the JSON status response below.
-# ─────────────────────────────────────────────────────────────
+# The operations console is hosted by the backend and intentionally has no
+# link, route, import or build dependency in the public React application.
+_ADMIN_CONSOLE_DIR = Path(__file__).resolve().parent / "admin_console"
+app.mount("/admin-assets", StaticFiles(directory=_ADMIN_CONSOLE_DIR), name="admin-assets")
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-FRONTEND_DIST = os.path.join(_HERE, "frontend", "dist")
-_has_frontend = os.path.isdir(FRONTEND_DIST) and os.path.isfile(os.path.join(FRONTEND_DIST, "index.html"))
 
-if _has_frontend:
-    _assets_dir = os.path.join(FRONTEND_DIST, "assets")
-    if os.path.isdir(_assets_dir):
-        app.mount("/assets", StaticFiles(directory=_assets_dir), name="frontend-assets")
+@app.get("/admin", include_in_schema=False)
+@app.get("/admin/", include_in_schema=False)
+async def admin_console():
+    return FileResponse(
+        _ADMIN_CONSOLE_DIR / "index.html",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Frame-Options": "DENY",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'",
+        },
+    )
 
 # ─────────────────────────────────────────────────────────────
 # Root + health check
@@ -97,30 +163,26 @@ if _has_frontend:
 
 @app.get("/", tags=["系统"])
 async def root():
-    if _has_frontend:
-        return FileResponse(os.path.join(FRONTEND_DIST, "index.html"))
+    from core.consultation.modules import public_modules
     return {
-        "name":    "中国术数平台 API",
-        "version": "2.0.0",
+        "name":    "八卦推演 API",
+        "version": app.version,
         "status":  "running",
         "docs":    "/docs",
-        "modules": ["八字", "六爻", "奇门遁甲", "风水", "择日", "知识库", "AI命理顾问"],
+        "modules": [module['name'] for module in public_modules()],
     }
 
 
 @app.get("/health", tags=["系统"])
 async def health():
-    # 优先反映云平台实际注入的运行端口（$PORT），没有则回退到 config 默认值，
-    # 避免 /health 显示的端口和 uvicorn 实际监听端口不一致造成误导。
-    runtime_port = int(os.environ.get("PORT", settings.app_port))
+    from core.consultation.modules import public_modules
     return {
         "success": True,
         "data": {
             "status": "ok",
-            "version": "2.1.0",
-            "modules": ["bazi", "liuyao", "qimen", "fengshui", "date_selection", "knowledge"],
-            "port": runtime_port,
-            "frontend_hosted": _has_frontend,
+            "version": app.version,
+            "modules": [module['id'] for module in public_modules()],
+            "port": settings.app_port,
         },
         "message": "运行正常",
     }
@@ -130,30 +192,60 @@ async def health():
 # Global error handler
 # ─────────────────────────────────────────────────────────────
 
-@app.exception_handler(Exception)
-async def global_error_handler(request, exc):
+def _error_message(detail, fallback: str) -> str:
+    if isinstance(detail, str) and detail.strip():
+        return detail.strip()
+    if isinstance(detail, list):
+        messages = [str(item.get("msg", "")) if isinstance(item, dict) else str(item) for item in detail]
+        joined = "；".join(item for item in messages if item)
+        if joined:
+            return joined
+    return fallback
+
+
+@app.exception_handler(HTTPException)
+async def http_error_handler(request: Request, exc: HTTPException):
+    message = _error_message(exc.detail, "请求失败")
     return JSONResponse(
-        status_code=500,
-        content={"success": False, "message": str(exc), "data": None},
+        status_code=exc.status_code,
+        content={
+            "success": False,
+            "message": message,
+            "detail": jsonable_encoder(exc.detail),
+            "data": None,
+            "errors": [message],
+        },
+        headers=exc.headers,
     )
 
 
-# ─────────────────────────────────────────────────────────────
-# SPA fallback — MUST be the last route registered.
-# Serves any unmatched GET path from the built frontend so that
-# deep links / browser refreshes on client-side routes (e.g.
-# /bazi, /qimen, /settings) work correctly instead of 404ing.
-# API routes, /docs, /health etc. are matched above and take
-# priority, so this only ever catches frontend page paths.
-# ─────────────────────────────────────────────────────────────
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    details = jsonable_encoder(exc.errors())
+    message = _error_message(details, "输入参数校验失败")
+    return JSONResponse(
+        status_code=422,
+        content={
+            "success": False,
+            "message": message,
+            "detail": details,
+            "data": None,
+            "errors": [message],
+        },
+    )
 
-if _has_frontend:
-    @app.get("/{full_path:path}", include_in_schema=False)
-    async def spa_fallback(full_path: str):
-        candidate = os.path.join(FRONTEND_DIST, full_path)
-        if os.path.isfile(candidate):
-            return FileResponse(candidate)
-        return FileResponse(os.path.join(FRONTEND_DIST, "index.html"))
+@app.exception_handler(Exception)
+async def global_error_handler(request, exc):
+    logging.getLogger("bagua.api").exception(
+        "Unhandled API error on %s %s", request.method, request.url.path, exc_info=exc
+    )
+    return JSONResponse(
+        status_code=500,
+        content={
+            "success": False, "message": "服务内部错误", "detail": "服务内部错误",
+            "data": None, "errors": ["服务内部错误"],
+        },
+    )
 
 
 # ─────────────────────────────────────────────────────────────

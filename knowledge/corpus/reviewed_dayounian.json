@@ -1,0 +1,14 @@
+{
+  "schema_version":1,
+  "policy":"依诸暨图书馆藏乾隆刻本影印对读八句，断句为编辑所加。仅校核本篇及固定起卦后的序列；不据此认定另一书同文、起卦规则相同或人事断验。",
+  "sections":[{
+    "id":"yangzhai-sanyao-dayounian", "work_id":"yangzhai-sanyao","title":"阳宅三要","chapter":"卷一·大游年歌",
+    "source_id":"yangzhai-sanyao-qianlong","file_key":"volume-1","source_sha256":"7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+    "modules":["yangzhai","fengshui"],"section_complete":true,"pdf_pages":[36],"printed_leaves":["卷一·三"],
+    "attribution":"诸暨图书馆藏《阳宅三要》清乾隆刻本，第一册影印第36页，右起纵读；标点为编辑整理。",
+    "boundary":"大遊年歌起，至兌生禍延絕六五天止；副题又名八門套九星。下一篇乾門九星斷不并入。",
+    "topics":["大游年歌","八门套九星","游年歌诀"],
+    "variant_notes":["原篇谈八门；只有在起卦已分别确定时，才可比较同一起点的七个后继方位。坐山定宅、个人年命取卦不由这首歌证明。"],
+    "text":"大遊年歌　又名八門套九星\n乾六天五禍絕延生。坎五天生延絕禍六。\n艮六絕禍生延天五。震延生禍絕五天六。\n巽天五六禍生絕延。離六五絕延禍生天。\n坤天延絕生禍五六。兌生禍延絕六五天。"
+  }]
+}

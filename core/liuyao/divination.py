@@ -6,7 +6,7 @@ Now self-contained — no missing file imports. (B-02 fixed)
 """
 from __future__ import annotations
 import random
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from typing import List, Tuple, Dict, Any, Optional
 
 from core.constants import YaoType, LineType, yaotype_to_line, is_changing, TRIGRAMS
@@ -95,10 +95,8 @@ def coin_divination(yao_values: Optional[List[int]] = None) -> Dict[str, Any]:
 
     If yao_values provided (list of 6 ints 6/7/8/9), use directly.
     """
-    if yao_values and len(yao_values) == 6:
-        _map = {6: YaoType.LAO_YIN, 7: YaoType.SHAO_YANG,
-                8: YaoType.SHAO_YIN, 9: YaoType.LAO_YANG}
-        yaos = [_map[v] for v in yao_values]
+    if yao_values is not None:
+        yaos = _explicit_yaos(yao_values)
     else:
         yaos = []
         for _ in range(6):
@@ -136,15 +134,18 @@ def time_divination(dt: Optional[datetime] = None) -> Dict[str, Any]:
     年支序：子1、丑2、寅3、卯4、辰5、巳6、午7、未8、申9、酉10、戌11、亥12
     时辰序：子1、丑2、寅3、卯4、辰5、巳6、午7、未8、申9、酉10、戌11、亥12
     
-    （旧版用公历年/24小时制，是误用；古书严格按农历干支起卦。）
+    这里只实现该篇的起卦取数，不是完整的梅花体用、互卦与外应断法。
+    闰月取本月数、子初仍按民用日期取农历日是本实现口径，不冒称各派一致。
     """
     if dt is None:
-        dt = datetime.now()
+        dt = datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None)
+    elif dt.tzinfo is not None:
+        dt = dt.astimezone(timezone(timedelta(hours=8))).replace(tzinfo=None)
     
     # 用农历 + 时辰序号（古法）
     try:
         from lunar_python import Solar
-        sol = Solar.fromYmdHms(dt.year, dt.month, dt.day, dt.hour, dt.minute or 0, 0)
+        sol = Solar.fromYmdHms(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second)
         lunar = sol.getLunar()
         year_branch = lunar.getYearZhi()
         # 年支 → 序数（子1...亥12）
@@ -158,15 +159,51 @@ def time_divination(dt: Optional[datetime] = None) -> Dict[str, Any]:
             h_num = 1
         else:
             h_num = ((dt.hour + 1) // 2) % 12 + 1
-    except Exception:
-        # 回退到公历（仅当 lunar-python 不可用）
-        y_num, m, d, h_num = dt.year, dt.month, dt.day, dt.hour or 1
+    except Exception as exc:
+        raise ValueError('农历转换失败，未起卦；不能以公历年月日代替所选取数法') from exc
 
     upper_num = (y_num + m + d) % 8 or 8
     lower_num = (y_num + m + d + h_num) % 8 or 8
     change_pos = (y_num + m + d + h_num) % 6 or 6  # 1-based
 
-    # Find trigram names by King-Wen number
+    result = _numbered_cast('time', upper_num, lower_num, change_pos)
+    result['casting'] = {
+        'method': 'time', 'label': '年月日時起例取数',
+        'source': '《梅花易数》卷一·年月日時起例（电子转录本，非本次逐页校勘）',
+        'source_url': 'https://zh.wikisource.org/wiki/梅花易數/卷一',
+        'input_time': dt.isoformat(), 'year_branch_number': y_num,
+        'lunar_month': m, 'lunar_day': d, 'hour_branch_number': h_num,
+        'is_leap_month': lunar.getMonth() < 0,
+        'upper_number': upper_num, 'lower_number': lower_num, 'changing_position': change_pos,
+        'note': '起卦取数与后续纳甲解读分层；本页不提供完整梅花体用断法。闰月取本月数，子初按民用日期取农历日，时间为UTC+8。',
+    }
+    return result
+
+
+def number_divination(numbers: List[int]) -> Dict[str, Any]:
+    """Keep the existing three-number convention explicit, not an ancient rule.
+
+    The inspected 卷一 has 年月日時、物數、聲音、丈尺 etc. distinct examples;
+    they do not establish this UI's arbitrary-three-number formula. Preserve the
+    functionality without claiming it is a verified original-text method.
+    """
+    if len(numbers) != 3 or any(type(n) is not int or not 1 <= n <= 999 for n in numbers):
+        raise ValueError('数字输入须为三个1至999之间的整数')
+    n1, n2, n3 = numbers
+    upper, lower, moving = n1 % 8 or 8, n2 % 8 or 8, sum(numbers) % 6 or 6
+    result = _numbered_cast('number', upper, lower, moving)
+    result['casting'] = {
+        'method': 'number', 'label': '三数输入（项目约定）', 'numbers': list(numbers),
+        'upper_number': upper, 'lower_number': lower, 'changing_position': moving,
+        'formula': '第一数除8取上卦；第二数除8取下卦；三数之和除6取动爻，整除取8或6。',
+        'classical_rule_verified': False,
+        'note': '这是项目沿用的三数输入约定，未以完整原典证成，不署为梅花易数原法；后续仅按纳甲框架分析所成六爻。',
+    }
+    return result
+
+
+def _numbered_cast(method: str, upper_num: int, lower_num: int, change_pos: int) -> Dict[str, Any]:
+    # 乾一兑二离三震四巽五坎六艮七坤八；与文王六十四卦序不同。
     from core.constants import KING_WEN_TRIGRAM
     upper_name = KING_WEN_TRIGRAM[upper_num]
     lower_name = KING_WEN_TRIGRAM[lower_num]
@@ -189,12 +226,27 @@ def time_divination(dt: Optional[datetime] = None) -> Dict[str, Any]:
             yt = YaoType.SHAO_YANG if line == LineType.YANG else YaoType.SHAO_YIN
         yaos.append(yt)
 
-    return _make_result("time", yaos)
+    return _make_result(method, yaos)
 
 
 def manual_divination(yao_values: List[int]) -> Dict[str, Any]:
     """Accept 6 explicit yao values (6/7/8/9) from bottom to top."""
-    return coin_divination(yao_values)
+    return _make_result("manual", _explicit_yaos(yao_values))
+
+
+def _explicit_yaos(yao_values: List[int]) -> List[YaoType]:
+    """Validate and convert six explicit numeric yao values."""
+    if len(yao_values) != 6:
+        raise ValueError("必须提供六个爻值")
+    value_map = {
+        6: YaoType.LAO_YIN,
+        7: YaoType.SHAO_YANG,
+        8: YaoType.SHAO_YIN,
+        9: YaoType.LAO_YANG,
+    }
+    if any(value not in value_map for value in yao_values):
+        raise ValueError("爻值只允许 6、7、8、9")
+    return [value_map[value] for value in yao_values]
 
 
 # ─────────────────────────────────────────────────────────────

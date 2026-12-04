@@ -5,12 +5,27 @@ Utilities for working with the 60-cycle GanZhi (干支) system.
 Pure functions — no side effects, no I/O.
 """
 from typing import Tuple
-from datetime import date as _date
+from datetime import date as _date, datetime, timedelta, timezone
 from core.constants import TIANGAN, DIZHI, TIANGAN_INDEX, DIZHI_INDEX
 
 # Reference constants also exported for other modules
 _REF_DATE    = _date(1900, 1, 1)
 _REF_DAY_IDX = 10   # 1900-01-01 = 甲戌 = index 10
+
+
+def solar_year_number_at(dt: datetime) -> int:
+    """项目节令年：UTC+8 的实际立春界，不以公历元旦或春节代替。"""
+    from .solar_terms import lichun_of_year
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone(timedelta(hours=8))).replace(tzinfo=None)
+    boundary = lichun_of_year(dt.year)
+    if boundary is None:
+        raise ValueError('缺少立春时刻，不能用公历年份代定节令年')
+    return dt.year - int(dt < boundary)
+
+
+def year_ganzhi_at(dt: datetime) -> Tuple[str, str]:
+    return ganzhi_from_index(solar_year_number_at(dt) - 1984)
 
 
 def ganzhi_index(tiangan: str, dizhi: str) -> int:

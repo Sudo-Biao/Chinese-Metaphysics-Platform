@@ -12,6 +12,15 @@ const COLS = [
   { k:'hour_pillar',  cap:'时',     key:'时' },
 ]
 
+function PlateRow({ label, cols, render }) {
+  return (
+    <>
+      <div className="gv-sz-lbl">{label}</div>
+      {cols.map(c => render(c))}
+    </>
+  )
+}
+
 export default function BaziSizhuPlate({ chart }) {
   if (!chart) return null
   const cols = COLS.map(c => ({ ...c, p: chart[c.k] })).filter(c => c.p)
@@ -41,13 +50,6 @@ export default function BaziSizhuPlate({ chart }) {
   const tiaohou = chart.tiaohou || {}
   const tiaohouVerdict = (tiaohou && tiaohou.available) ? (tiaohou.verdict || '') : ''
 
-  const Row = ({ label, render }) => (
-    <>
-      <div className="gv-sz-lbl">{label}</div>
-      {cols.map(c => render(c))}
-    </>
-  )
-
   return (
     <div className="gv-plate">
       <div className="gv-sec-bar">
@@ -64,46 +66,50 @@ export default function BaziSizhuPlate({ chart }) {
         ))}
 
         {/* 主星 */}
-        <Row label="主星" render={c => (
+        <PlateRow cols={cols} label="主星" render={c => (
           <div key={c.k} className="gv-sz-c">
             {c.day ? <span className="gv-day-em">日元</span> : (c.p.shishen_gan || '—')}
           </div>
         )} />
 
         {/* 天干 */}
-        <Row label="天干" render={c => (
+        <PlateRow cols={cols} label="天干" render={c => (
           <div key={c.k} className={`gv-sz-c gan ${WX[c.p.wuxing_gan] || ''}`}>{c.p.tiangan}</div>
         )} />
 
         {/* 地支 */}
-        <Row label="地支" render={c => (
+        <PlateRow cols={cols} label="地支" render={c => (
           <div key={c.k} className={`gv-sz-c zhi ${WX[c.p.wuxing_zhi] || ''}`}>{c.p.dizhi}</div>
         )} />
 
         {/* 五行标 */}
-        <Row label="" render={c => (
+        <PlateRow cols={cols} label="" render={c => (
           <div key={c.k} className="gv-sz-c">
             <span className="gv-wxg">{c.p.wuxing_gan}·{c.p.wuxing_zhi}</span>
           </div>
         )} />
 
         {/* 藏干 */}
-        <Row label="藏干" render={c => (
+        <PlateRow cols={cols} label="藏干" render={c => (
           <div key={c.k} className="gv-sz-c ss">{(c.p.canggan || []).join(' ') || '—'}</div>
         )} />
 
         {/* 副星 */}
-        <Row label="副星" render={c => (
-          <div key={c.k} className="gv-sz-c">{c.p.shishen_zhi || '—'}</div>
+        <PlateRow cols={cols} label="副星" render={c => (
+          <div key={c.k} className="gv-sz-c">
+            {c.p.canggan_shishen?.length
+              ? c.p.canggan_shishen.map(item => <span key={item.stem} style={{ display:'block' }}>{item.stem} · {item.shishen}</span>)
+              : (c.p.shishen_zhi || '—')}
+          </div>
         )} />
 
         {/* 纳音 */}
-        <Row label="纳音" render={c => (
+        <PlateRow cols={cols} label="纳音" render={c => (
           <div key={c.k} className="gv-sz-c dim">{c.p.nayin || '—'}</div>
         )} />
 
         {/* 神煞 */}
-        <Row label="神煞" render={c => {
+        <PlateRow cols={cols} label="神煞" render={c => {
           const names = shByPillar[c.key] || []
           return <div key={c.k} className="gv-sz-c shensha">{names.length ? names.join(' ') : '—'}</div>
         }} />
@@ -116,8 +122,11 @@ export default function BaziSizhuPlate({ chart }) {
             {pattern && <span className="em">{pattern}</span>}
             {dm && <span> · 日主{dm}{monthZhi ? `生于${monthZhi}月` : ''}</span>}
           </div>
-          {patternDesc && <p>{patternDesc}</p>}
-          {tiaohouVerdict && <p style={{ marginTop:'0.5rem', color:'var(--gv-ink-3)' }}>{tiaohouVerdict}</p>}
+          {(patternDesc || tiaohouVerdict) && <details>
+            <summary>格局与调候说明</summary>
+            {patternDesc && <p>{patternDesc}</p>}
+            {tiaohouVerdict && <p style={{ marginTop:'0.5rem', color:'var(--gv-ink-3)' }}>{tiaohouVerdict}</p>}
+          </details>}
         </div>
         <div className="gv-wx-dist">
           <div className="gv-wd-cap">五行 · 干支</div>

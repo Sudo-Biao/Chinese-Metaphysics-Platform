@@ -5,7 +5,7 @@ LUOSHU = [5, 6, 7, 8, 9, 1, 2, 3, 4]
 
 
 def _xk(sitting, year):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app).post("/api/v1/fengshui/xuankong",
         json={"sitting_mountain": sitting, "year": year}).json()["data"]

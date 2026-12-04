@@ -39,7 +39,8 @@ export function initCanvas(canvas, W, H) {
   canvas.width = W * 2
   canvas.height = H * 2
   canvas.style.width = W + 'px'
-  canvas.style.height = H + 'px'
+  canvas.style.height = 'auto'
+  canvas.style.aspectRatio = `${W} / ${H}`
   const ctx = canvas.getContext('2d')
   ctx.scale(2, 2)
   ctx.fillStyle = PAPER
@@ -76,10 +77,10 @@ export function drawHeader(ctx, { x, y, W, seal, glyph, title, subtitle }) {
   ctx.fillStyle = VERMILION
   ctx.font = `600 11px ${SERIF}`
   ctx.textAlign = 'right'
-  ctx.fillText('中国术数平台', x + W, y + 12)
+  ctx.fillText('八卦推演', x + W, y + 12)
   ctx.fillStyle = INK_4
   ctx.font = `9px ${MONO}`
-  ctx.fillText('CHINESE METAPHYSICS', x + W, y + 24)
+  ctx.fillText('BAGUA METAPHYSICS', x + W, y + 24)
   ctx.textAlign = 'left'
 
   return y + 50
@@ -116,36 +117,39 @@ export function drawParagraph(ctx, x, y, text, maxWidth, opts = {}) {
   if (!text) return y
   const size = opts.size || 12
   const lineHeight = opts.lineHeight || size * 1.85
-  const maxLines = opts.maxLines || 4
+  const maxLines = Math.max(0, Math.floor(opts.maxLines ?? 4))
+  if (!maxLines || maxWidth <= 0) return y
   ctx.fillStyle = opts.color || INK_2
   ctx.font = `${opts.weight || 400} ${size}px ${SERIF}`
   ctx.textAlign = 'left'
 
-  const chars = String(text).split('')
-  let line = ''
-  let cy = y
-  let lines = 0
-  for (let i = 0; i < chars.length; i++) {
-    const test = line + chars[i]
-    if (ctx.measureText(test).width > maxWidth && line) {
-      ctx.fillText(line, x, cy)
-      line = chars[i]
-      cy += lineHeight
-      lines++
-      if (lines >= maxLines - 1) {
-        // 最后一行截断加省略号
-        let rest = chars.slice(i).join('')
-        while (ctx.measureText(line + rest + '…').width > maxWidth && rest.length > 0) {
-          rest = rest.slice(0, -1)
-        }
-        ctx.fillText(line + rest + (rest.length < chars.slice(i).join('').length ? '…' : ''), x, cy)
-        return cy + lineHeight
-      }
-    } else {
-      line = test
+  const rows = []
+  // Keep explicit paragraph/line breaks and Unicode code points intact.
+  for (const paragraph of String(text).replace(/\r\n?/g, '\n').split('\n')) {
+    let line = ''
+    for (const char of Array.from(paragraph)) {
+      if (line && ctx.measureText(line + char).width > maxWidth) {
+        const previous = Array.from(line)
+        // Avoid a closing mark stranded at the beginning of an auto-wrapped line.
+        if (previous.length > 1 && (/[，。！？；：、）》」』】]/u.test(char) || /[（《「『【]/u.test(previous.at(-1)))) {
+          const carry = previous.pop()
+          rows.push(previous.join('')); line = carry + char
+        } else { rows.push(line); line = char }
+      } else line += char
     }
+    rows.push(line)
   }
-  if (line) { ctx.fillText(line, x, cy); cy += lineHeight }
+  const visible = rows.slice(0, maxLines)
+  if (rows.length > maxLines) {
+    const final = Array.from(visible.at(-1))
+    while (final.length && ctx.measureText(final.join('') + '…').width > maxWidth) final.pop()
+    visible[visible.length - 1] = ctx.measureText('…').width <= maxWidth ? final.join('') + '…' : ''
+  }
+  let cy = y
+  for (const line of visible) {
+    if (line) ctx.fillText(line, x, cy)
+    cy += lineHeight
+  }
   return cy
 }
 
@@ -187,7 +191,7 @@ export function drawFooter(ctx, W, H, moduleLabel, margin = 24) {
   ctx.fillText('观天之道，执天之行 · 穷理尽性以至于命', W / 2, H - 28)
   ctx.fillStyle = INK_4
   ctx.font = `9px ${SANS}`
-  ctx.fillText(`${new Date().toLocaleDateString()} · 中国术数平台 · ${moduleLabel}`, W / 2, H - 14)
+  ctx.fillText(`${new Date().toLocaleDateString()} · ${moduleLabel}节选 · 完整条件请查看分析页`, W / 2, H - 14)
   ctx.textAlign = 'left'
 }
 

@@ -51,17 +51,22 @@ def test_ru_mu_chong_mu():
 
 
 def test_hua_jin_shen():
-    """化进神 → 应于进神之支：寅化卯。"""
-    b, t, _ = _primary_branch(
+    """化进不能只保留变爻：完整章的逢值、逢合与填实须分别保留。"""
+    _, _, result = _primary_branch(
         [_yao("子孙", "寅", "相", is_changing=True, changed_branch="卯")], "子孙")
-    assert b == "卯" and t == "化进神日"
+    records = [c for c in result['candidates'] if c['type'] == '化进神日']
+    assert {c['branch'] for c in records} == {'寅', '亥', '卯'}
+    assert all(not c['condition_record']['outcome_established'] for c in records)
 
 
 def test_hui_tou_sheng():
-    """化回头生 → 冲化神之日事成：戌化午，子冲午。"""
-    b, t, _ = _primary_branch(
+    """应期总注须合大象，不能把冲生神一律改写为事成。"""
+    _, _, result = _primary_branch(
         [_yao("父母", "戌", "休", is_changing=True, changed_branch="午")], "父母")
-    assert b == "子" and t == "冲化神日"
+    assert not any(c['type'] == '冲化神日' for c in result['candidates'])
+    changed = next(c for c in result['candidates'] if c['type'] == '变爻逢值')
+    assert changed['branch'] == '午'
+    assert '不能单凭' in changed['principle']
 
 
 def test_dates_are_future_and_real():

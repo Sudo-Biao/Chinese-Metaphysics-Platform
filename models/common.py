@@ -7,6 +7,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from enum import Enum
+from fastapi import APIRouter
 
 
 class WuXing(str, Enum):
@@ -54,3 +55,22 @@ class ApiResponse(BaseModel):
     data:    Any  = None
     message: str  = ""
     errors:  List[str] = Field(default_factory=list)
+
+
+class ContractRouter(APIRouter):
+    """Expose the standard response envelope in OpenAPI unless overridden."""
+
+    def get(self, path: str, *, response_model=ApiResponse, **kwargs):
+        return super().get(path, response_model=response_model, **kwargs)
+
+    def post(self, path: str, *, response_model=ApiResponse, **kwargs):
+        return super().post(path, response_model=response_model, **kwargs)
+
+    def put(self, path: str, *, response_model=ApiResponse, **kwargs):
+        return super().put(path, response_model=response_model, **kwargs)
+
+    def patch(self, path: str, *, response_model=ApiResponse, **kwargs):
+        return super().patch(path, response_model=response_model, **kwargs)
+
+    def delete(self, path: str, *, response_model=ApiResponse, **kwargs):
+        return super().delete(path, response_model=response_model, **kwargs)

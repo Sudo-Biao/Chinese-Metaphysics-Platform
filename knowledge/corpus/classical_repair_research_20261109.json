@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-09",
+  "scope": "超接置闰连续历序、相关专书篇章校录、八字透藏与答文证据链；附带修复检出之季节表、司事起算及交节时刻错误",
+  "expert_approval": false,
+  "all_methods_completed": false,
+  "whole_books_collated": false,
+  "model_comparison": {
+    "official_api_reference": "https://api-docs.deepseek.com/api/list-models/",
+    "models_tested": ["deepseek-flash", "deepseek-v4-pro"],
+    "scope": "同一合成八字问题及公开篇章对照；实际完成与失败状态见独立实测报告。默认流程梳理为Flash、答文/修订/复核已为Pro，显式全角色Pro对照只改变梳理角色；顶层model不是全部角色模型，须查逐次调用记录。没有因模型名称而赋予专业认证，也未更改全局模型设置。",
+    "review_capacity_reference": "https://api-docs.deepseek.com/api/create-chat-completion/",
+    "review_capacity_repair": "Pro复核在16000-token上限发生无JSON截断，现对该角色单独采用32768-token/360秒上限。对同一冻结草稿单次复核返回rejected，发现具体事实未绑定与引文释义越界；不发布、不改原报告，不当作完整流程通过。"
+  },
+  "policy": "原文、异本、程序化解释、计算事实、AI解说分层保存。自动检查与AI复核均不是专家审定，更不能证明术数的现实预测效力。前次报告不覆盖；后续发现可撤销通过评价。",
+  "sources": [
+    {
+      "id": "xieji-1741-v35",
+      "title": "钦定协纪辨方书·卷三十五",
+      "edition": "清乾隆六年（1741）武英殿刻本，天津图书馆藏；第23册",
+      "url": "https://commons.wikimedia.org/wiki/File:NLC892-GBZX0301011955-285037_欽定協紀辨方書_三十六卷_第23冊.pdf",
+      "catalog_revision": "1108678048",
+      "local_pdf": "knowledge/corpus/data/scans/xieji-wuyingdian-1741-v35/volume-35.pdf",
+      "sha256": "e8058dfffa92fc4daed7d628aa6fb862c0eb384c6030c9c2c224f085b35bfe0c",
+      "reviewed_pdf_pages": [54, 55, 56, 57, 58, 59],
+      "use": "连续转录八门九星定例歌、编者按语、阳一乙丑与阴九丙寅文字例；二至前置闰及定气远近判据。",
+      "limits": "本次收录卷三十五，不是36卷武英殿整部齐备；四幅圆图已另作逐格结构化转录，仍保留阳一甲子震宫柱字的图文冲突，不称全书已校。",
+      "text_manifest": "knowledge/corpus/reviewed_qimen_sections.json"
+    },
+    {
+      "id": "xieji-siku-electronic",
+      "title": "协纪辨方书·卷三十五（四库电子录文对读）",
+      "url": "https://www.shidianguji.com/zh/book/SK1619/chapter/1l9lm1lgevsir",
+      "use": "平气正授例与定气七日前、八日后等远近判据分别阅读；九宫飞布与八宫顺转异说保留。",
+      "variant": "既有四库电子录文为甲巳日；1741影印本此处可辨为甲己日。本项目登记独立见证，未改写四库文件，不建立己巳通用替换。"
+    },
+    {
+      "id": "gutu-708",
+      "title": "钦定古今图书集成·艺术典·第708卷",
+      "url": "https://zh.wikisource.org/zh/欽定古今圖書集成/博物彙編/藝術典/第708卷",
+      "use": "万历己丑大雪、闰奇及冬至所列甲己符头序列，核对重复三元和15日长度。",
+      "limits": "测试将干支序列移置到合成公历锚点，只验证源文相对次序，不冒称完成明代历日换算；源文日数疑点未擅改。"
+    },
+    {
+      "id": "dunjia-yanyi-alternative",
+      "title": "遁甲演义·超神接气与置闰",
+      "urls": ["https://zh.wikisource.org/zh-hant/遁甲演義", "https://zh.wikisource.org/zh/遁甲演義_(四庫全書本)/卷1"],
+      "use": "对读超九、十、十一日及芒种大雪节点，作为异法，不与协纪定气最近上元阈值拼成一个算法。",
+      "limits": "不同页面编排与章次不可相互冒认；古例数字异常须保留。平气历元和完整历史历谱尚未独立实现核验。"
+    },
+    {
+      "id": "zhouyi-hanshu",
+      "title": "胡煦·周易函书约存·遁甲论述",
+      "url": "https://www.shidianguji.com/zh/book/SK0144/chapter/1l9rkicz3fdbf",
+      "use": "对照机械半年超接、置闰推算的批评，避免把周期结构测试当作无争议古法。"
+    },
+    {
+      "id": "qiongtong-1926",
+      "title": "滴天髓·穷通宝鉴（1926年文明书局本）·穷通宝鉴四、五、六月辛金",
+      "url": "https://commons.wikimedia.org/wiki/File:NLC416-07jh011206-4922_滴天髓·窮通寶鑑_第2卷.pdf",
+      "catalog_revision": "1183781062",
+      "local_pdf": "knowledge/corpus/data/scans/ditian-qiongtong-1926/volume-2.pdf",
+      "sha256": "a64fa0d6ec4bfea80fafbcaa230bc65f476bf1efabca232934992bac4eb3f7f2",
+      "reviewed_pdf_pages": [71, 72],
+      "use": "保留三个月份完整篇文、跨页命例和制约；五月己壬兼用，壬己两透、支见癸、壬癸得地等分项，不用存在某干代替满足条件。",
+      "variants": ["本底本五月命例为用午宫丁己、又透甲木、中书，不拼接网络其他版本。", "六月不可见甲、己出反作平人按本底本保留；不把甲设为无条件固定辅用。"],
+      "limits": "只复核这些篇章，不称十干十二月全部逐字校勘。"
+    },
+    {
+      "id": "ziping-1926",
+      "title": "渊海子平·子平真诠（1926年文明书局本）·论用神、论用神成败救应、论偏官格",
+      "url": "https://commons.wikimedia.org/wiki/File:NLC416-13jh002326-46443_淵海子平_子平真詮_第2卷.pdf",
+      "catalog_revision": "752877821",
+      "local_pdf": "knowledge/corpus/data/scans/yuanhai-ziping-1926/volume-2.pdf",
+      "sha256": "b1ac0a7dd4dc260647b65bd9338ad815fc0855d78e0ea01ed428237b28eb61c8",
+      "reviewed_pdf_pages": [23, 24, 25, 26, 57, 58, 59],
+      "use": "三篇完整转录，支持月令、顺逆用与成败救应分层阅读。论偏官格补齐食制、用印、用财的相反前提、命例和官杀去留，不能把食神与印同时出现算成两个利好。",
+      "limits": "助手目视复核，不等于全本或专家校勘。"
+    },
+    {
+      "id": "sanche-seasonal",
+      "title": "三车一览命书详论·卷一·论五行旺相休囚死及前后文",
+      "url": "https://www.shidianguji.com/book/SDZJ0478/chapter/1lcpfztgs6fje",
+      "use": "校正午月金死、水囚的四时背景，撤除无出处的所谓藏干气势派；同篇六月土旺另列，不能把四时概览视为每日司令。",
+      "limits": "电子正文对读，未列为影印校录篇章；不把纳音例证直接挪作子平日主判决。"
+    },
+    {
+      "id": "sanming-month-command",
+      "title": "三命通会·卷二·论人元司事、论五行旺相休囚死并寄生十二宫",
+      "url": "https://www.shidianguji.com/book/SK1610/chapter/1kf5v6o9by5o3",
+      "pinned_text": "https://github.com/kanripo/KR3g0042/blob/efe780a4f6fd835f4e2d769ffc8f79b7099db3b1/KR3g0042_002.txt",
+      "edition_id": "sanming-tonghui-kanripo-kr3g0042",
+      "text_sha256": "09b116742d5a19206f92b5b8f4f8710c619684648dcec8fc92086769149fbf37",
+      "use": "完整读两篇并登记原题头边界。首段分日、玉井异表及醉醒子批评均保留；不从相互有异的表中挑数拼装。四库电子原录不改，实际分日比较已明确切换至下面独立明万历影印见证的首段。",
+      "limits": "四库电子录文的巳土、水因等原字不因另一版本而静默改写。未完成四库自身影印核字。"
+    },
+    {
+      "id": "sanming-wanli-v2-upper",
+      "title": "三命通会·卷二上·论人元司事",
+      "edition": "明万历刻本，国家图书馆藏善本17605，第3册",
+      "url": "https://commons.wikimedia.org/wiki/File:NLC892-411999029701-67186_三命通會_第3冊.pdf",
+      "catalog_revision": "1207461157",
+      "local_pdf": "knowledge/corpus/data/scans/sanming-wanli-v2-upper/volume-2-upper.pdf",
+      "sha256": "112084f6f463038285d87c477a6f80527d44a3e3d4d16a5e0ecfb24159f320d2",
+      "reviewed_pdf_pages": [26, 27, 28, 29],
+      "text_manifest": "knowledge/corpus/reviewed_sanming_sections.json",
+      "use": "整篇转录首段、玉井表与醉醒子批评。明本未、丑两处为己土十八日；采用该本首段分日并保留单独方法版本号，不拼表。",
+      "variants": ["四库电子原录巳土与明本己土并存，不建立己巳全局替换。", "玉井表酉月丁火三日、子月所列日数合计26日，按本传本保留，不补成30日。", "首段辰壬、未甲、戌丙、丑庚五日照录，不借常见藏干表改字。"],
+      "limits": "仅第3册38页归档，不是24册全本新收齐；论人元司事完整校录不是整书校勘。分日以交节后实际24小时为明示工程口径，三十日模板之外不自动延长。"
+    },
+    {
+      "id": "moe-qi-variant",
+      "title": "教育部异体字字典·竒（奇之异体）",
+      "url": "https://dict.variants.moe.edu.tw/dictView.jsp?ID=9353",
+      "use": "仅用于检索和引用对齐；存储正文、散列与原文引用仍保留竒，不扩展到未证实的干支替换。"
+    },
+    {
+      "id": "yuanhai-qisha",
+      "title": "刻京台增补渊海子平大全·卷三·论七杀",
+      "url": "https://www.shidianguji.com/zh/book/SDZJ0626/chapter/1lctut1kn9cti",
+      "use": "同篇七杀、七煞并见；允许八字模块解释用语的有界比较，不全局替换煞为杀，不对紫微沿用，也不自动把偏官概念合并。"
+    },
+    {
+      "id": "hko-2026-june",
+      "title": "香港天文台2026年六月月历",
+      "url": "https://www.hko.gov.hk/en/gts/astron2026/files/2026cal06.pdf",
+      "local_pdf": "artifacts/verification/20261109-source-pages/hko-2026-06.pdf",
+      "sha256": "375de0261288802f3ae40125bf8d11682c2500e4aa08b71b29bc4f1c8f8070d8",
+      "observations_utc8": {"芒种": "2026-06-05T23:48", "夏至": "2026-06-21T16:25"}
+    },
+    {
+      "id": "hko-2026-november",
+      "title": "香港天文台2026年十一月月历",
+      "url": "https://www.hko.gov.hk/en/gts/astron2026/files/2026cal11.pdf",
+      "local_pdf": "artifacts/verification/20261109-source-pages/hko-2026-11.pdf",
+      "sha256": "5dca0524a40c86913c9a3c7a6bd3254761e498bb08379a761e0b4b5dcf3f8bc0",
+      "observations_utc8": {"立冬": "2026-11-07T17:52", "小雪": "2026-11-22T15:23"}
+    },
+    {
+      "id": "hko-2026-december",
+      "title": "香港天文台2026年十二月月历",
+      "url": "https://www.hko.gov.hk/en/gts/astron2026/files/2026cal12.pdf",
+      "local_pdf": "artifacts/verification/20261109-source-pages/hko-2026-12.pdf",
+      "sha256": "637b6fe89b3bc610306bd154b2364c2b54ff99ac02cbb4c04e5c8a338bc54fb2",
+      "observations_utc8": {"大雪": "2026-12-07T10:53", "冬至": "2026-12-22T04:50"}
+    },
+    {
+      "id": "lunar-python-docs",
+      "title": "lunar官方接口文档·节气",
+      "url": "https://6tail.cn/calendar/lunar.jieqi.html",
+      "use": "使用既有固定依赖lunar_python 1.4.8的寿星天文历节气表；DONG_ZHI对应当年冬至，中文冬至键为上一年，按文档处理。",
+      "limits": "与六个独立分钟时刻比对只证明该样本误差界，秒级返回不等于秒级准确度。没有扩展为古代平气验证。"
+    }
+  ],
+  "repairs": [
+    {"area": "奇门", "before": "逐节近邻选择不能证明连续元序和置闰后续", "after": "具名协纪定气方案：二至上元锚点、12或13个15日块、仅重复末气芒种或大雪、每元符头及完整历序。冲突手动遁向不再借用自动局数。", "tests": "tests/test_qimen_intercalation.py"},
+    {"area": "检索", "before": "多篇校录合为一个候选批次，后位专章被长窗口挤出预算", "after": "每个主题匹配的校录章占独立首轮候选，完整章不为塞预算截断；题头边界与源散列固定。", "tests": "tests/test_reviewed_sections.py"},
+    {"area": "八字", "before": "有干即可被描述成到位，藏支与透干混算", "after": "实际透藏位置、壬己两透、支见癸、寅午戌齐备分别核对；齐备不等于合化成立。三个辛金月份按独立影印篇文修订。", "tests": "tests/test_reviewed_sections.py"},
+    {"area": "旺衰", "before": "无可核出处的气势表将午金列囚、午水列死", "after": "撤表；四时背景与季土、日分司事、全局旺衰分述。既有加权评分明确为引擎候选，不能冒称原典公式。", "tests": "tests/test_bazi_seasonal_sources.py"},
+    {"area": "司事", "before": "将公历日期中的日号用于月内司令，电子表还有己巳疑字", "after": "以交节时刻起算24小时分日，明万历本首段独立定本定方法；两处己土有影印见证，旧四库录文仍保留。艮坤土不擅定天干、三十日外不延伸；整章异表与批评均可读。", "tests": "tests/test_bazi_seasonal_sources.py"},
+    {"area": "共享历法", "before": "旧几何黄经路径将2026立冬算为17:46:51；二分步长被误写成精度", "after": "采用已有固定历法库，与HKO六个时刻交叉核对；17:49仍属戌月、17:53属亥月。缺失或残缺节表不回退正午或旧月。", "tests": "tests/test_calendar_provenance.py"},
+    {"area": "问答", "before": "版本题名未绑定、竒字及八字七煞比较误拦，审核通过仍漏掉底层错误；真实复测又发现非金水限定被删", "after": "实际阅读书目信息加入B2绑定；有出处、限模块的术语对齐；源段含非金水限制时给予条件提示，并拦截已观察到的省略模式，独立语义复核仍保留。逐句追溯可以推翻自动通过，不覆盖原记录。", "tests": "tests/test_anchored_reading.py"},
+    {"area": "古文条件", "before": "答文把无壬癸亦可用误释为壬癸都无时仍用癸，并以缺寅午戌推出一切火局不成", "after": "原段绑定的条件提示与窄范围已知错误拦截同时覆盖释义和答文；三合结构核验明确不替代全部火局与合化裁决。", "tests": "tests/test_anchored_reading.py"},
+    {"area": "古文主从与批评句式", "before": "把作者批评不以为泄身之秀而以为枭印夺食误说成作者批评泄秀；无壬癸也可用仍保留歧义", "after": "有实际原段才触发的方向错误检查与白话断句检查；不得改变原文字形。已核论偏官格开篇的食制可作食神的上下文词面对齐，但不为其他段落、其他模块或一般饮食赋予该义，也不证明判断成格。", "tests": "tests/test_bazi_qisha_conditions.py"},
+    {"area": "原问题", "before": "梳理Agent替用户加问行运，最后又因没有回答新增题而拒绝原题答文", "after": "关注点必须逐字摘自本次原问的连续片段；方法检索扩展只进入检索查询，不改变用户所问。无效计划退回完整原问。", "tests": "tests/test_consultation_agents.py"},
+    {"area": "盘面证据", "before": "只提供地支主气十神，答文说己为偏印等缺直接逐藏干对应", "after": "每柱每一藏干的十神由同一常量映射计算、经后端模型输出、前端逐项展示，并向问答提供紧凑四柱关系事实。旧快照缺字段不由前端猜补。", "tests": "tests/test_bazi_qisha_conditions.py"},
+    {"area": "七杀条件分路", "before": "旧条件表和组合评断按有食神、有印即判有利；AI审核也漏掉食印冲突", "after": "接入完整论偏官格，按实际透藏核食制、用印、财去印存食的不同前提。露印与藏印分开，杀旺食强身健、制化有效性未证就不判成败；不再叠加十神存在项宣称格成。前端与问答共享这些条件记录。", "tests": "tests/test_bazi_qisha_conditions.py"},
+    {"area": "复核容量与审计", "before": "Pro推理复核耗尽16000-token额度没有可见结果，报告顶层模型名容易被误当成所有角色模型", "after": "仅该复核角色增加有界额度；审计逐次记录实际模型。冻结草稿单独复核不更改原文或发布状态；原报告散列、输入散列、拒绝原因纳入汇总，自动通过不能覆盖后续发现。", "tests": "tests/test_server_model.py; tests/test_agent_audit_report.py"},
+    {"area": "性能", "before": "连续元序反复计算同一天干支导致择时回归超时", "after": "日期级不可变干支缓存；原失败记录保留，独立回归阈值未放宽。", "tests": "tests/test_qimen_yingqi_zeji.py"}
+  ],
+  "remaining": [
+    "协纪定气连续历序是明确选法下的实现，不能当作所有超接置闰流派（含平气超九日法、子初日界）的完整实现。历史原历谱与公历换算还需独立见证。",
+    "七个八字完整篇章（三篇辛金调候、三篇子平、论人元司事）和奇门连续按语已目视校录，奇门四幅圆图另有逐格转录；不能据此声称任何整部专书全本校勘完成，也未裁决图文异读。",
+    "明万历本的两处己土已有独立影印见证；四库自身的疑字仍需对其原版核字，两个版本没有相互覆盖。",
+    "旧扫描OCR文本目录出现权限限制时未绕过，相关文字不凭目录数量自动升级校勘状态。",
+    "真实模型回答仍可能出现概括过度或借用未绑定上下文；审核、失败、网络错误和后续人工式逐句复核必须一起查看。",
+    "七杀分路已修复本次检出的存在即成格简化，其他格局的组合、全局旺衰、其余调候月份与岁运启发式仍非此次几个源规则修复即可认证；实际预测准确性与文本规则一致性不是同一指标。"
+  ]
+}

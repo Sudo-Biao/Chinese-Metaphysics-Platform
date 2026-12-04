@@ -130,14 +130,8 @@ def find_lines_by_wuxing(yaos: List[Dict], wx: str) -> List[Dict]:
 # 进神/退神（《增删卜易·进神退神章》经典定义）
 # 经典规则：同五行内地支顺序前进为进神（如寅→卯、巳→午），后退为退神
 # 注：进退神主要看地支变化方向，不必涉及天干五合
-DIZHI_PROGRESS_GROUPS = [
-    ("寅", "卯"),  # 木进神
-    ("巳", "午"),  # 火进神
-    ("申", "酉"),  # 金进神
-    ("亥", "子"),  # 水进神
-    ("丑", "辰"),  # 土进神
-    ("未", "戌"),  # 土进神
-]
+from core.liuyao.progression import PROGRESS
+DIZHI_PROGRESS_GROUPS = list(PROGRESS.items())
 
 
 def check_jin_tui_shen(orig_zhi: str, changed_zhi: str) -> Dict[str, Any]:

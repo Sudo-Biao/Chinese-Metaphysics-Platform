@@ -1,0 +1,247 @@
+{
+  "id": "qiongtong-wikisource-2294674",
+  "work_ids": [
+    "qiongtong-baojian"
+  ],
+  "title": "穷通宝鉴",
+  "kind": "electronic_transcription_candidate",
+  "source_url": "https://zh.wikisource.org/w/index.php?title=穷通宝鉴&oldid=2294674",
+  "revision_id": "2294674",
+  "license": "CC-BY-SA-4.0",
+  "attribution": "维基文库贡献者；固定修订 2294674",
+  "license_evidence": "https://zh.wikisource.org/w/index.php?title=穷通宝鉴&oldid=2294674",
+  "observed": "核到五行总论、十干分论及十干四季章节；原网页标有私用区字符，仍需字形和命例表格校勘。",
+  "next_actions": [
+    "提取固定修订完整网页正文及目录",
+    "与现存 1926 年合刊上下卷逐章对照",
+    "保留异文，不与徐乐吾评注本拼接"
+  ],
+  "eligible_for_rag": false,
+  "text_complete": false,
+  "collation_complete": false,
+  "acquired_at": "2026-11-05T15:12:20.827256+00:00",
+  "projection_version": 2,
+  "raw_sha256": "5b86453e1bfba4de3087d3054daffcefe3c6d9347ecb6de59a54504d29280efd",
+  "text_sha256": "e78684ffec25c2c38573aacb24d48fa9d457519b0bc62b82b328ccd01eb9599e",
+  "characters": 34105,
+  "headings": [
+    {
+      "level": 2,
+      "title": "论木"
+    },
+    {
+      "level": 2,
+      "title": "论甲木"
+    },
+    {
+      "level": 3,
+      "title": "三春甲木"
+    },
+    {
+      "level": 3,
+      "title": "三夏甲木"
+    },
+    {
+      "level": 3,
+      "title": "三秋甲木"
+    },
+    {
+      "level": 3,
+      "title": "三冬甲木"
+    },
+    {
+      "level": 2,
+      "title": "论乙木"
+    },
+    {
+      "level": 3,
+      "title": "三春乙木"
+    },
+    {
+      "level": 3,
+      "title": "三夏乙木"
+    },
+    {
+      "level": 3,
+      "title": "三秋乙木"
+    },
+    {
+      "level": 3,
+      "title": "三冬乙木"
+    },
+    {
+      "level": 2,
+      "title": "论火"
+    },
+    {
+      "level": 2,
+      "title": "论丙火"
+    },
+    {
+      "level": 3,
+      "title": "三春丙火"
+    },
+    {
+      "level": 3,
+      "title": "三夏丙火"
+    },
+    {
+      "level": 3,
+      "title": "三秋丙火"
+    },
+    {
+      "level": 3,
+      "title": "三冬丙火"
+    },
+    {
+      "level": 2,
+      "title": "论丁火"
+    },
+    {
+      "level": 3,
+      "title": "三春丁火"
+    },
+    {
+      "level": 3,
+      "title": "三夏丁火"
+    },
+    {
+      "level": 3,
+      "title": "三秋丁火"
+    },
+    {
+      "level": 3,
+      "title": "三冬丁火"
+    },
+    {
+      "level": 2,
+      "title": "论土"
+    },
+    {
+      "level": 2,
+      "title": "论戊土"
+    },
+    {
+      "level": 3,
+      "title": "三春戊土"
+    },
+    {
+      "level": 3,
+      "title": "三夏戊土"
+    },
+    {
+      "level": 3,
+      "title": "三秋戊土"
+    },
+    {
+      "level": 3,
+      "title": "三冬戊土"
+    },
+    {
+      "level": 2,
+      "title": "论己土"
+    },
+    {
+      "level": 3,
+      "title": "三春己土"
+    },
+    {
+      "level": 3,
+      "title": "三夏己土"
+    },
+    {
+      "level": 3,
+      "title": "三秋己土"
+    },
+    {
+      "level": 3,
+      "title": "三冬己土"
+    },
+    {
+      "level": 2,
+      "title": "论庚金"
+    },
+    {
+      "level": 3,
+      "title": "三春庚金"
+    },
+    {
+      "level": 3,
+      "title": "三夏庚金"
+    },
+    {
+      "level": 3,
+      "title": "三秋庚金"
+    },
+    {
+      "level": 3,
+      "title": "三冬庚金"
+    },
+    {
+      "level": 2,
+      "title": "论辛金"
+    },
+    {
+      "level": 3,
+      "title": "三春辛金"
+    },
+    {
+      "level": 3,
+      "title": "三夏辛金"
+    },
+    {
+      "level": 3,
+      "title": "三秋辛金"
+    },
+    {
+      "level": 3,
+      "title": "三冬辛金"
+    },
+    {
+      "level": 2,
+      "title": "论水"
+    },
+    {
+      "level": 2,
+      "title": "论壬水"
+    },
+    {
+      "level": 3,
+      "title": "三春壬水"
+    },
+    {
+      "level": 3,
+      "title": "三夏壬水"
+    },
+    {
+      "level": 3,
+      "title": "三秋壬水"
+    },
+    {
+      "level": 3,
+      "title": "三冬壬水"
+    },
+    {
+      "level": 2,
+      "title": "论癸水"
+    },
+    {
+      "level": 3,
+      "title": "三春癸水"
+    },
+    {
+      "level": 3,
+      "title": "三夏癸水"
+    },
+    {
+      "level": 3,
+      "title": "三秋癸水"
+    },
+    {
+      "level": 3,
+      "title": "三冬癸水"
+    }
+  ],
+  "page_extraction_complete": true,
+  "projection": "仅抽取 mw-parser-output 文本，去编辑按钮/目录导航/脚本/现代授权模板，添加段落换行与表格列制表符；不改字、不纠错。原 HTML 和授权声明保留在原始文件。网页目录检查不等于原刊齐备。"
+}

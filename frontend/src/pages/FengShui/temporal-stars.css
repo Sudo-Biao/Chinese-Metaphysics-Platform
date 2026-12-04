@@ -1,0 +1,16 @@
+.temporal-stars { padding: 20px; min-width: 0; }
+.temporal-stars > header, .temporal-stars-grid article > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.temporal-stars h3, .temporal-stars h4 { margin: 4px 0 0; }
+.temporal-stars p { line-height: 1.8; overflow-wrap: anywhere; }
+.temporal-stars > header span, .temporal-stars-grid article > header span, .temporal-stars-event { font-size: .8rem; color: var(--text-muted); }
+.temporal-stars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin: 16px 0; }
+.temporal-stars-grid article { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-primary); }
+.temporal-stars-range { font-size: .86rem; font-variant-numeric: tabular-nums; margin: 10px 0 2px; }
+.temporal-stars-event { margin: 0 0 12px; }
+.temporal-stars table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.temporal-stars caption { text-align: left; padding: 8px 0 12px; font-weight: 600; }
+.temporal-stars th, .temporal-stars td { text-align: center; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+.temporal-stars tbody th { font-weight: 500; }
+.temporal-stars-note, .temporal-stars details { font-size: .84rem; color: var(--text-secondary); }
+.temporal-stars details p { margin: 8px 0; }
+@media (max-width: 600px) { .temporal-stars { padding: 16px; } .temporal-stars-grid article { padding: 12px; } }

@@ -1,0 +1,33 @@
+.account-page { max-width:1280px; margin:auto; padding:28px clamp(16px,3vw,36px) 48px; }
+.account-heading, .account-detail-heading, .account-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.account-heading h1 { margin:0; font:600 26px/1.5 var(--font-serif); }.account-heading p { margin:6px 0; color:var(--text-secondary); font-size:13px; }
+.account-page a { color:var(--accent); font-size:13px; }.account-page h2 { margin:0 0 12px; font:600 19px/1.5 var(--font-serif); }
+.account-tabs { display:flex; gap:20px; border-bottom:1px solid var(--border); margin:20px 0; }
+.account-tabs button { border:0; background:none; color:var(--text-secondary); padding:10px 0; cursor:pointer; border-bottom:2px solid transparent; }
+.account-tabs button[aria-pressed=true] { color:var(--accent); border-color:var(--accent); }
+.account-toolbar label { display:flex; align-items:center; gap:12px; font-size:13px; }.account-toolbar select { width:auto; max-width:180px; }
+.account-note { color:var(--text-muted); font-size:12px; line-height:1.8; }
+.account-archive-layout { display:grid; gap:20px; align-items:start; }.account-archive-layout.has-selection { grid-template-columns:minmax(200px,280px) minmax(0,1fr); }
+.account-archive-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr)); gap:12px; min-width:0; }
+.has-selection .account-archive-list { grid-template-columns:1fr; max-height:70vh; overflow:auto; }
+.account-archive-item { display:block; min-width:0; padding:16px; text-align:start; background:var(--surface); border:1px solid var(--border); border-radius:10px; color:var(--text-primary); cursor:pointer; overflow-wrap:anywhere; }
+.account-archive-item[aria-pressed=true] { border-color:var(--accent); box-shadow:inset 3px 0 var(--accent); }
+.account-archive-item > span { font-size:11px; color:var(--accent); }.account-archive-item strong { display:block; margin:6px 0; font-size:15px; }
+.account-archive-item p { font-size:12px; line-height:1.7; margin:6px 0; }.account-archive-item small { font-size:11px; color:var(--text-muted); }
+.account-archive-detail { min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px; scroll-margin-top:170px; overflow-wrap:anywhere; }
+.account-detail-heading > div { min-width:0; flex:1; }.account-detail-heading span { font-size:12px; color:var(--accent); }.account-detail-heading h2 { margin:6px 0 0; }
+.account-back { background:none; border:0; padding:0; color:var(--text-muted); cursor:pointer; margin-bottom:20px; font-size:12px; }
+.account-snapshot { margin:20px 0; border-block:1px solid var(--border); padding:12px 0; }.account-snapshot summary, .account-local-history summary { cursor:pointer; font-size:13px; }
+.account-snapshot pre { overflow:auto; max-height:400px; background:var(--bg-subtle); padding:14px; font:12px/1.7 var(--font-mono); direction:ltr; }.account-snapshot h3 { font-size:13px; }
+.account-notes > label { display:block; margin-bottom:8px; font-size:14px; }.account-notes textarea { width:100%; }.account-notes > div { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; }.account-notes span { font-size:12px; }
+.account-empty { grid-column:1/-1; padding:32px; background:var(--surface); border:1px dashed var(--border); border-radius:10px; }.account-empty p { font-size:14px; line-height:1.8; }
+.account-local-history { margin-top:28px; padding-top:16px; border-top:1px solid var(--border); }.account-local-history > div { display:flex; align-items:center; gap:16px; border-bottom:1px solid var(--border); padding:10px 0; font-size:12px; }.account-local-history p { flex:1; }.account-local-history small { color:var(--text-muted); }
+.account-profile { display:grid; grid-template-columns:minmax(200px,.7fr) minmax(0,1.3fr); gap:36px; align-items:start; }.account-profile > div { min-width:0; }.account-profile-summary dl { display:grid; grid-template-columns:auto 1fr; gap:12px 20px; font-size:14px; }.account-profile dd { margin:0; overflow-wrap:anywhere; }.account-profile dt { color:var(--text-muted); }.account-form-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:12px; }
+.save-result-action { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }.save-result-action a, .save-result-action span { font-size:12px; }.save-result-action a { color:var(--accent); }.save-result-action span { color:var(--danger); }
+.archive-plate { margin:20px 0; min-width:0; }.archive-plate h3 { font-size:15px; margin-bottom:12px; }
+.archive-table-scroll { width:100%; overflow-x:auto; border:1px solid var(--border); border-radius:8px; }
+.archive-table-scroll table { width:100%; min-width:500px; border-collapse:collapse; font-size:12px; line-height:1.8; }
+.archive-table-scroll th,.archive-table-scroll td { padding:10px 12px; text-align:start; border-bottom:1px solid var(--border); vertical-align:top; }
+.archive-table-scroll thead { background:var(--bg-subtle); }.archive-table-scroll th { font-weight:600; }.archive-table-scroll tbody th { white-space:nowrap; }
+.archive-table-scroll tbody tr:last-child > * { border-bottom:0; }
+@media(max-width:760px) { .account-archive-layout.has-selection, .account-profile { grid-template-columns:1fr; }.has-selection .account-archive-list { display:none; }.account-archive-detail { padding:16px; }.account-heading h1 { font-size:22px; }.account-local-history > div { flex-wrap:wrap; gap:6px 12px; }.account-local-history p { flex-basis:75%; } }

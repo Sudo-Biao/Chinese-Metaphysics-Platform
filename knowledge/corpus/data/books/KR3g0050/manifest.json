@@ -1,0 +1,54 @@
+{
+  "edition_id": "xingli-kaoyuan-kanripo-kr3g0050",
+  "repository": "https://github.com/kanripo/KR3g0050",
+  "source_revision": "4513fd5dcbca512fa59c30d723ee2fd5d3dcde08",
+  "expected_units": [
+    {
+      "key": "KR3g0050_000.txt",
+      "title": "御定星歷考原 提要"
+    },
+    {
+      "key": "KR3g0050_001.txt",
+      "title": "御定星歷考原 卷一"
+    },
+    {
+      "key": "KR3g0050_002.txt",
+      "title": "御定星歷考原 卷二"
+    },
+    {
+      "key": "KR3g0050_003.txt",
+      "title": "御定星歷考原 卷三"
+    },
+    {
+      "key": "KR3g0050_004.txt",
+      "title": "御定星歷考原 卷四"
+    },
+    {
+      "key": "KR3g0050_005.txt",
+      "title": "御定星歷考原 卷五"
+    },
+    {
+      "key": "KR3g0050_006.txt",
+      "title": "御定星歷考原 卷六"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "已人工查看上游目录并核对预期篇章数；目录快照与固定提交一并归档。",
+  "known_gaps": [],
+  "domains": [
+    "date"
+  ],
+  "global_core": false,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://krx.kanripo.org/edition/CBETA/KR6i0560/",
+    "https://www.hcts.uni-heidelberg.de/en/research/heidelberg-research-architecture/digital-humanities-in-east-asian-studies"
+  ],
+  "rights_verified": true,
+  "attribution": "古籍原著属公有领域；电子文本及编排来源 Kanseki Repository / Christian Wittern 与贡献者；依 CC BY-SA 4.0 保留署名与相同方式共享。",
+  "retrieved_at": "2026-10-14T03:56:54.383680+00:00",
+  "collation_status": "not_collated_against_scans",
+  "catalog_sha256": "8230273bb07b946371a0ef34b03669e4bc575329de5da88bb17f132167912838",
+  "edition_scope": "四库全书·文渊阁，提要及六卷"
+}

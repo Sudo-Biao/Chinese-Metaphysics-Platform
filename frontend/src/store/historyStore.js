@@ -4,20 +4,19 @@
  * 断事笔记 + 排盘历史 — localStorage persistence
  */
 import { create } from 'zustand'
+import { useAuthStore } from './authStore'
+import { accountOwner, readAccountCache, writeAccountCache } from './accountStorage'
 
 const STORAGE_KEY = 'bagua_history'
 const MAX_RECORDS = 100
 
 function loadHistory() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
-  } catch { return [] }
+  const items = readAccountCache(STORAGE_KEY, useAuthStore.getState().user, [])
+  return Array.isArray(items) ? items : []
 }
 
 function saveHistory(records) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records.slice(0, MAX_RECORDS)))
-  } catch {}
+  writeAccountCache(STORAGE_KEY, useAuthStore.getState().user, records.slice(0, MAX_RECORDS))
 }
 
 export const useHistoryStore = create((set, get) => ({
@@ -53,3 +52,7 @@ export const useHistoryStore = create((set, get) => ({
     set({ records: [] })
   },
 }))
+
+useAuthStore.subscribe((state, previous) => {
+  if (accountOwner(state.user) !== accountOwner(previous.user)) useHistoryStore.setState({ records: loadHistory() })
+})

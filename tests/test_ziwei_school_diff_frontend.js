@@ -15,6 +15,8 @@ global.navigator = dom.window.navigator
 const React = require('react')
 const ReactDOMServer = require('react-dom/server')
 const fs = require('fs')
+const path = require('path')
+const PROJECT_ROOT = path.resolve(__dirname, '..')
 
 let passed = 0, failed = 0
 function assert(cond, msg) {
@@ -74,7 +76,8 @@ assert(sanheHTML.includes('紫微') && sanheHTML.includes('贪狼'), '显示具�
 assert(sanheHTML.includes('三方四正'), '显示三方四正')
 assert(sanheHTML.includes('紫贪同宫格') && sanheHTML.includes('杀破狼格'), '显示经典格局')
 assert(sanheHTML.includes('煞星会照'), '煞星会照分析')
-assert(sanheHTML.includes('无煞星会照') || sanheHTML.includes('擎羊') || sanheHTML.includes('火星'), '识别煞星会照情况')
+assert(sanheHTML.includes('未见六煞星会照'), '按本组三方四正实际位置报告未见六煞')
+assert(!sanheHTML.includes('清纯无杂'), '未见六煞不扩大成格局已经纯粹')
 assert(!sanheHTML.includes('生年四化'), '不显示四化派专属内容')
 assert(!sanheHTML.includes('质能变'), '不显示飞星派专属内容')
 assert(!sanheHTML.includes('来因宫'), '不显示来因宫')
@@ -88,9 +91,9 @@ assert(feixingHTML.includes('飞星派解读'), '面板标题：飞星派解读'
 assert(feixingHTML.includes('自化'), '显示自化分析')
 assert(feixingHTML.includes('离心自化'), '识别离心自化')
 assert(feixingHTML.includes('向心自化'), '识别向心自化')
-assert(feixingHTML.includes('能量喷散') || feixingHTML.includes('能量内收'), '解释自化能量方向')
+assert(feixingHTML.includes('以起化宫为参照') && feixingHTML.includes('落在对宫'), '按同一起宫视角解释方向')
 assert(feixingHTML.includes('质能变'), '显示质能变')
-assert(feixingHTML.includes('事必发生') || feixingHTML.includes('生年四化 + 自化'), '解释质能变')
+assert(feixingHTML.includes('生年四化 + 自化') && !feixingHTML.includes('事必发生'), '重叠不直接推出事件')
 assert(feixingHTML.includes('命宫飞入') || feixingHTML.includes('一生格局'), '显示命宫飞入')
 assert(!feixingHTML.includes('三方四正格局'), '不显示三合派专属')
 assert(!feixingHTML.includes('来因宫'), '不显示来因宫')
@@ -103,7 +106,7 @@ const sihuaHTML = renderHTML('sihua')
 assert(sihuaHTML.length > 800, '四化派面板内容充实')
 assert(sihuaHTML.includes('四化派解读'), '面板标题：四化派解读')
 assert(sihuaHTML.includes('生年四化'), '显示生年四化')
-assert(sihuaHTML.includes('先天禀赋'), '解释为先天禀赋')
+assert(sihuaHTML.includes('年干映射') && !sihuaHTML.includes('与生俱来的运势重心'), '生年映射不是固定人生结论')
 assert(sihuaHTML.includes('化禄') && sihuaHTML.includes('化权') && sihuaHTML.includes('化科') && sihuaHTML.includes('化忌'), '4 化全显')
 assert(sihuaHTML.includes('太阳') || sihuaHTML.includes('武曲') || sihuaHTML.includes('太阴') || sihuaHTML.includes('天同'),
   '识别 4 化所在的具体星')
@@ -125,14 +128,14 @@ console.log(`  长度对比: 三合=${sanheHTML.length}, 飞星=${feixingHTML.le
 console.log('\n' + '='.repeat(70))
 console.log('TEST 5: ZiWeiPage 集成派别专属面板')
 console.log('='.repeat(70))
-const pageSrc = fs.readFileSync('/home/claude/bagua_project_build/frontend/src/pages/ZiWei/ZiWeiPage.jsx', 'utf8')
+const pageSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei/ZiWeiPage.jsx'), 'utf8')
 assert(pageSrc.includes("import ZiweiSchoolPanel"), '导入派别面板')
 assert(pageSrc.includes('<ZiweiSchoolPanel'), '使用派别面板')
 assert(pageSrc.includes("'飞星派解读'") || pageSrc.includes('feixing: \'飞星派解读\''), '飞星派标题')
 assert(pageSrc.includes("'三合派解读'") || pageSrc.includes('sanhe: \'三合派解读\''), '三合派标题')
 assert(pageSrc.includes("'四化派解读'") || pageSrc.includes('sihua: \'四化派解读\''), '四化派标题')
 
-const schoolPanelSrc = fs.readFileSync('/home/claude/bagua_project_build/frontend/src/pages/ZiWei/ZiweiSchoolPanel.jsx', 'utf8')
+const schoolPanelSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'frontend/src/pages/ZiWei/ZiweiSchoolPanel.jsx'), 'utf8')
 assert(schoolPanelSrc.includes('SanhePanel') && schoolPanelSrc.includes('FeixingPanel') && schoolPanelSrc.includes('SihuaPanel'),
   '三个独立的派别函数定义')
 

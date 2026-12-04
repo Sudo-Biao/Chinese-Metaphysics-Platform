@@ -5,7 +5,7 @@ from core.bazi.synthesis import synthesize_mingju
 
 
 def _chart(p=None):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     body = {"year": 1990, "month": 5, "day": 22, "hour": 8, "gender": "male", "is_lunar": True}
@@ -20,8 +20,8 @@ def test_chain_integrates_submodules():
     assert s["available"]
     mods = {f["module"] for f in s["factors"]}
     # 日主旺衰 + 格局成破 至少都参与
-    assert "日主旺衰" in mods
-    assert "格局成破" in mods
+    assert "月令与通根" in mods
+    assert "格局分路" in mods
 
 
 def test_factors_attributed():
@@ -32,12 +32,16 @@ def test_factors_attributed():
         assert f["polarity"] in ("利", "害", "中")
 
 
-def test_composite_reflects_score():
+def test_composite_cannot_be_decided_by_legacy_score():
+    from copy import deepcopy
     d = _chart()
     s = synthesize_mingju(d)
-    assert s["composite_label"] in (
-        "命局上佳", "命局中平偏上", "命局中平", "命局偏弱", "命局受损")
-    assert "→" in s["chain_text"] and "⟹" in s["chain_text"]
+    assert s["composite_score"] is None and not s["decision_model"]["score_decides"]
+    assert s["decision_model"]["established"] is False
+    changed = deepcopy(d)
+    changed["score"] = 100000
+    assert synthesize_mingju(changed)["decision_model"] == s["decision_model"]
+    assert "→" in s["chain_text"]
 
 
 def test_in_api():

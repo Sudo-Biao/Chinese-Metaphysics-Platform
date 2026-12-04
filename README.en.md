@@ -1,3 +1,16 @@
+# Chinese Metaphysics Platform · Bagua
+
+[中文](README.md) · [Change history](CHANGELOG.md) · [Text library](LIBRARY.md)
+
+This edition connects chart calculations and individual questions to a local, versioned library of classical texts. A supported reading can link back to its exact passage; a transcription, an editorial explanation and a model interpretation are not interchangeable.
+
+Use Python 3.11 or 3.12 and Node.js 22.12 or newer. Run `start.bat` on Windows or `bash start.sh` on macOS/Linux. The default local addresses are <http://localhost:5173> for the interface and <http://127.0.0.1:8888/health> for the API health check. Register your own account. Reading and chart calculations do not require a model key; online interpretation uses the operator's configuration. Never commit your local configuration or user data.
+
+See the [December update](docs/updates/2026-12-05.md) for the changes since v6.0.0, installation differences and verification limits. Source code retains the [MIT licence](LICENSE); [third-party editions and assets](THIRD_PARTY.md) keep their respective notices.
+
+<details>
+<summary>Archived v6.0.0 introduction (August 2026; not the current installation guide)</summary>
+
 <div align="center">
 
 # ☯ Chinese Metaphysics Platform
@@ -319,3 +332,5 @@ This project is released under the **MIT License**. See [LICENSE](LICENSE).
 ```
 MIT License — Copyright (c) 2024-2026 Chinese Metaphysics Platform Contributors
 ```
+
+</details>

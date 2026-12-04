@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _c():
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app)
 
@@ -28,7 +28,8 @@ def test_yangzhai_master_occupant_flip():
     # 同宅，坎命相配 vs 乾命相背 → 命卦相配维度吉凶不同
     md = next(dv for dv in dong["master_synthesis"]["dimension_verdicts"] if dv["dim"] == "命卦相配")
     mx = next(dv for dv in xi["master_synthesis"]["dimension_verdicts"] if dv["dim"] == "命卦相配")
-    assert md["quality"] == "吉" and mx["quality"] == "凶"
+    assert md["quality"] == mx["quality"] == "中"
+    assert md["verdict"] != mx["verdict"]
 
 
 def test_qimen_master_purpose_sensitive():

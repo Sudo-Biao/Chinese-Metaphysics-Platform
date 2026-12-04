@@ -10,18 +10,21 @@
 """
 import argparse
 import json
+import os
 import sys
+import tempfile
 import warnings
+from pathlib import Path
 
 warnings.filterwarnings("ignore")
 sys.path.insert(0, ".")
 
 
 def build_corpus():
-    from fastapi.testclient import TestClient
+    from scripts.chart_test_session import ChartTestClient
     from main import app
     from core.narration import collect_facts, collect_facts_multi
-    c = TestClient(app)
+    c = ChartTestClient(app)
     ms_list = []
 
     def bazi(y):
@@ -90,4 +93,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # The standalone check must not register its synthetic account in a user's real profile.
+    with tempfile.TemporaryDirectory(prefix="bagua-narration-check-") as scratch:
+        os.environ["BAGUA_CHART_TEST_SCRATCH"] = scratch
+        os.environ["BAGUA_USERDATA_DIR"] = str(Path(scratch) / "userdata")
+        os.environ["DEEPSEEK_API_KEY"] = ""
+        os.environ["AUTH_REQUIRED"] = "true"
+        main()

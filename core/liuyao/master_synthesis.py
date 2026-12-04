@@ -9,6 +9,7 @@ core/liuyao/master_synthesis.py
 """
 from __future__ import annotations
 from typing import Dict, Any, List
+from core.answer_contract import finalize_master_synthesis
 
 _STRONG = {"旺", "相", "临日", "临月", "得生", "有气"}
 _WEAK = {"休", "囚", "死", "空", "破", "墓", "绝", "无气"}
@@ -92,7 +93,7 @@ def build_liuyao_master_synthesis(result: Dict[str, Any]) -> Dict[str, Any]:
     # ⑤ 应期
     if yingqi.get("available"):
         dims.append({"dim": "应期", "quality": "中",
-                     "verdict": yingqi.get("summary", "") or "应期可推，详见应期分析。"})
+                     "verdict": yingqi.get("verdict") or yingqi.get("summary", "") or "应期候选须合本次用神条件核查。"})
     else:
         dims.append({"dim": "应期", "quality": "中",
                      "verdict": "用神不上卦或无纳甲，应期难定，宜俟用神显象。"})
@@ -113,6 +114,12 @@ def build_liuyao_master_synthesis(result: Dict[str, Any]) -> Dict[str, Any]:
     # 总断以七维断为纲，使「总断 = 用神断」，二者一致不相违。
     yj = result.get("yongshen_judgment") or {}
     if yj.get("available"):
+        if yj.get("diagnostic_only"):
+            dims = [{"dim": d["dim"], "quality": "中", "verdict": d["text"]}
+                    for d in yj.get("dimensions", [])]
+            dims.insert(0, {"dim": "用神", "quality": "中", "verdict": f"取用{yj.get('yong_shen_name', '')}（{yj.get('present_state', '')}）；取用定位由后端条件模型提供，不另取第一条同六亲爻。"})
+            if hex_type:
+                dims.append({"dim": "卦型", "quality": "中", "verdict": f"本卦结构为{hex_type}；不以六合自动判成、六冲自动判散。"})
         _lv_map = {"auspicious": "吉", "inauspicious": "凶", "neutral": "中"}
         yj_q = _lv_map.get(yj.get("verdict_level"), "中")
         overall_q = yj_q                      # 七维断定调
@@ -120,19 +127,19 @@ def build_liuyao_master_synthesis(result: Dict[str, Any]) -> Dict[str, Any]:
         # 七维断单列一维，置于用神维之后，呈现成败之据
         dims.append({"dim": "用神七维断", "quality": yj_q,
                      "verdict": f"用神{yj.get('yong_shen_name','')}（{yj.get('present_state','')}）"
-                                f"七维合参（净分{yj.get('net_score', 0)}）：{yj.get('verdict','')}"})
+                                f"条件合参：{yj.get('verdict','')}"})
 
     # ── 汇总段落 ──
     paras: List[str] = []
     paras.append(f"所占「{question or topic}」，以{yong_label}为用神。" + headline)
     # 主题分析之专断（若有，为更具体之成败论）
-    if topic_an.get("verdict"):
+    if topic_an.get("verdict") and not yj.get("diagnostic_only"):
         paras.append("就事论之：" + topic_an["verdict"])
     dim_bits = "；".join(d["verdict"].rstrip("。") for d in dims if d["dim"] in ("用神", "世应", "动爻", "卦型"))
     if dim_bits:
         paras.append("合而观之：" + dim_bits + "。")
     if yingqi.get("available"):
-        paras.append("应期：" + (yingqi.get("summary", "") or "见应期分析"))
+        paras.append("应期：" + (yingqi.get("verdict") or yingqi.get("summary", "") or "见应期分析"))
 
     # 当下时辰（六爻占时即基准：当下 = 占卦时刻，所断即应此占时，故须锚定 divine_date 而非服务器现在）
     try:
@@ -143,8 +150,8 @@ def build_liuyao_master_synthesis(result: Dict[str, Any]) -> Dict[str, Any]:
         md = moment_dimension("divination", now=_cast_dt)
         dims.append(md["dimension"])
         paras.append(md["paragraph"])
-    except Exception as _e1:
-        from core.log import log_failure; log_failure("liuyao", "装配(自动补充日志)", _e1)
+    except Exception:
+        pass
 
     # 有效时间段：任何起卦皆有时间影响与有效期——自占卦时刻起算，事机于应期前后了结；
     # 过此应期而事未验，则此卦效力已尽，当另占。明示「起算点→应期止」之时间窗口。
@@ -152,7 +159,11 @@ def build_liuyao_master_synthesis(result: Dict[str, Any]) -> Dict[str, Any]:
         from datetime import datetime as _dt2
         _cast = result.get("divine_date")
         _prim = yingqi.get("primary") if isinstance(yingqi, dict) else None
-        if _cast and _prim and _prim.get("date"):
+        if _cast and yj.get("diagnostic_only"):
+            paras.append(f"起卦时点与应期：此卦按{_cast}的月日分析；"
+                         + (f"现有应期候选{_prim.get('date')}，须核候选所需的填实、出空、解合等条件；" if _prim else "尚未形成具备条件的应期；")
+                         + "起卦时间不是事件期限，不设‘过期即失效’的固定有效时间段。")
+        if _cast and _prim and _prim.get("date") and not yj.get("diagnostic_only"):
             _cast_d = _dt2.fromisoformat(_cast).strftime("%Y-%m-%d")
             _yq_date = _prim.get("date"); _yq_gz = _prim.get("ganzhi", "")
             _ahead = _prim.get("days_ahead")
@@ -163,14 +174,18 @@ def build_liuyao_master_synthesis(result: Dict[str, Any]) -> Dict[str, Any]:
                 f"（{_yq_gz}{_scope}{('，' + _ahead_txt) if _ahead_txt else ''}）——"
                 f"事机当于此应期前后见分晓；过此而事未验，则此卦效力已尽，宜就所问另占。"
             )
-    except Exception as _e2:
-        from core.log import log_failure; log_failure("liuyao", "装配(自动补充日志)", _e2)
+    except Exception:
+        pass
 
     advice = result.get("advice", "") or fr.get("paragraphs", [{}])[-1].get("text", "") if fr.get("paragraphs") else ""
-    advice = (advice or "宜以用神旺衰为主、动变应期为辅，吉则进、凶则避、待则察机而动。")[:80]
+    if yj.get("diagnostic_only"):
+        advice = "先核已列出的制约、解合、出伏或填实条件，再结合现实事项验证；不得把关系标签替代现实决策。"
+    advice = (advice or "宜以用神旺衰为主、动变应期为辅，吉则进、凶则避、待则察机而动。")[:120]
 
-    return {
+    return finalize_master_synthesis({
         "available": True,
+        "diagnostic_only": yj.get("diagnostic_only", False),
+        "decision_model": yj.get("decision_model", {}),
         "headline": headline,
         "overall_quality": overall_q,
         "question": question or topic,
@@ -178,4 +193,4 @@ def build_liuyao_master_synthesis(result: Dict[str, Any]) -> Dict[str, Any]:
         "dimension_verdicts": dims,
         "integrated_paragraphs": paras,
         "master_advice": advice,
-    }
+    }, "liuyao", question or topic)

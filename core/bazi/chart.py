@@ -56,7 +56,9 @@ def _year_ganzhi(dt: datetime) -> Tuple[str, str]:
     If dt is before LiChun, it belongs to the previous Chinese year.
     """
     lc = lichun_of_year(dt.year)
-    if lc and dt < lc:
+    if lc is None:
+        raise ValueError('缺少立春时刻，不能用公历年份代定年柱')
+    if dt < lc:
         # Before LiChun → previous Chinese year
         year_num = dt.year - 1
     else:
@@ -117,18 +119,8 @@ _CITY_LONGITUDE: Dict[str, float] = {
 _STANDARD_MERIDIAN = 120.0
 
 def _equation_of_time(dt: datetime) -> float:
-    """
-    Equation of Time correction in minutes.
-    
-    Spencer (1971) formula — industry standard for solar position calculations.
-    Accuracy: ±15 seconds (precise enough for any 4-pillar calculation).
-    """
-    import math
-    doy = dt.timetuple().tm_yday  # day of year
-    B = 360.0/365.0 * (doy - 81)
-    Br = math.radians(B)
-    eot_minutes = 9.87 * math.sin(2*Br) - 7.53 * math.cos(Br) - 1.5 * math.sin(Br)
-    return eot_minutes
+    from core.calendar.solar_time import equation_of_time
+    return equation_of_time(dt)
 
 
 def apply_true_solar_time(dt: datetime, longitude: float) -> datetime:
@@ -144,25 +136,17 @@ def apply_true_solar_time(dt: datetime, longitude: float) -> datetime:
     Returns:
         Corrected datetime representing True Solar Time
     """
-    import math
-    # Longitude correction: 4 minutes per degree from standard meridian
-    lon_correction_minutes = 4.0 * (longitude - _STANDARD_MERIDIAN)
-    # Equation of time correction
-    eot_minutes = _equation_of_time(dt)
-    # Total correction
-    total_minutes = lon_correction_minutes + eot_minutes
-    correction = timedelta(minutes=total_minutes)
-    return dt + correction
+    from core.calendar.solar_time import apparent_solar_datetime
+    return apparent_solar_datetime(dt, longitude)
 
 
 def longitude_from_city(city_name: str) -> Optional[float]:
     """Look up longitude for a Chinese city name (partial match)."""
     if not city_name:
         return None
-    for city, lon in _CITY_LONGITUDE.items():
-        if city in city_name or city_name in city:
-            return lon
-    return None
+    # Never map a one-character fragment such as 京 or 广 to a guessed city.
+    matches = {lon for city, lon in _CITY_LONGITUDE.items() if city in city_name}
+    return next(iter(matches)) if len(matches) == 1 else None
 
 
 def build_pillar(label: str, tiangan: str, dizhi: str) -> Dict[str, Any]:
@@ -189,7 +173,8 @@ def build_chart(
     Build the complete four-pillars chart for a birth datetime.
     If longitude or city is provided, applies True Solar Time correction.
     """
-    dt = datetime(year, month, day, hour, minute)
+    clock_dt = datetime(year, month, day, hour, minute)
+    dt = clock_dt
 
     # ── 真太阳时校正 ──
     true_solar_info = None
@@ -205,10 +190,13 @@ def build_chart(
             "city": city or "",
             "diff_minutes": diff_min,
         }
-        dt = corrected  # use corrected time for pillar calculation
+        dt = corrected  # Local apparent time only for day/hour boundaries.
 
-    y_gan, y_zhi = _year_ganzhi(dt)
-    m_gan, m_zhi = _month_ganzhi(dt, y_gan)
+    # The ephemeris gives UTC+08 instants. Comparing a corrected *clock label*
+    # to an uncorrected Jie mixes time frames and can swap a month or a year.
+    # Solar longitude crosses a boundary at one instant, independent of city.
+    y_gan, y_zhi = _year_ganzhi(clock_dt)
+    m_gan, m_zhi = _month_ganzhi(clock_dt, y_gan)
     d_gan, d_zhi = _day_ganzhi(dt)
     h_gan, h_zhi = _hour_ganzhi(dt, d_gan)
 
@@ -232,10 +220,21 @@ def build_chart(
     sg_gan = get_month_gan(y_gan, sg_zhi) if sg_zhi in DIZHI else y_gan
 
     # ── 人元司令分野 ──
-    renyuan = _get_renyuan_siling(m_zhi, day)
+    renyuan = _get_renyuan_siling(m_zhi, clock_dt)
 
     result = {
         "birth_dt":     dt.isoformat(),
+        "birth_clock_dt": clock_dt.isoformat(),
+        "birth_clock_timezone": "UTC+08:00",
+        "time_basis": {
+            "method_id": "bazi-jie-instant-day-hour-selected-clock-v2",
+            "jie_comparison_clock": clock_dt.isoformat(),
+            "jie_timezone": "UTC+08:00",
+            "day_hour_clock": dt.isoformat(),
+            "day_hour_method": "地方视太阳时、午夜换日" if true_solar_info else "UTC+08:00钟表时、午夜换日",
+            "note": "年柱、月柱和节后实历时长按同一UTC+08:00时刻比较；日柱、时柱按所选钟表时或真太阳时，不把两种时间直接相减。",
+            "astronomy_source": "https://www.hko.gov.hk/tc/gts/time/24solarterms.htm",
+        },
         "year_pillar":  build_pillar("年柱", y_gan, y_zhi),
         "month_pillar": build_pillar("月柱", m_gan, m_zhi),
         "day_pillar":   build_pillar("日柱", d_gan, d_zhi),
@@ -252,33 +251,9 @@ def build_chart(
     return result
 
 
-def _get_renyuan_siling(month_zhi: str, day: int) -> Dict[str, Any]:
-    """人元司令分野 — which hidden stem is in command for the month/day."""
-    # Simplified: each month branch has hidden stems with day-ranges
-    SILING = {
-        "寅": [("丙",7),("甲",14),("戊",30)],
-        "卯": [("甲",10),("乙",30)],
-        "辰": [("乙",9),("癸",12),("戊",30)],
-        "巳": [("戊",7),("庚",14),("丙",30)],
-        "午": [("丙",10),("己",11),("丁",30)],
-        "未": [("丁",9),("乙",12),("己",30)],
-        "申": [("戊",7),("壬",14),("庚",30)],
-        "酉": [("庚",10),("辛",30)],
-        "戌": [("辛",9),("丁",12),("戊",30)],
-        "亥": [("戊",7),("甲",14),("壬",30)],
-        "子": [("壬",10),("癸",30)],
-        "丑": [("癸",9),("辛",12),("己",30)],
-    }
-    entries = SILING.get(month_zhi, [])
-    commander = ""
-    phase = ""
-    for gan, end_day in entries:
-        if day <= end_day:
-            commander = gan
-            wx = TIANGAN_WUXING.get(gan, "")
-            phase = f"{gan}({wx})司令"
-            break
-    return {"commander": commander, "phase": phase, "month_zhi": month_zhi, "day": day}
+def _get_renyuan_siling(month_zhi: str, dt: datetime) -> Dict[str, Any]:
+    from .seasonal import commander_context
+    return commander_context(month_zhi, dt)
 
 
 def get_all_stems_and_branches(chart: Dict[str, Any]) -> Tuple[List[str], List[str]]:

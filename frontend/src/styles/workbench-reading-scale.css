@@ -1,0 +1,108 @@
+/* Reading scale for the public workbench. The Q&A entry is the reference, not
+   a recipient. Keep these roles out of the shared mast, source transcriptions,
+   plotted signs, SVG networks, maps and chart-cell values. No page zoom. */
+#root main[data-type-scope]:not([data-type-scope="reference"]) {
+  --reading-section: 1.125rem;  /* Q&A context heading: 18 */
+  --reading-subtitle: 1rem;    /* result subsection, between section and card */
+  --reading-card: .875rem;     /* Q&A suggestion title: 14 */
+  --reading-body: .9375rem;    /* sustained reading: 15 */
+  --reading-label: .8125rem;   /* mast subtitle / secondary control: 13 */
+  --reading-key: 1.375rem;     /* a single focal datum, not a normal heading */
+  --reading-mark: 1.1875rem;   /* Q&A suggestion glyph: 19 */
+}
+
+/* One mast size on every work surface. Do not apply this to nested headings in
+   transcribed books. Home has a quotation in lieu of a page title. */
+#root main[data-type-scope]:not([data-type-scope="reference"]) :where(
+  .bz-mast h1, .qm-mast h1, .cp-mast h1, .kp-header h1, .atlas-heading h1,
+  .rf-daily-head h1, .sanqing-mast h1, .account-heading h1, .sp-page .page-title,
+  .auth-gate-intro h1
+) {
+  font: var(--qa-type-page);
+  letter-spacing: var(--qa-page-tracking);
+}
+#root main[data-design-plate="home"] .home-hero h1 {
+  font: var(--qa-type-feature);
+  letter-spacing: var(--qa-feature-tracking);
+}
+#root main[data-design-plate="home"] .home-citation {font-size:var(--reading-card)}
+#root main[data-design-plate="home"] .home-source-list span {font-size:var(--reading-label)}
+/* The home entrance and catalog cover are illustrations with their own hierarchy. */
+
+/* Entries, dates, sidebars, and the headings above a *completed* chart. */
+#root main[data-type-scope]:not([data-type-scope="reference"]) :where(
+  .bz-intro h2, .bz-record-head h3, .qm-half h2, .cp-setup h2, .cp-mast h2,
+  .cp-aside h3, .cp-hex h2, .cp-hex-note h3, .cp-month-title h2,
+  .cp-xk-cap h2, .result-workspace-toolbar h2, .account-empty h2,
+  .bl-intro h2, .bl-reader-heading h3, .bl-empty h3, .atlas-list h2,
+  .rf-case h2, .rf-reading h2, .rf-source-intro h2, .rf-hour-section header h2,
+  .rf-source-reading h3, .rf-source-book h3, .folio-dialog-head h2, .kp-modal-title
+) {font-size:var(--reading-section);font-weight:600;line-height:1.45}
+#root main[data-type-scope]:not([data-type-scope="reference"]) :where(
+  .bz-record-head h3, .cp-aside h4, .cp-hex-note h3, .atlas-rule-evidence h3,
+  .atlas-reading-result h3, .bl-reader h3:not(.bl-reader-heading h3,.bl-text h3),
+  .rf-hour-heading strong
+) {font-size:var(--reading-subtitle);font-weight:600;line-height:1.5}
+
+#root main[data-type-scope]:not([data-type-scope="reference"]) :where(
+  .bz-mast p, .qm-mast p, .cp-mast p, .atlas-heading p, .kp-subtitle,
+  .kp-folio-search summary, .sanqing-mast time, .rf-daily-head time, .rf-trail
+) {font-size:var(--reading-label);line-height:1.65}
+#root main[data-type-scope]:not([data-type-scope="reference"]) :where(
+  .bz-intro p, .bz-entry-footer p, .bz-review dd, .qm-half header p,
+  .qm-entry-foot, .cp-setup li, .cp-setup p, .cp-aside p, .cp-hex-note p,
+  .atlas-rule-evidence > p, .atlas-reading-result > p, .atlas-detail-idle p,
+  .rf-case > p:not(.rf-eyebrow), .rf-reading > p:not(.rf-eyebrow),
+  .rf-source-reading > p:not(.rf-eyebrow)
+) {font-size:var(--reading-body)}
+#root main[data-type-scope]:not([data-type-scope="reference"]) :where(
+  .bazi-workspace-nav button, .bz-segment button, .bz-submit, .qm-submit,
+  .qm-segment button, .qm-kind > span, .bz-record-head > span, .bz-choice-row > span,
+  .bz-field > span:first-child, .bz-lunar legend, .bz-review dt, .qm-half label,
+  .cp-tools button, .cp-mast .btn, .cp-link, .atlas-mode-toggle, .atlas-filters button,
+  .atlas-reading-toggle, .atlas-relations strong, .kp-view-button, .bl-shelf .bl-book strong,
+  .account-tabs button, .sanqing-caption > span, .rf-evidence-pair strong
+) {font-size:var(--reading-card)}
+/* Keep editable fields comfortable and prevent mobile input focus from zooming. */
+#root main[data-type-scope]:not([data-type-scope="reference"]) :where(
+  .bz-field :is(input,select), .bz-date-print, .qm-editor :is(input,textarea,select), .qm-date-wrap > span
+) {font-size:1rem}
+
+/* Selected nodes, counts and almanac values have their own emphasis, below the
+   page heading. The drawing area, palace cells and source text keep their scale. */
+#root main[data-type-scope]:not([data-type-scope="reference"]) :where(
+  .atlas-detail-card > h2, .bl-count strong
+) {font-size:var(--reading-key);font-weight:600;line-height:1.35}
+#root main[data-type-scope]:not([data-type-scope="reference"]) :where(
+  .atlas-node-subtitle, .cp-zi-stars, .bz-compat-pair strong, .kp-results-info,
+  .rf-date-band strong, .rf-activity li, .rf-hours button, .rf-disclosure > summary,
+  .sanqing-offer-button
+) {font-size:var(--reading-subtitle)}
+#root main[data-type-scope]:not([data-type-scope="reference"]) :where(
+  .rf-activity header h2, .rf-reading blockquote, .liuyao-full-reading header h3,
+  .structured-answer-heading h3, .reasoning-verdict strong
+) {font-size:var(--reading-section)}
+/* The centre is the chart's caption. The twelve outer palaces and star labels
+   are the chart itself and deliberately have no selectors in this file. */
+#root main[data-type-scope]:not([data-type-scope="reference"]) .cp-zi-center h2 {font-size:var(--reading-key)}
+#root main[data-type-scope]:not([data-type-scope="reference"]) .cp-zi-center :is(p,span) {font-size:var(--reading-body)}
+#root main[data-type-scope]:not([data-type-scope="reference"]) .kp-modal-icon {font-size:var(--reading-key)}
+#root main[data-type-scope]:not([data-type-scope="reference"]) .bl-empty > span {font-size:1.5rem}
+#root main[data-type-scope]:not([data-type-scope="reference"]) .module-context-glyph {font-size:var(--reading-mark)}
+#root main[data-type-scope]:not([data-type-scope="reference"]) .sp-prov-icon {font-size:1rem}
+#root main[data-type-scope]:not([data-type-scope="reference"]) .interpret-panel:not(.interpret-panel-section) .interpret-mark {
+  font-size:var(--reading-mark);flex-basis:1.875rem;height:1.875rem;
+}
+#root main[data-type-scope]:not([data-type-scope="reference"]) .interpret-panel:not(.interpret-panel-section) .interpret-title strong {font-size:var(--reading-card)}
+#root main.auth-gate .auth-gate-seal {
+  inline-size:3.5rem;block-size:3.5rem;font-size:1.875rem;
+}
+#root main.auth-gate .auth-gate-intro blockquote {font-size:var(--reading-body)}
+
+@media(max-width:720px) {
+  #root main.auth-gate .auth-gate-seal {inline-size:2.75rem;block-size:2.75rem;font-size:1.5rem}
+  /* Existing secondary mobile labels are already smaller than the desktop role. */
+  #root main[data-type-scope]:not([data-type-scope="reference"]) :where(.sanqing-mast time,.rf-daily-head time,.rf-trail) {font-size:.75rem}
+  #root main[data-type-scope]:not([data-type-scope="reference"]) .rf-date-band strong {font-size:.9375rem}
+  #root main[data-design-plate="bazi"] .bz-lunar :is(input:not([type="checkbox"]),select) {font-size:1rem}
+}

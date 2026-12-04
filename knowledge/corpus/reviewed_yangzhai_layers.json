@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-10",
+  "policy": "根据影印逐列对读以下完整小篇。断句及标点为编辑辅助，不将 OCR 作为校勘结论。不等于全书逐页校勘、图式全面转录或专家认证；图例只用于算法反例，未混入正文。",
+  "sections": [
+    {
+      "source_id": "yangzhai-sanyao-qianlong",
+      "file_key": "volume-1",
+      "work_id": "yangzhai-sanyao",
+      "title": "阳宅三要",
+      "source_sha256": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+      "modules": [
+        "yangzhai"
+      ],
+      "attribution": "诸暨图书馆藏清乾隆刻本；本项目助手对照影印逐列转录，标点为阅读整理。",
+      "section_complete": true,
+      "id": "yangzhai-dongzhai-zhengwuxing",
+      "chapter": "动宅番星贯井用正五行例",
+      "pdf_pages": [
+        42,
+        43
+      ],
+      "printed_leaves": [],
+      "boundary": "从第42页动宅番星贯井标题至第43页变宅标题之前，跨页收末句。",
+      "topics": [
+        "动宅",
+        "贯井",
+        "穿宫",
+        "正五行",
+        "起星",
+        "首层",
+        "层数"
+      ],
+      "text": "動宅番星貫井用正五行例\n動宅至五層而止。故番星祇宜用正五行。如巨門生武曲。武曲生文曲。文曲生貪狼。貪狼生廉貞。廉貞生巨門之類。吉亦生凶。凶亦生吉。不可與變宅同論。"
+    },
+    {
+      "source_id": "yangzhai-sanyao-qianlong",
+      "file_key": "volume-1",
+      "work_id": "yangzhai-sanyao",
+      "title": "阳宅三要",
+      "source_sha256": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+      "modules": [
+        "yangzhai"
+      ],
+      "attribution": "诸暨图书馆藏清乾隆刻本；本项目助手对照影印逐列转录，标点为阅读整理。",
+      "section_complete": true,
+      "id": "yangzhai-bianzhai-shuangxing",
+      "chapter": "变宅番星贯井用双金双木双土例",
+      "pdf_pages": [
+        43,
+        44
+      ],
+      "printed_leaves": [],
+      "boundary": "第43页变宅番星贯井标题起，至第44页四凶星应验标题前；包含阴阳之分的末句。",
+      "topics": [
+        "变宅",
+        "双金",
+        "双木",
+        "双土",
+        "起星",
+        "首层",
+        "第九",
+        "第十",
+        "贯井",
+        "穿宫",
+        "层数"
+      ],
+      "text": "變宅番星貫井用雙金雙木雙土例\n夫變宅至十層而止。故番星不可以動宅爲例。宜用雙金雙木雙土。如頭層屬貪狼。二層卽爲輔弼。輔弼生廉貞。廉貞生禍害。先用禍害。次用巨門。巨門生武曲。先用武曲。次用破軍。破軍生文曲。文曲生輔弼。先用輔弼。次用貪狼。吉不生凶。凶不生吉。假六層祇雙一層。七層雙兩層。八層雙三層。至九層十層則周而復始。而化宅亦如是矣。然木土金三者雙之。而水火獨單數者何也。因八卦中木土金三者皆有陰陽之分。而水火無二。故番星亦依之。"
+    },
+    {
+      "source_id": "yangzhai-sanyao-qianlong",
+      "file_key": "volume-1",
+      "work_id": "yangzhai-sanyao",
+      "title": "阳宅三要",
+      "source_sha256": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+      "modules": [
+        "yangzhai"
+      ],
+      "attribution": "诸暨图书馆藏清乾隆刻本；本项目助手对照影印逐列转录，标点为阅读整理。",
+      "section_complete": true,
+      "id": "yangzhai-layer-scope",
+      "chapter": "静宅动宅变宅化宅分辨法",
+      "pdf_pages": [
+        50,
+        51
+      ],
+      "printed_leaves": [],
+      "boundary": "第50页静宅动宅变宅化宅分辨法标题起，至第51页解凶灶法前止；包含一至十五层分类及贯井、河洛两法边界。",
+      "topics": [
+        "楼层",
+        "层数",
+        "静宅",
+        "动宅",
+        "变宅",
+        "化宅",
+        "贯井",
+        "穿宫"
+      ],
+      "text": "靜宅動宅變宅化宅分辨法\n陽宅有靜動變化四宅。世人多不留心。不能分清。故致相混。一院爲靜宅。從門上周圍順佈遊年。兩院三院四院五院俱爲動宅。用巧翻八卦看。動宅至五層而止。何也。金木水火土止有五行。六層七層八層九層爲變宅。變宅至十層而止。取天一生水地六成之。地二生火天七成之之義。一六水二七火三八木四九金五十土。至十數而止。十數又合而爲一。故曰變宅。用雙金雙木雙土貫井看法。至於十一十二十三十四十五層皆爲化宅。化宅至十五層而止。五數十數俱屬土數。萬物土生。故曰化宅。化宅用河圖洛書看。"
+    }
+  ]
+}

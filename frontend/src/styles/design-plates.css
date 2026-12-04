@@ -1,0 +1,65 @@
+/* R4 printed folios: same paper and type as the approved 1440 × 900 boards.
+   R5 ritual and almanac have an independent, already verified scope. */
+[data-design-plate] {
+  --r4-paper:#fafbf9; --r4-white:#fff; --r4-ink:#1d2825; --r4-muted:#515e5a; --r4-quiet:#697570; --r4-jade:#22694f;
+  --r4-line:#d6dfd9; --r4-mint:#e7f1ea; --r4-mark:#e7eee9; --r4-blue:#395f7e; --r4-ice:#eaf1f6; --r4-plum:#815462;
+  --r4-serif:"STZhongsong","Noto Serif SC","Songti SC","SimSun",serif; --r4-sans:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+  background:var(--r4-paper);color:var(--r4-ink);
+}
+[data-theme="dark"] [data-design-plate] {
+  --r4-paper:#191f1c; --r4-white:#222b26; --r4-ink:#ecf3ee; --r4-muted:#c1cfc6; --r4-quiet:#acbdb2; --r4-jade:#92d9b1;
+  --r4-line:#405149; --r4-mint:#283e31; --r4-mark:#283a31; --r4-blue:#aecfe6; --r4-ice:#26343e; --r4-plum:#ddacc0;
+}
+[data-design-plate]>.module-view {background:var(--r4-paper)}
+[data-design-plate] .folio-book-tools {display:flex;justify-content:center;align-items:center;gap:18px;padding:16px 20px 24px;background:var(--r4-paper)}
+[data-design-plate] .folio-book-tools .module-library-link,[data-design-plate] .folio-book-tools .wbs-trigger {margin:0}
+[data-design-plate] :is(.bz-r4,.qm-r4) :is(.result-workspace-settings,.result-workspace-output,.result-workspace-toolbar) {scroll-margin-block-start:var(--folio-mast-clearance,92px)}
+[data-design-plate=home] .home-view {width:min(100%,1440px);max-width:none;margin:auto;padding:0 clamp(20px,4.7vw,68px) 44px;text-align:start;background:var(--r4-paper)}
+[data-design-plate=home] .home-hero {position:relative;isolation:isolate;display:grid;align-content:center;justify-items:center;gap:22px;min-height:407px;margin:0;padding:22px 0 0;max-width:none;text-align:center}
+[data-design-plate=home] .home-hero::before,[data-design-plate=home] .home-hero::after,[data-design-plate=home] .home-module-card::before,[data-design-plate=home] .home-module-card::after {content:none}
+.home-folio-watermark {position:absolute;pointer-events:none;z-index:-1;left:50%;top:52%;transform:translate(-50%,-50%);width:285px;height:285px;max-width:72vw}
+[data-design-plate=home] .home-hero h1 {color:var(--r4-ink);font:400 clamp(1.875rem,3.2vw,2.875rem)/1.26 var(--r4-serif);letter-spacing:0;text-indent:0;margin:0;text-wrap:balance}
+[data-design-plate=home] .home-citation {margin:0;font:400 1.1875rem/1.6 var(--r4-serif);color:var(--r4-muted);letter-spacing:0}
+/* The original module cards are miniature reading cards, not copies of the nav stamps. */
+[data-design-plate=home] .home-module-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;width:100%;max-width:1305px;margin:0 auto}
+[data-design-plate=home] .home-module-card {
+  position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;align-items:center;
+  justify-content:normal;column-gap:12px;row-gap:16px;min-width:0;min-height:132px;padding:17px 16px 13px;
+  margin:0;border:1px solid var(--r4-line);border-radius:6px;text-decoration:none;color:var(--r4-ink);
+  background:var(--r4-white);box-shadow:0 3px 10px #314c4108;transform:none;
+}
+[data-design-plate=home] .home-module-card::before {content:"";pointer-events:none;position:absolute;inset:auto -32px -55px auto;width:108px;height:108px;border-radius:50%;border:1px solid var(--r4-line);opacity:.42}
+[data-design-plate=home] .home-module-card:hover,[data-design-plate=home] .home-module-card:focus-visible {border-color:var(--r4-jade);box-shadow:0 4px 14px #24453712;transform:none}
+[data-design-plate=home] .home-module-glyph {grid-row:auto;display:grid;place-items:center;width:2.75rem;height:2.75rem;margin:0;opacity:1;border-radius:4px;background:var(--module-bg);color:var(--module-color);font:700 1.5rem/1 var(--qa-serif);box-shadow:inset 0 0 0 1px #0002}
+[data-design-plate=home] .home-module-glyph::after {inset:4px;border-radius:2px}
+.home-card-copy {display:grid;min-width:0;gap:3px;align-content:center;overflow-wrap:anywhere}
+[data-design-plate=home] .home-module-name {margin:0;color:var(--r4-ink);font:650 1.0625rem/1.4 var(--qa-serif);letter-spacing:.035em}
+[data-design-plate=home] .home-module-desc {margin:0;color:var(--r4-muted);font:400 .8125rem/1.55 var(--qa-sans);text-align:start}
+[data-design-plate=home] .home-module-footer {grid-column:1/-1;margin:0;padding-top:8px;border-top:1px solid var(--r4-line)}
+[data-design-plate=home] .home-module-material {color:var(--r4-quiet);font:400 .75rem/1.5 var(--qa-serif);letter-spacing:.08em}
+[data-design-plate=home] .home-sources {max-width:1270px;border-top:1px solid var(--r4-line);margin:78px auto 0;padding:28px 0 12px}
+[data-design-plate=home] .home-source-list {display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:0}
+.home-developer {display:flex;align-items:baseline;justify-content:center;gap:.55em;margin:12px 0 0;color:var(--r4-quiet);font:400 .8125rem/1.6 var(--r4-sans,sans-serif)}
+.home-developer a {color:var(--r4-ink);text-underline-offset:.2em}
+.home-developer a:hover,.home-developer a:focus-visible {color:var(--accent)}
+[data-design-plate=home] .home-source-list span {background:none;border:0;box-shadow:none;margin:0;padding:0;font:400 .9375rem/1.7 var(--r4-serif);color:var(--r4-quiet)}
+@media (max-width:1190px) {
+  [data-design-plate=home] .home-module-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+  [data-design-plate=home] .home-hero {min-height:clamp(265px,33vw,365px)}
+  .home-folio-watermark{width:clamp(196px,23vw,260px);height:auto;aspect-ratio:1}
+}
+@media (max-width:800px) {
+  [data-design-plate=home] .home-module-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  [data-design-plate=home] .home-sources {margin-top:40px}
+}
+@media(max-width:620px) {
+  [data-design-plate=home] .home-view {padding:0 16px 26px}
+  [data-design-plate=home] .home-hero {min-height:244px;gap:14px;padding-top:0}
+  .home-folio-watermark {width:182px;height:182px}
+  [data-design-plate=home] .home-citation {font-size:1rem}
+  [data-design-plate=home] .home-module-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  [data-design-plate=home] .home-module-card {min-height:112px;padding:12px;gap:11px 9px}
+  [data-design-plate=home] .home-module-glyph {width:2.25rem;height:2.25rem;font-size:1.25rem}
+  [data-design-plate=home] .home-module-name {font-size:1rem}
+  [data-design-plate=home] .home-module-desc {font-size:.8125rem}
+}

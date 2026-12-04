@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "source_id": "sanming-wanli-v2-upper",
+  "file_key": "volume-2-upper",
+  "run_id": "rapidocr-v6-20261202",
+  "title": "三命通会·明万历本卷二上",
+  "label": "第3册·卷二上（非全十二卷）",
+  "edition_label": "国图藏明万历刻本（1573—1620），善本书号17605，第3册·卷二上",
+  "source_sha256": "112084f6f463038285d87c477a6f80527d44a3e3d4d16a5e0ecfb24159f320d2",
+  "ocr_manifest_sha256": "6e3a4fc54d13f8aef82e00b161ca4e8aff2fb7f08ec31b5122813feb934fd744",
+  "page_count": 38,
+  "characters": 14301,
+  "low_score_blocks": 65,
+  "empty_detection_pages": [],
+  "created_at": "2026-12-02T06:31:06.587733+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "fb9d448350c80fe334fe7531095f7dd00ae385ce459fce5f20ae807fc94a2424",
+    "pages.json": "1b9025bdaa9b1480a12ba0edd936bb874f774281f4ec70c0da599cf45443c45f"
+  }
+}

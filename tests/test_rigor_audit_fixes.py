@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _client():
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app)
 
@@ -28,14 +28,16 @@ def test_liuyao_query_time_no_crash():
     assert r.json()["success"]
 
 
-def test_qimen_yuan_from_day_position_not_ju():
-    """奇门元由日在节气内位置定，非由局数反推。夏至后3日=上元（旧法误为下元）。"""
+def test_qimen_yuan_from_jiaji_futou_not_ju_or_solar_term_day_offset():
+    """超接法依甲己符头定元；不能由局数或节后公历日数反推。"""
     c = _client()
     d = c.post("/api/v1/qimen/layout",
                json={"year": 2026, "month": 6, "day": 24, "hour": 14, "minute": 0, "purpose": "求财"}).json()["data"]
     assert d["jieqi"] == "夏至"
-    assert d["yuan"] == "上元"      # 旧法 _get_yuan(9)=下元 为误
-    assert d["ju_number"] == 9
+    assert d["futou"] == "己巳"
+    assert d["yuan"] == "中元"
+    assert d["ju_number"] == 3
+    assert d["methodology"]["strict_classical"] is False  # 尚未自动置闰
 
 
 def test_qimen_jieqi_surfaced():

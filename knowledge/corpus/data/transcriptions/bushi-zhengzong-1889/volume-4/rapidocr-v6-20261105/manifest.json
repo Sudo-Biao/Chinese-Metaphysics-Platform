@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "source_id": "bushi-zhengzong-1889",
+  "file_key": "volume-4",
+  "run_id": "rapidocr-v6-20261105",
+  "title": "卜筮正宗十四卷",
+  "label": "第四册",
+  "edition_label": "清光绪十五年（1889）仁记埽叶山房重刻本，王洪绪辑，六册",
+  "source_sha256": "9153733204d88dee7e85259a27c83df3d1b34a1ef19b70467b6e6c0636c16255",
+  "ocr_manifest_sha256": "23296b78cecab77d0503dd23701bd10b1bad28bcc122b870b0c8913488136597",
+  "page_count": 64,
+  "characters": 22698,
+  "low_score_blocks": 306,
+  "empty_detection_pages": [
+    64
+  ],
+  "created_at": "2026-11-05T11:28:25.644550+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "f2ef217c09960a30beb3943e3a9fbfbe6b15e285c31aa797bb17a34b9893f7c3",
+    "pages.json": "1959aa0c55b74c26099237fb08f42105b8b599bdff6bd77768ec33c947400dd5"
+  }
+}

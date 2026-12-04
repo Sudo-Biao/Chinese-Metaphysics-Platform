@@ -1,44 +1,19 @@
 """
 core/calendar/solar_terms.py
 =============================
-Authoritative 节气 (Jié-Qì) data for all calendar calculations.
+Shared 节气 (Jié-Qì) calculations, with source and accuracy boundaries.
 
-Uses lunarcalendar Festival classes for each of the 24 solar terms.
-Falls back to ephem astronomical calculation when unavailable.
+Uses the pinned lunar_python solar-term table, cross-checked against HKO
+minute-resolution examples. Missing calculations do not become noon times.
 All datetime objects are timezone-naive China Standard Time (UTC+8).
 """
-from datetime import datetime, date, timedelta
+from datetime import datetime, timedelta
+from functools import lru_cache
+from importlib.metadata import version as package_version
 from typing import Optional, Tuple, List
 
 # ─────────────────────────────────────────────────────────────
-# 1. Primary: lunarcalendar Festival classes (date-only, no time)
-# ─────────────────────────────────────────────────────────────
-try:
-    import lunarcalendar.solarterm as _lst
-    _LUNARCAL_AVAILABLE = True
-except ImportError:
-    _LUNARCAL_AVAILABLE = False
-
-# Map Chinese name → Festival class
-_TERM_CLASSES = {}
-if _LUNARCAL_AVAILABLE:
-    _TERM_CLASSES = {
-        "小寒": _lst.XiaoHan,  "大寒": _lst.DaHan,
-        "立春": _lst.LiChun,   "雨水": _lst.YuShui,
-        "惊蛰": _lst.JingZhe,  "春分": _lst.ChunFen,
-        "清明": _lst.QingMing, "谷雨": _lst.GuYu,
-        "立夏": _lst.LiXia,    "小满": _lst.XiaoMan,
-        "芒种": _lst.MangZhong,"夏至": _lst.XiaZhi,
-        "小暑": _lst.XiaoShu,  "大暑": _lst.DaShu,
-        "立秋": _lst.LiQiu,    "处暑": _lst.ChuShu,
-        "白露": _lst.BaiLu,    "秋分": _lst.QiuFen,
-        "寒露": _lst.HanLu,    "霜降": _lst.ShuangJiang,
-        "立冬": _lst.LiDong,   "小雪": _lst.XiaoXue,
-        "大雪": _lst.DaXue,    "冬至": _lst.DongZhi,
-    }
-
-# ─────────────────────────────────────────────────────────────
-# 2. Fallback: ephem solar longitude calculation (minute-accurate)
+# 1. Legacy geometric diagnostic retained only for comparison
 # ─────────────────────────────────────────────────────────────
 # Each of 24 solar terms corresponds to 15° increments of solar longitude,
 # starting at 小寒 = 285°.
@@ -52,7 +27,11 @@ _TERM_LONGITUDES = {
 }
 
 def _ephem_solarterm(year: int, name: str) -> Optional[datetime]:
-    """Calculate solar term datetime via ephem (UTC+8 CST, minute accuracy)."""
+    """Legacy geometric-longitude diagnostic, NOT the production term clock.
+
+    Its geometric hlong crossing differed from HKO's 2026 LIDONG by about
+    five minutes. Binary-search step size never established time accuracy.
+    """
     try:
         import ephem, math
         target_lon = _TERM_LONGITUDES.get(name)
@@ -91,7 +70,7 @@ def _ephem_solarterm(year: int, name: str) -> Optional[datetime]:
 
 
 # ─────────────────────────────────────────────────────────────
-# 3. Public API
+# 2. Public API
 # ─────────────────────────────────────────────────────────────
 
 SOLAR_TERM_NAMES: List[str] = [
@@ -109,40 +88,69 @@ JIE_NAMES: List[str] = [
 
 # In-memory cache to avoid recomputing
 _cache: dict = {}
+_cache_meta: dict = {}
+
+
+@lru_cache(maxsize=256)
+def _lunar_term_year(year: int) -> tuple:
+    from lunar_python import Solar
+    table = Solar.fromYmd(year, 7, 1).getLunar().getJieQiTable()
+    result = []
+    for name in SOLAR_TERM_NAMES:
+        # Documented API: 冬至 is PREVIOUS year's; DONG_ZHI is this year's.
+        value = table['DONG_ZHI' if name == '冬至' else name]
+        instant = datetime(value.getYear(), value.getMonth(), value.getDay(),
+                           value.getHour(), value.getMinute(), value.getSecond())
+        if instant.year != year:
+            raise ValueError('节气年份与查询不一致')
+        result.append((name, instant))
+    return tuple(result)
 
 
 def _get_solarterm_dt(year: int, name: str) -> Optional[datetime]:
     """
     Return the datetime of *name* solar term in *year* (CST, no timezone).
-    Tries lunarcalendar first (date only, sets time to noon), then ephem
-    for minute-level accuracy.
+    The seconds are library output resolution, not certified accuracy.
     """
     key = (year, name)
     if key in _cache:
         return _cache[key]
 
     result = None
+    method = "unavailable"
+    precision = "unknown"
 
-    # Primary: lunarcalendar Festival class → returns date object
-    if _LUNARCAL_AVAILABLE and name in _TERM_CLASSES:
+    provider_version = None
+    if name in SOLAR_TERM_NAMES:
         try:
-            d = _TERM_CLASSES[name](year)
-            if isinstance(d, date):
-                # Use ephem to get the actual time within the day
-                dt_ephem = _ephem_solarterm(year, name)
-                if dt_ephem and dt_ephem.year == year:
-                    result = dt_ephem
-                else:
-                    result = datetime(d.year, d.month, d.day, 12, 0)
-        except Exception as _e1:
-            from core.log import log_failure; log_failure("calendar", "装配(自动补充日志)", _e1)
-
-    # Fallback: pure ephem calculation
-    if result is None:
-        result = _ephem_solarterm(year, name)
+            result = dict(_lunar_term_year(year))[name]
+            provider_version = package_version('lunar-python')
+            method = 'lunar_python_sxwnl_solar_terms'
+            precision = 'seconds_output_not_seconds_accuracy'
+        except Exception:
+            result = None
 
     _cache[key] = result
+    _cache_meta[key] = {
+        "year": year, "term": name, "datetime": result.isoformat() if result else None,
+        "method": method, "precision": precision,
+        "provider_version": provider_version,
+        "documentation": "https://6tail.cn/calendar/lunar.jieqi.html",
+        "timezone": "UTC+08:00 fixed conversion",
+        "limitations": [
+            "当前为 lunar_python 寿星天文历算法结果；秒级输出不等于秒级精度认证",
+            "已与香港天文台2026年全年24个节气分钟时刻交叉核对，差异不超过30秒（测试容差60秒）；不能外推为全部历史年份已核或秒级认证",
+            "采用固定UTC+08时间，不自动改用出生地法定时区；历史历法与古代平气另行处理",
+            "库不可用时返回缺失，不回退为正午或已知有偏差的几何黄经时刻",
+        ],
+    }
     return result
+
+
+def get_solarterm_provenance(year: int, name: str) -> dict:
+    """Return the calculation method and precision instead of hiding fallbacks."""
+    _get_solarterm_dt(year, name)
+    return dict(_cache_meta.get((year, name), {}))
 
 
 def get_jie_dates(year: int) -> List[Tuple[str, datetime]]:
@@ -153,8 +161,9 @@ def get_jie_dates(year: int) -> List[Tuple[str, datetime]]:
     result = []
     for name in JIE_NAMES:
         dt = _get_solarterm_dt(year, name)
-        if dt:
-            result.append((name, dt))
+        if dt is None:
+            raise RuntimeError(f"缺少{year}年{name}交节时刻，禁止用残缺节表决定月支")
+        result.append((name, dt))
     result.sort(key=lambda x: x[1])
     return result
 
@@ -171,8 +180,19 @@ def get_month_dizhi_at(dt: datetime) -> str:
             if dt >= jie_dt:
                 return JIE_TO_DIZHI[name]
 
-    _FALLBACK = ["丑","寅","卯","辰","巳","午","未","申","酉","戌","亥","子"]
-    return _FALLBACK[dt.month - 1]
+    # 最后尝试独立历法库的节月柱；绝不按公历月份静默映射月支。
+    try:
+        lunar = _lunar_of(dt)
+        getter = getattr(lunar, "getMonthInGanZhiExact", None)
+        ganzhi = getter() if getter else lunar.getMonthInGanZhi()
+        branch = ganzhi[-1:] if ganzhi else ""
+        if branch in "子丑寅卯辰巳午未申酉戌亥":
+            return branch
+    except Exception as exc:
+        raise RuntimeError(
+            f"无法取得 {dt.isoformat()} 的节气月支；已禁止按公历月份近似回退"
+        ) from exc
+    raise RuntimeError(f"无法取得 {dt.isoformat()} 的节气月支；历法结果无效")
 
 
 def nearest_jie(dt: datetime) -> Tuple[Optional[datetime], Optional[datetime]]:
@@ -211,7 +231,8 @@ def _lunar_of(dt: datetime):
     """取 lunar_python Lunar 对象（节气历基准）。"""
     from lunar_python import Solar
     return Solar.fromYmdHms(dt.year, dt.month, dt.day,
-                            getattr(dt, "hour", 0), getattr(dt, "minute", 0), 0).getLunar()
+                            getattr(dt, "hour", 0), getattr(dt, "minute", 0),
+                            getattr(dt, "second", 0)).getLunar()
 
 
 def day_ganzhi_at(dt: datetime) -> str:
@@ -227,11 +248,20 @@ def day_ganzhi_at(dt: datetime) -> str:
 
 
 def month_ganzhi_at(dt: datetime) -> str:
-    """该日之月柱干支（节气月，五虎遁年起月）。返回如「甲午」。"""
+    """该时刻之月柱干支；交节准确时刻换月，不在交节日零点提前换月。"""
     try:
-        return _lunar_of(dt).getMonthInGanZhi()
-    except Exception:
-        return "?" + get_month_dizhi_at(dt)
+        return _lunar_of(dt).getMonthInGanZhiExact()
+    except Exception as exc:
+        raise RuntimeError(f"无法取得 {dt.isoformat()} 的节气月柱；禁止返回残缺月柱") from exc
+
+
+@lru_cache(maxsize=2048)
+def civil_day_jie_months(year: int, month: int, day: int) -> tuple:
+    """Partition a civil day by actual month-opening instants (UTC+08, [start, end))."""
+    start = datetime(year, month, day)
+    end = start + timedelta(days=1)
+    points = [start, *(instant for _, instant in get_jie_dates(year) if start < instant < end), end]
+    return tuple((a, b, month_ganzhi_at(a)) for a, b in zip(points, points[1:]))
 
 
 def month_dizhi_at(dt: datetime) -> str:
@@ -249,18 +279,23 @@ def solar_term_on(dt: datetime) -> Optional[str]:
 
 
 def current_solar_term(dt: datetime) -> Optional[str]:
-    """返回当前统辖该日之节气名（最近已过之节气）。"""
+    """返回最近已经交接的节气；与 solar_term_on 的整日查询有意区分。"""
     try:
         lunar = _lunar_of(dt)
         # lunar_python: getPrevJieQi 含节与气；取最近已过者
-        jq = lunar.getPrevJieQi(True)
+        jq = lunar.getPrevJieQi(False)
         return jq.getName() if jq else None
     except Exception:
-        # 退路：扫本年节气
+        # 独立遍历同一底座完整的二十四节气；不可把十二节冒充二十四节气。
+        # 年初尚未交小寒时，要回看上一年冬至。
         try:
-            for name, jdt in reversed(get_jie_dates(dt.year)):
-                if dt >= jdt:
-                    return name
-        except Exception as _e2:
-            from core.log import log_failure; log_failure("calendar", "装配(自动补充日志)", _e2)
+            for year in (dt.year, dt.year - 1):
+                for name in reversed(SOLAR_TERM_NAMES):
+                    instant = _get_solarterm_dt(year, name)
+                    if instant is None:
+                        return None
+                    if dt >= instant:
+                        return name
+        except Exception:
+            pass
         return None

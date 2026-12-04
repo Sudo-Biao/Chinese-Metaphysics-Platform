@@ -1,0 +1,1133 @@
+{
+  "schema_version": 1,
+  "source_id": "yangzhai-sanyao-qianlong",
+  "file_key": "volume-2",
+  "run_id": "rapidocr-v6-20261105",
+  "warning": "机器转录初稿，可能错字、漏列或夹注错序；须对照影印逐页校勘，不作为已核原文或排盘规则证据。",
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "pages": [
+    {
+      "pdf_page": 1,
+      "text": "ZHUJILIBRARY\n諸隆圃書館",
+      "characters": 17,
+      "block_count": 2,
+      "low_score_blocks": 1,
+      "ocr_data_sha256": "0455b668f4a409706493f8cac5a799a5d63ddbb20d1229e7b3f47370451667f1"
+    },
+    {
+      "pdf_page": 2,
+      "text": "ZHUJILIBRARY\n诸暨固書館",
+      "characters": 17,
+      "block_count": 2,
+      "low_score_blocks": 1,
+      "ocr_data_sha256": "d3048086a1199a73d8bb5622ed3618601d9aa8749f50017e1ab3c8d33c0221a6"
+    },
+    {
+      "pdf_page": 3,
+      "text": "图\n陽宅三要卷三\n藏\n清暨具\n白憂\n麟較訂\n北直磁州趙廷棟王材氏著男\n春\n彭縣王庸弼賣亭氏\n茶\n著\n受業西川\n成都張含章應秦氏\nZH\n福\n山西徐溝張晉聲仲達氏校國\n1\n00755\n此卷係東四宅三十二門三十二主一門一主配八灶\n吉凶禍福斷法東四宅門主灶以生氣爲上上大吉水\nMBCulnly\n/s11",
+      "characters": 126,
+      "block_count": 22,
+      "low_score_blocks": 8,
+      "ocr_data_sha256": "b11797cd3aa0b3cc917f26305d67d1456a1238d1ed63cf58882c595d2ed30c0f"
+    },
+    {
+      "pdf_page": 4,
+      "text": "M\n木相生木火通明雖非夫婦正配然深有陰有陽又得\n宮星相生之理故曰生氣爲東四宅上上大吉以延年\n門主灶爲中吉雖得夫婦正配未免金木相尅水火相\n煎宮星相尅故曰中以矣乙門主灶爲次吉不是純\n陰鄭是純陽故曰次吉以上俱係東四宅三吉宅有吉\n無四再配東四宮三元生人居之兒孫滿堂男聰女秀\n發福悠八第恐年限未久吉有身有不應請將已住過\n三四十年五六十年者試之無一不惟幸勿疑焉\n一坎門坎三三三\n水若重逢妻子難",
+      "characters": 180,
+      "block_count": 11,
+      "low_score_blocks": 1,
+      "ocr_data_sha256": "561a876dd9cafb98d0a0536cadf17778f9a46a2e9ec578e196461a86a1aa8cb0"
+    },
+    {
+      "pdf_page": 5,
+      "text": "此名伏位主純陽之宅初年大發但純陽不化久則\n尅妻傷子出寡悟多之嗣重坎爲二男同居無鴣候\n門主醜八姑\nRAR\n舊\n○艮灶犯五鬼水土相尅男不利小口死亡大\n31\nHev wersy\n祖好善伏\ndutaSn\n○震灶爲天乙初年發\nJ.brome\n巽灶爲生氣福穆壽齊\n子登科姓大吉大利\n離灶爲延年生四子次吉\n○坤灶爲絕命土水相尅中男不利\n○兌灶爲禍害金水相生名洩氣少婦天亡\n/A4011\nBobellullek",
+      "characters": 179,
+      "block_count": 19,
+      "low_score_blocks": 11,
+      "ocr_data_sha256": "5b6cde008bbffbbaf65ec913b88b1f0f7faf01a9a83f7b0cd5254ada6bc941d4"
+    },
+    {
+      "pdf_page": 6,
+      "text": "国宁三\n三\n○乾火爲六煞純陽尅妻傷子犯天門落水出潘狂\n○坎灶爲伏位灶三陽同居初年大發富貴人齊家齊\n久則尅妻之嗣純陽故也\n二坎門艮主三二永遇山尅須之嗣\n此名五鬼之宅犯坎艮小口多不利投河自縊官詞\n諸寧\n口舌是非賊盜敗產亡家邪廣入宅疾病多災\n不利\n門主配八灶\n诸\n○震灶爲天乙與門相生與主相尅半吉半凶\n○艮灶與門相尅",
+      "characters": 142,
+      "block_count": 14,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "5d2350f84eec3959c0d4d1f67babbd00cfa1135855e762e67aeb4489cb2d7ed7"
+    },
+    {
+      "pdf_page": 7,
+      "text": "○巽此與門禽生氣大吉與主爲絕命小見不利\n○離灶與門爲延年吉與王爲相生亦吉但火熱土燥\nMw\n婦女性剛小口不利\nRAR\n○坤忙與門土水相尅中男小口不利黃腫積塊心\n廣\n疼痛與王比和稱吉\n○兌灶次吉婦女不利\n○乾灶次吉純陽年尅妻之嗣\n2\n○坎灶與主爲五鬼門爲比和傷人散財短壽之嗣\n三坎門震主三三\n水雷發福久絕嗣\nRA1m\nA1",
+      "characters": 144,
+      "block_count": 16,
+      "low_score_blocks": 8,
+      "ocr_data_sha256": "5c45c84bdad21bb2fde764cc11f3b62a9b396f9d92175b81f022bb6e341fe780"
+    },
+    {
+      "pdf_page": 8,
+      "text": "此名天乙宅歲貧第一初年人丁大旺功名顯達科\n甲連綿全家吉慶好積德濟人利物但年久孤獨寡\n居之嗣婦女掌家純陽無陰故也\n嵩\n門主配八灶\nIBR\n○艮灶犯五鬼興門主相尅大凶諸事不利\n人\n○震灶爲天乙與門主相生辭初年大吉大利\n不祥\n○巽灶爲生氣第一吉灶福廢壽三星畢集\n○離灶爲延年人丁大旺富貴雙全\n○坤灶爲絕食尅陰尅陽不吉",
+      "characters": 143,
+      "block_count": 13,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "4d24a779c701f0ec44406645cfab73e28bc5d6640e1f3330693960c71159c233"
+    },
+    {
+      "pdf_page": 9,
+      "text": "巽忙與門爲生氣大吉與主爲絕命小見不利\n○離灶與門爲延隆與主為相生亦去但火熟土燥\nBRAR\n坤此與門土水福尅\n小口不利黃腫積塊心鑒\n广\n疼痛與王此和和吉\nZAUJ\n理\n○兌灶次吉婦女不利\n○乾忙次吉純陽年久尅妻之嗣\n○坎忙與主爲五鬼門爲比和傷人散財短書之嗣師\n三次門震主三三\n水雷發福久絕嗣\neS.Anuimk",
+      "characters": 140,
+      "block_count": 15,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "1b97331bfa4dcf339daf16f12138a0c51a6dfcf414ae73fff3f1cef3b77cdc2f"
+    },
+    {
+      "pdf_page": 10,
+      "text": "STIITFM\n三\n此名天乙宅敬貧第一初年人丁大旺功名顯達科\nURN\n全家吉慶好積德濟人利物但年久孤獨寡\n居乏嗣婦女掌家純陽無陰故也\n青\n門主配八灶\nZIBR\n○艮壯犯五鬼與門主相鬼大\n以諸事不利\n○巽灶爲生氣第一吉灶福靜三星畢集\n○離灶爲越年人丁大堰富貴雙全\n○坤灶爲純金尅陰尅陽不吉",
+      "characters": 130,
+      "block_count": 14,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "ffdb6ec167edaf2d9309f31cbcf995a6a179ab80ff41138cc579861e7efa70d8"
+    },
+    {
+      "pdf_page": 11,
+      "text": "○兌爲禍害與主相尅金木刑戰男女不利\n與門\n生生而不生爲濾氣不吉\n○乾灶為六煞輿\n主龍五大凶之灶諸事不利與門\n犯濤往三陽同居久居之開\n○坎灶爲伏位忙天乙\n此興門主比和相生初年大發\n富貴福祿又全久則之漏寡居純陽無陰故也\n四坎門巽主三三水木榮華發女秀\n此名生氣主五子登耕貪狼得位之宅男聰女秀子\n華孫賢田產進益六畜興旺功名顯達人丁大旺富\nWv1\nhevya<11mle",
+      "characters": 167,
+      "block_count": 14,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "93c11b7804a7c03da53e968b247964d4dff77bb06fef79dee611d786f92ca00e"
+    },
+    {
+      "pdf_page": 12,
+      "text": "陽宅三要\n三\n貴來全第一吉宅若是動宅三層高大久居家無白\n下外水生內木發達最速悠久\n膜\n門至配八灶\nBARY\n居風疾\n脾胃心口度內痛等疾\n司命此之謂也三多五順指師畢集\n○離灶爲延年灶吉癸富映貴生國五子\n○坤灶木土水相尅大玄之此男女壽天中男絕嗣",
+      "characters": 109,
+      "block_count": 12,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "4aadf107d05821a71720b1dce6aede6d3629e62e6dcfbe1f6704e90cb442589f"
+    },
+    {
+      "pdf_page": 13,
+      "text": "○兌灶與門相生與主相尅不利陰人餘吉\n○乾灶與門犯六餘與主犯禍貴長婦不利主心腿疼\n有產亡之疾\nRAR\n福\n坎灶爲伏位灶大吉二水生一木最利\n○巽灶爲生氣灶與主比和大吉大利\n五坎門離三三三水火濟九吉昌\n名延年主武曲金星四子強夫婦正富而且貴田\n產六畜人口無不興旺但年久尅妻肚腹疼痛眼疾\n門三配八灶\nW\ni\nssSebe",
+      "characters": 142,
+      "block_count": 14,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "370cb02478c4c6fe1335978fc5e06b2598a526662940720a9d851fef0502e33e"
+    },
+    {
+      "pdf_page": 14,
+      "text": "年三雲\nE\n○艮灶與主相生與門相尅犯五鬼小兒不利婦女才\n惡重娶書妾\n福\n○震灶門主北俱得相生門生灶灶生主爲三吉宅大\n吉大利無不順遂生三予子孝孫賢\n○異灶爲生氣天乙灶中最吉者舅聰女秀出賢德\n婦女成家第一人旺財性詩申連編\n○離灶與門爲夫婦正配大主為比利亦吉\n○坤灶與主相生生而不生爲洩氣與門犯絕命中男\n受尅短壽之嗣不吉",
+      "characters": 146,
+      "block_count": 12,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "668d958485677e87a299e3438c43e5b0cf6bb425e02671b0fd1e565038a17c7a"
+    },
+    {
+      "pdf_page": 15,
+      "text": "○兌灶與主火金相尅少婦天亡婦亥作亂\n○乾炷與主相尅損老公生惡瘡損眼目出寡居男女\n短壽不吉\nBRAK\n嵩\n19\n○坎灶與門比和與\n配吉\n御\n六坎門坤主三三\n男死\n水士相\n名絕俞主水受土尅犯地坎中男命不存出寡婦絕\n二門肚腹疾痛生積塊黃腫瘡疾男女天亡\n三國八\n灶\n○艮灶與門相尅與主比和小兒不利中男天亡\nmbinulal\n44",
+      "characters": 142,
+      "block_count": 19,
+      "low_score_blocks": 8,
+      "ocr_data_sha256": "011f44916fe7405c3bff3c0786f04b2ac3adc43235d19f100fb6376c69b524a8"
+    },
+    {
+      "pdf_page": 16,
+      "text": "E中川\n川\n5\n○震灶木尅坤土老母不利田産退敗黃腫瘡疾\n不\n○巽壯與主爲五鬼犯巽入坤官母離翁婦女天亡\n11\n○坤灶與門為土水相尅二土尅一水中男短壽之嗣\n書\n散財不利\nLIBB\n○兌灶與主爲天乙與門爲禍害半吉半\n○乾灶與王爲延年與門灣六餘吉南相半\n○坎灶與門爲相與主知相鬼不吉\n○離灶與主爲六煞與門爲延年半吉半凶\n澤遇水洩少女亡\n七坎門兌主三三",
+      "characters": 155,
+      "block_count": 17,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "d420eb26d6b498bb2125f6c8a1de6a2cfde2e0b3f24e06cb6559e3d6f83934aa"
+    },
+    {
+      "pdf_page": 17,
+      "text": "名禍害主洩氣主散財破家重娶書卦婦女六亡多\n陰嗽吐疾勞疾隱瘡等症\n足\n門主醜八\n灶\nRARY\nL\n○艮灶與門犯五鬼大凶與三爲延年大吉凶主小口\n○震灶與門篇天乙與主金本相尅男女天亡\n○巽灶與門相生與主相尅婦女不利\n○離灶火金相尅婦女不利多傷賢婦主惡瘡死\n○坤灶與門相尅不利與主爲天乙發財半吉半凶\n 1 v",
+      "characters": 138,
+      "block_count": 13,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "d6547a3ec2feee8d3b579343a39105e89dab7488a22224788d521d34fbc42f69"
+    },
+    {
+      "pdf_page": 18,
+      "text": "Dalsud\n川\n○乾灶半吉半凶男女壽短○坎兌二灶俱不吉\n八坎門乾主三三\n丞洩乾氣滛敗絕\n名六煞主犯天門落本出潤狂散財之嗣尅妻傷子\n初年亦間有發達者不過十数年郎退敗純陽故也\n圃\nJI\n三配八州\n與主爲天乙與門爲五鬼乎吉半內\n莊\n○爰灶與門為天乙與主爲五鬼吉南兼半\n○巽壯盥門爲生氣與主爲禍害傷賢婦亥人丁亦旺\n散財劳苦",
+      "characters": 144,
+      "block_count": 15,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "cf20ab5a6429394f4f00f4f519c989d3a69e24abfb9e5b0ea199902d16aae2b5"
+    },
+    {
+      "pdf_page": 19,
+      "text": "坤灶與門土水\n尅中男不吉與主土金相生料師\n兌州與門爲洩氣玉為生氣吉百兼半\n乾灶\n與門爲六煞與主爲氏和緘陽缺丁尅妻散財\n小洩主之金氣不吉諭則之嗣尅妻傷二\n一○坎灶水\n一離門體州\n火熖重重無兒女\n名伏位宅二女同居純陰不長初年發財人丁不旺\n男人壽短久則寡居之嗣過繼\nind\n門三配八\nmRiu1 hk",
+      "characters": 134,
+      "block_count": 14,
+      "low_score_blocks": 9,
+      "ocr_data_sha256": "8b49f9e861c10a72dd3b915d4481e04eb21a9fcf2d9d6aac99032bd366a3a134"
+    },
+    {
+      "pdf_page": 20,
+      "text": "BT IEN\n7\n坤灶爲六煞灶生面不生爲洩氣火熱土燥純陰欽\n丁男人壽天婦掌家\n○兌灶與門主俱獨五鬼一家婦女作亂短命齒死官\n書\n詞口舌不利\nLIBRA\n疾頭\n○乾灶輿離火相尅之備男火壽天散財惡瘡謂\nZHY\n疾寡婦掌家\n怡\n○坎灶生四子爲延年凡大者大利福祿壽雙全\nProrersas\n脉不調血山崩漏義\n○艮灶為禍害灶主婦文性剛經\n子掌家",
+      "characters": 149,
+      "block_count": 18,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "d132b539a0892741463d967b32c6f7aabb73bb5b25c24e965ba64c06e0a87770"
+    },
+    {
+      "pdf_page": 21,
+      "text": "○震忙爲生氣人一六旺福壽雙全大吉大利\n○異灶爲天乙主婦女好吾之嗣發財過繼抱養\n○離灶與門主爲比和吉但三陰同居犯純陰不長陰\n勝陽衰男人壽短之開婦女掌家\n離門坤三三三火\n人門寡婦絕\n名六煞主火炎土燥生而不生又犯補陰不長人丁\n不旺男人壽短初年亦間有發者久則寡居婦人持\n家外人膺愛産業無親生之子\n門主配八灶\n/11\nIdR n711 1ah",
+      "characters": 155,
+      "block_count": 12,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "175707ff3ce68c77702f50e9dce0f26a051d061fcc4191a7d2d973206e22baa6"
+    },
+    {
+      "pdf_page": 22,
+      "text": "T1/\n坤灶與門爲六煞星宮相尅男女夭亡乏嗣眼疾心\n疼經脉不調\n福\n○兌灶與門爲五鬼散財婦女短壽凶死人命官詞日\n舌是非盗賊\nLIB\n○乾灶與門爲絕命火金相尅與主爲延年土金相生\n海\nZH\n吉凶兼半\n○坎忙與門爲延年與主爲絕作中男中女愛尅主男\n女天亡\n○艮灶與門爲禍害星與主爲生氣財旺丁稱妻奪天",
+      "characters": 131,
+      "block_count": 14,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "e5fb674ee84a43928d7a3ff0ece0e61f3df00b67fecf805ba729e6146c416f56"
+    },
+    {
+      "pdf_page": 23,
+      "text": "權經脉不謂\n○震灶與門相生與王相尅吉凶兼半\n家媳不和\nVLIB\n○離忙與門此和與主相生次吉初年發財八則缺丁\n三離門兌主三三離兌水光傷少女\n名五鬼宅離火尅兌金散財尅妻婦女作亂人命盜\n案之嗣天壽咳嗽吐痰惡瘡過繼外人難壓總陰不\n長多亥少男\n陽宅三\nnl",
+      "characters": 113,
+      "block_count": 11,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "d4cb16f19ab8eaacf05fc6e82570bd51d8e961d24d9089390add5be077849e01"
+    },
+    {
+      "pdf_page": 24,
+      "text": "門主配八灶\n○乾灶與門金火相尅窮之男女天亡\n○坎灶與門爲廷年洩主之氣婦女壽短\n○艮灶與門爲禍害與王爲延年次吉\n婦女多\n○麗灶與門相生與主相鬼陰勝陽衰出聰明\n女少男\n○巽灶木坐離火婦女好靜大下不旺\n○離灶與門比和與主相尅凶\n○坤灶與門爲六然與主爲天乙矣吉婦女好善純陰\n男人天壽失則之嗣",
+      "characters": 131,
+      "block_count": 11,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "846c53e29cda08607f39aa635c97f10314a84e9c431a9fac2b8134d6dd53f13a"
+    },
+    {
+      "pdf_page": 25,
+      "text": "○兌灶與門相尅凶散財婦女壽短酉死人命\nONWGSAA\n名絕命主散財之關婦女專權陰勝陽衰多女少男\n天亡服疾頭疼惡瘡火氣上升等症\n圖\nUJII\n三配八灶\n○坤灶與門相生與主相生\n○兌灶與門相尅與主比和散財大敗不吉\n○乾灶離火尅乾金不吉\n坎杜與門相配與主相尅不吉\nckinl",
+      "characters": 123,
+      "block_count": 12,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "0a7e8d947bcd0d4eedee72c82f260b157851756e79c40d3c6cfb980903ed19ee"
+    },
+    {
+      "pdf_page": 26,
+      "text": "川\nE\n○艮灶與門相生爲洩氣不吉\n○震壯犯主上五鬼男八壽短不吉\n○異忙乾金尅巽木離火尅乾金男女天壽不吉\n○兌灶與門相尅壇擊傷人命大凶諸事不吉\n陰院\n觀富貴局\n五大全三三\n名延年主夫婦正觀水也野濟之害福祿靜齊全子\n孝孫賢忠義賢長生回子屬孫淵堂但年从犯鬼妻\n心腹疼痛目多疾病女震巽莊解之全吉\n門主配八灶",
+      "characters": 137,
+      "block_count": 13,
+      "low_score_blocks": 9,
+      "ocr_data_sha256": "17802751066d6fdd480020bdaf48187a4122df5c35fc126e6e7306a1c12c2c18"
+    },
+    {
+      "pdf_page": 27,
+      "text": "坤灶尅坎水中男短壽之嗣舅女天亡散財\n是非\n○兌壯少婦多災濟死婦亥作亂不神官詞口舌\n不吉\n○乾灶當家短壽眼目昏花多災頭疼心疼生瘡臨嗽\n書\nLIBR\n陰寡居\n○坎壯與門正配與主比神大言水勝穴弱婦亥天亡\n○艮灶與門相生與主指尅小不利婦文性剛\n廣灶爲得位州合康厨司命靜甲遠綿\n○巽灶水木相生本火通明天吉六利\n離灶與門比和大吉\ndema1llaly\n042111\n111",
+      "characters": 165,
+      "block_count": 16,
+      "low_score_blocks": 9,
+      "ocr_data_sha256": "dd7369a600c45bf66113384163b8d757aa142797a11588401cacfdc33adce991"
+    },
+    {
+      "pdf_page": 28,
+      "text": "mM\n六離門艮主三三火山婦剛經不調\n名禍害主星宮相生宮星比和初年間有發富者\n但婦女性剛犯妻奪夫權之病久則人丁不旺過繼\n經脉不調火熱土條各家不生書云離艮陰人提歸\n圖\n門主配八灶\nILT\n○坤灶與門相生與主北次宮\n○兌莊婦女短壽五鬼作也銘坦不和\n○乾灶老公損亡之嗣散則\n○坎灶與主犯五鬼小口不利男女天亡",
+      "characters": 138,
+      "block_count": 12,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "85f717df343cdccb74a955c88018d1d7bcf783ce20ad7777e9f1c78dfc7e1e5c"
+    },
+    {
+      "pdf_page": 29,
+      "text": "○艮灶與主比和次吉\n○震灶與門相生發財發貴不發下震木尅艮土小口\n月\n不利\nRAR\n○巽灶木火通明大吉大利與主相尅少男不利之嗣\n广\n出寡居犯風疾黃腫\nUJI\n○離灶與門比和與主相生次吉\n七離門震主三三\n一火雷發福婦女良\n名生氣主木火通明大富大貴功名顯逹直步天衢\n妻賢子孝男女秀三年大吉八年更吉科甲最利",
+      "characters": 136,
+      "block_count": 14,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "627418eac91b7c90c0cccadaef9342aec0eb5158f535ee0a2e5bb25412b60c29"
+    },
+    {
+      "pdf_page": 30,
+      "text": "F\n三EM\n卷三\n名平地一聲雷秀才出去狀元郎穷書生忽而發達\n富貴多是此宅安巽灶更利\n門主配八灶\nAR\n○坤灶爲六煞生而不生名泄氣灶與主土木相尅婦\n女短壽黃腫脾胃等病\nUJI\n○兌灶爲五鬼男女天壽宮詞偷盜口舌是非婦女作\n亂凶死人命\n○乾灶與門主相剋名內外交戰刻下發凶諸事不秋\n萬病齊集灶之最凶者莫過於此",
+      "characters": 137,
+      "block_count": 14,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "93afe04c6374619197918b0b466efa2b7e0216a96f2bff3a024684092d93eeff"
+    },
+    {
+      "pdf_page": 31,
+      "text": "○坎灶與門相配相生大吉大利\n○震灶與主比和與門相生大吉\n3\n黄病\n足\n管管\n閻\n四子五子\nIPAZ\n○離烘與門主比和相生大吉\n一火風丁稀家好善\n八離門巽至三三\n名天乙主男女仁義富貴雙全婦人持家初年大發\n久則乏嗣田産雖旺義子掌家\n志",
+      "characters": 101,
+      "block_count": 15,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "e6a69dda3eb4ad1d3f6c331dafc98c62b4b5aa48702d63646e4f5ea50862195f"
+    },
+    {
+      "pdf_page": 32,
+      "text": "T\n四年三男\n名三\n門主配八灶\n○震灶二木成林木火通明富而且貴大吉之灶\n○坤灶與主犯五鬼人曰不安婦女作亂家道不利\n○兌灶門主相尅男亥天云之丁寡居大凶\n○乾灶男女天壽人口不安\n○坎灶上吉大發富貴爲曰吉\n○艮灶小口不利婦女專權勝陽衰\n年八不利\n○巽灶與門相生與主比和大吉初年大發\n純陰故也\n○離灶與門比和與主相生但純陰不長年久之嗣",
+      "characters": 150,
+      "block_count": 14,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "f29e50d01079453fb0768394f42c33ab7b31ea8d44f773ec4dd3dd23817645d9"
+    },
+    {
+      "pdf_page": 33,
+      "text": "一震門震主三三妻子相剋震木重\n名伏位宅二男同居初年發富雲貴陽勝陰衰婦人\n過繼寡居\n短壽人丁不旺八則\nLIBR\n門主配八灶\n○巽灶爲延年福祿壽三星畢集六吉大利\nZI\n○離灶本火通明諸事順秋\n○坤灶木土相尅老母不利黃腫脾胃不吉\n○兌灶金本相尅人丁不旺男女短壽筋骨疼痛不利\n○乾灶犯五鬼大凶諸事不利人亡家敗\nORA711EY\nx53119\n111",
+      "characters": 156,
+      "block_count": 15,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "aada5329dc1d7f737a4df648d85e3673db869ef430b194e4052758cb333ae186"
+    },
+    {
+      "pdf_page": 34,
+      "text": "27\n○坎灶爲天乙吉但純陽初年發久則乏嗣寡居不利\n○艮灶穷苦敗財又敗又絕小兒脾病黃腫\n○震灶與門主比和三男同居初年雖利年久乏嗣\n妻甩\n雷風相配速發福\n二震門巽主三三\n名延年宅二木成林棘甲最利窮家忽而大發富貴\n者多是此宅名平地一聲霞木盛逢金故主功名顯\n達生四子大吉\n門主配八灶\n○巽灶與門主比和大吉大利",
+      "characters": 139,
+      "block_count": 12,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "1e09b03d40cb64f9d9cc80ca88bdad7c316517f9c8322831f2746c4792a35b68"
+    },
+    {
+      "pdf_page": 35,
+      "text": "○離灶木火通明三元及第最吉男聰玄秀人齊家齊\n無不順利\n花\n○坤灶老母天亡不吉亦土相尅故也\n○兌灶尅主尅門男女天壽不吉\n○乾灶與門主相尅尅妻傷子大凶\n○坎灶與門主相生大吉大利\n○艮灶與門主本土相尅之嗣散財不吉\n○震灶與門主比和木盛成林大吉大利\n三震門離主三三雷火光明富貴昌\n湯三男\nLanl\n11",
+      "characters": 135,
+      "block_count": 13,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "98bc79e6fe8b19f43f1715dca75db8e24118883a4ead44aa43f6e0c0edd2c10a"
+    },
+    {
+      "pdf_page": 36,
+      "text": "TOT\n名生氣宅木火通明星宮相生比和貪狼得位五子\n登科夫婦和諧家道荣昌田產進益六畜興旺功名\n顕達男聰女秀見孫滿堂婦女賢艮壽高百旬犬吉\n書\n門主配八灶\nLIBR\n○巽灶與門主比和相生夫婦正配大吉大利\n○離灶與門爲天乙好善發福出賢婦女興家立業女\n中文夫\n○坤社木土相尅陰人不利\n○兌灶與門主俱相尅大凶",
+      "characters": 137,
+      "block_count": 12,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "be9823d27094e3bcb9fb9f96d69a6f55ced8494f7c48ee6d8a93b33e3355fca0"
+    },
+    {
+      "pdf_page": 37,
+      "text": "○乾灶與門主犯五鬼絕命又敗又絕百事不順於它\n灶\n○坎灶水生木木生火大吉大利\n○艮灶木尅土犯之嗣天壽敗絕\n○震灶與門主比和相生吉\n四震門坤主三三\n龍入人門傷老母\n名禍害宅土愛木尅出黃腫脾胃等症犯震入坤宮\n母離翁初年有丁久則丁財兩不全有丁無財有財\n無丁十有九窮\n門主配八灶\n三\n具三三要\n花",
+      "characters": 130,
+      "block_count": 14,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "5d866a36cbf4d9ecc43880492f2ba036bd38a1a050533431ec404b002dbc12ea"
+    },
+    {
+      "pdf_page": 38,
+      "text": "○坤灶與震門木土相尅凶\n○巽灶與坤主犯五鬼不吉\n网\n○離灶平安\nARY\n○兌灶與門相尅男人天亡子息不利\n○乾灶與門爲五鬼大南灶\n○坎灶與門相生吉與王相尅凶\n○艮灶與門木土相尅凶祐\n○震灶與門比和與主相尅不吉\n五震門兌主三三龍爭虎閱憂傷長",
+      "characters": 108,
+      "block_count": 11,
+      "low_score_blocks": 1,
+      "ocr_data_sha256": "3449d26d18133ad11af14b8512018f7fda13af10e0884827714b9bbfbb6afbc3"
+    },
+    {
+      "pdf_page": 39,
+      "text": "名絕命宅陰陽相尅丁財两不旺金木刑戰腰腿心\n腹疼痛出寡居犯之嗣零丁孤若若動宅五層房高\n大發二三十年八不吉\nJLIBRA\n門主配八灶\n阖\n異灶兌金尅巽木婦女天亡\nZH\n○離灶火尅金幼婦凶死不吉\n○坤灶木土相尅老母受傷入\n○兌灶金尅木傷男人尅子乏嗣\n○乾灶金木相尅大凶\n大",
+      "characters": 121,
+      "block_count": 13,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "70b55d303c4295f90c517b659af01787702e42fa77600a6db2548b12dfdf2d8b"
+    },
+    {
+      "pdf_page": 40,
+      "text": "十三\n三\nTI\n○坎灶與門相生平安久則男女短壽\n○艮灶木土相尅小兒天亡\n○震灶與門比和與主相尅不吉\n六震門乾主三三龍飛天上老公殃\n名五鬼宅犯火見天門損老公當家短壽邪魔入室\n鬼怪病疼凶死人命官詞盜賊口舌是非傷妻尅子\n退敗田產重娶妻妾嫖賭淫蕩火災目疾惡瘡產亡\n腰腿心腹疼痛大凶宅\n門主配八灶",
+      "characters": 132,
+      "block_count": 12,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "ddb8c7bae84960bbf9efa2c5eef38cb6cd4bc4cfd8ea910ac526c209e511cf24"
+    },
+    {
+      "pdf_page": 41,
+      "text": "○巽灶乾金尅巽木婦女天壽筋骨疼痛凶死産亡\n○離灶火金相尅男女短壽火災眼疾頭惛惡瘡咳嗽\n吐聚虛癆等症\nBRAR\n精\n心疼\n○坤灶與門相尅老母離翁婦女不利黃腫脾胃\n等症\n○乾灶三陽缺陰金木刑戟星富相尅男女短壽諸事\n诸\n不利大凶\n○艮灶木土相尅之嗣黃腫風疾尅妻尅子\nX7111\n七\nERAL11E",
+      "characters": 131,
+      "block_count": 15,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "432f163d7c17e2a08915f37e6e2847434b155e28136395d731aaa21b6f12dfdc"
+    },
+    {
+      "pdf_page": 42,
+      "text": "IAT\n○震灶與門比和與主相尅凶\n七震門坎主三三\n雷水乏嗣多行善\n名天醫宅門主相生初年大吉但純陽不化久則傷\n妻尅子人丁不利男女好善多仁多義\n圖\n門主配八灶\nUJI\n○巽灶與門比和與主相生諸事吉利富貴榮昌\n○離灶主生門門生灶三者相生爲三吉宅大利\n○坤灶木土相尅土水相尅凶\n○兌灶金木相尅水洩金氣男女天亡",
+      "characters": 138,
+      "block_count": 13,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "c399125d5e80fcc396e4d38c45a0517665b1de4ff15bcc62109fd0b48bd7185b"
+    },
+    {
+      "pdf_page": 43,
+      "text": "○乾灶爲五鬼大凶\n○坎灶與門相生慎主比和統陽次吉久則尅妻傷子\n○良灶木土相尅絕水土相尅男女短壽小見不利\n○震灶與門比和與主相生純陽次吉久則之嗣\n龍起山中少見郎\n八震門艮主三三\n名六煞宅犯震艮相尅小兒死絕敗男女天亡土愛\n木尅風疾脾胃黃腫散財之嗣義子掌家官詞偷盜\n門主配八灶\n○巽灶木土相尅人丁不利凶\n461111\n宇\nmRil1lfk",
+      "characters": 154,
+      "block_count": 13,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "35a26f6723fcc25b09048c8b2b2c2619325befbd35da2a6443c5daec0630ebc5"
+    },
+    {
+      "pdf_page": 44,
+      "text": "TTAM\n○坤灶木土相尅老母離翁小兒難養男女短壽\n○兌灶金木刑戰多女少男乏嗣天亡敗絕凶死\n乾灶與門爲五鬼大內諸凡不利\n坎灶與門相生吉與主相尅凶吉凶兼半\n○艮灶木尅土小兒不稱\nUJI\n○震灶與門比和與主相製不吉\n○離灶火熱土燥婦女性暴之嗣\n一巽門巽主三三兒女艱難是重風\n名伏位宅純陰婦女持家初年發財陰勝陽衰男人",
+      "characters": 144,
+      "block_count": 11,
+      "low_score_blocks": 0,
+      "ocr_data_sha256": "b1df761ce7f11ad3c773375a204d22397f59882a5fbdbf4b90ee1099d43fcf25"
+    },
+    {
+      "pdf_page": 45,
+      "text": "短壽主女多男少久則之嗣過繼義子\n門主配八灶\n展\n○離灶木火通明婦女寶艮聰明俊秀但純陰主之嗣\n○坤灶木士相尅犯五鬼凶\n○兌灶金木相尅婦女不利人丁不旺\n○乾灶與門爲禍害婦女產亡短壽多疼痛之病\n○坎灶爲生氣灶上上大吉五福齊全世享菜華\n○震灶爲延年二木成林大發富貴\n○艮灶六煞木土相尅絕嗣散財\nM1k\n5K111\n左",
+      "characters": 142,
+      "block_count": 13,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "7110968f48999d604b5929c1802f4c0118e21f779ee77b892bfbebf31502a8ed"
+    },
+    {
+      "pdf_page": 46,
+      "text": "AM\n○巽灶與門主此和三陰同居男人壽短有財無丁\n三巽門離主三三\n富貴之嗣風火當\n名天乙宅木火通明發富發貴婦女俊秀一家好善\n濟人利物久則純陰不長男人短壽之嗣寡居\n固\n門主配八灶\nUJI\n○離灶宮星相生初年木刺久則無丁純故也\n○坤灶爲五鬼灶不吉諸事不利婆如不和婦女作亂\n○兌灶與門主俱相尅男人短壽之嗣筋骨疼痛\n○乾灶金尅木火尅金男女短壽墮胎產亡自縊",
+      "characters": 160,
+      "block_count": 13,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "fc538fddf9920224fbd6c8f83e0c51220805e977f8e28673c4842e25d8d1bda3"
+    },
+    {
+      "pdf_page": 47,
+      "text": "○坎灶爲生氣灶大吉大利富貴世享並發女秀\n○艮灶爲絕命斑之嗣寡居不吉黃腫風疾惡婦抱茂\n○震灶與門主相生此和大吉富貴極品人丁大旺\n○巽灶與門相生比和純陰次吉丁不旺\n三巽門坤主三三地到人門母先亡\n名五鬼宅木土相尅外鬼內發禍速官詞賊盜口舌\n是非漂蕩敗産婆媳不和婦女作亂邪魔病疾男女\n福中\n短壽黃腫脾胃先生二子人則乏嗣寡母掌家\n中国\n門主配八灶\n易記三段\n<-7.111\n华",
+      "characters": 169,
+      "block_count": 14,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "f5a9098ab123a36c2bf864159497441ac00ce3c17a1d3c3f61a7672da267742e"
+    },
+    {
+      "pdf_page": 48,
+      "text": "TAM\n○離灶與門主此和相生門生灶平安吉慶貪生亡尅\n坤灶與門相尅與主北和門尅灶凶名五鬼穿官灶\n○兌灶與門相尅男女短壽三陰同居主過繼\n○乾灶與門相尅與相生半吉半凶\n○坎灶與門爲生氣大吉\n水愛土尅中男不利\nZH\n○艮灶與門相尅之嗣不吉\n○震灶輿門比和與主相尅婦女不利\n○巽灶與門比和與主相尅不利",
+      "characters": 135,
+      "block_count": 11,
+      "low_score_blocks": 1,
+      "ocr_data_sha256": "a8c5f9b75360fb83a44a147f6e5521ae4dc43e88fa05cda1dbf50daee3b09267"
+    },
+    {
+      "pdf_page": 49,
+      "text": "四巽門兌主三三地中見虎傷長婦\n名六煞宅陰尅陰婦女不和金不相尅筋骨疼痛男\n女短壽寡居之嗣義子承家\n想\n門主配八灶\nLIB\n○離灶與門相生與主相竟凶\n○坤灶與門相尅大凶名五鬼義宮灶諸事不利\n○兌灶金木尅不利男人短壽之嗣筋骨疼痛\n○乾灶金木相剋婦女天亡男人短壽之嗣不吉\n○坎灶與門爲生氣吉\n湯言三張\n/15111\n123",
+      "characters": 144,
+      "block_count": 14,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "c49b29470e7a0db8dbfc94600e383eb44c0c1a3a31dfb688df8c829d70b6363b"
+    },
+    {
+      "pdf_page": 50,
+      "text": "M\n○艮灶與門木土相尅不利\n○震灶與門比和與主相尅凶\n○巽灶與門主爲純陰陰尅陰不吉\n五巽門乾主三三\n風天疼痛殺長婦\n名禍害宅陽金尅陰水陽勝陰衰婦女短壽產亡月\n疾腰腿心腹疼痛等症初年亦間有發丁發財發小\n功名者此宅須留心看方惟若乾巽向第四層動宅\n高大亦有大發二三十年者\n門主配八灶",
+      "characters": 128,
+      "block_count": 11,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "1eee662366b0fd9c4a6e8ee293d7a126b0b14056c686d69301bcf35b14d7d94f"
+    },
+    {
+      "pdf_page": 51,
+      "text": "○離灶輿門相生言與三相尅凶\n○坤灶與門爲五鬼凶婦女夭壽黃腫禪胃症\n○兌灶金木尅不吉\n石\n○乾灶金木相傷婦女不利\n○坎灶與門爲生氣吉發丁不發財\n○艮灶木土相見不吉犯義居風疾之嗣\n○震莊犯主上五鬼大凶諸事不利\n○巽灶與門此和與主相尅不吉陰人短壽心腿疼痛\n六巽門坎主三三五子登科是風水\n1ak",
+      "characters": 133,
+      "block_count": 11,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "eb8ecdc4be869ed15a6f769ba0a834cacf02d17b7eaa9ae80e214b3b0f25b5b2"
+    },
+    {
+      "pdf_page": 52,
+      "text": "I7T\n创\n名生氣宅貪狼得位五子登科男女俊秀子孝孫賢\n兒孫滿堂富貴極品夫婦齊眉科甲連綿世代荣華\n第一吉宅人丁未旺婦女賢良家無白丁\n嵩\n門主配八灶\nLIBR\n○離灶爲天乙灶宮星俱得相生福祿壽三星畢集大\n吉大利\nZH\n海\n不\n○坤灶爲五鬼門主相尅中男太凶家敗人亡諸事\n利\n○兌灶與門金木相尅婦女短壽不吉\n○乾灶乾金尅巽木灶尅門傷妻尅子筋骨疼痛產亡",
+      "characters": 155,
+      "block_count": 17,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "5dd38349021e73324a66ade50d39c2129e83271c01b0d6f86f92663fb4d20fd9"
+    },
+    {
+      "pdf_page": 53,
+      "text": "亦間有發科甲發大富人丁大旺者\n○坎灶爲生氣大吉大利福祿壽齊全婦女聰明\n○艮灶木土水俱相尅小兒難差庄五子矣後三人\n○震灶第一大吉合東厨司命爲得位灶\n○巽灶與門比和與主相生大吉富貴雙全人丁大旺\n七巽門艮主三三\n風山寡母多之嗣\n名絕命宅犯巽艮傷主定因風出三寡傷小兒過繼\n義子外尅內官詞賊盜黃病脾病胃口多災巽爲風\n艮爲箕星其性好風又居甲木臨官之地走巽門爲\n三五k\n11111\n111d",
+      "characters": 176,
+      "block_count": 13,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "7f6e68de2341abf54537e63d1f49f3c0e9f6326dbbcd051afc9712de9985cfb6"
+    },
+    {
+      "pdf_page": 54,
+      "text": "美\n木盛招風故生風疾少男受尅故維\n門主配八灶\n○離灶與門主相生艮主離灶主婦女性剛妻奪夫權\n于女艱難經脉不誠血山崩漏\n○坤灶與門把五鬼大\nJI\nZHV\n○兌灶與門相尅不吉\n○乾灶與門金木相尅與主相生婦女短壽產亡\n○坎灶與門相生與主相尅小口不利\n○震灶木土相尅之嗣短壽不吉墮胎產芽",
+      "characters": 127,
+      "block_count": 12,
+      "low_score_blocks": 1,
+      "ocr_data_sha256": "b1080e15a681ef7f74b165124802c73fd22d6b9df4b707a712b8417b371a2e21"
+    },
+    {
+      "pdf_page": 55,
+      "text": "○巽灶與門比和與主相尅不吉乏嗣寡居\n○艮灶與門相尅之嗣風疾小口不利\n八巽門震主三三風雷功名如火催\n惠\n名延年宅二木成林功各速發木盛逢金造作棟樑\nZH\n出去狀元歸多是此宅\n門主配八灶\n储\n○離灶爲天乙木火相生大利功名顯達人丁大旺夫\n婦齊眉兼發女秀\nHOW三EK\n4411\n宾",
+      "characters": 123,
+      "block_count": 14,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "024e7b726512e18b3578d2e39729848d66eef32f621372a50009087a7b2aadb4"
+    },
+    {
+      "pdf_page": 56,
+      "text": "○增灶木土相尅犯五鬼老母短壽之嗣家道不和黃\n腫劳疾等症\n○灶與門主相尅男女短壽筋骨疼痛鼓財\n○乾灶金本刑戰犯五鬼大凶復男尅女家敗人亡\n○坎灶爲生氣灶福祿齊全於吉大利科甲連綿\n○艮灶與門主俱相尅小生脾胃風疾難養之嗣\n○巽灶與門主比和千祥雲集家道興隆",
+      "characters": 117,
+      "block_count": 7,
+      "low_score_blocks": 0,
+      "ocr_data_sha256": "38360a2a054360eb5fd438535abbfd8bb0682563782acb08cbb63b4f7c9035f2"
+    },
+    {
+      "pdf_page": 57,
+      "text": "以上東四宅四八三十二門俱從門上起遊年看主房\n之吉凶通灶之吉海門主灶三者相生斷吉相尅斷凶\n坎離震巽爲東四宅若門字灶三者俱在東四宅爲三\n吉宅發福悠久以生氣爲上吉天醫延年爲次吉\n阁\n動宅四正門看法\n四正子午卯酉向開四正門俱用四正番金從主房起\n楚\n看得何星吉凶自定\n心口",
+      "characters": 122,
+      "block_count": 10,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "bfdf1b78fbe1aee0fa0187c179f7071599877bd61b5ae3b0f6c201fc170b4584"
+    },
+    {
+      "pdf_page": 58,
+      "text": "國宇三二\n延\n唐圖書\n圖吉宅層灶門主\n之大動三震離坎\n延\n雕\n氣生\n年育\n震灶\n11",
+      "characters": 32,
+      "block_count": 11,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "7b9bec8c5d9a9e53d2885fdef25b6c19533bf86eb5d3ff04b031672fe9e31172"
+    },
+    {
+      "pdf_page": 59,
+      "text": "此圗是離門坎主震灶三層動宅用四正番金看頭層\n延年金二層文曲水第三層生氣貪狼木星高大作主\n主房上一貪狼一延年兩個大吉星又配震灶與主爲\n天醫與門爲生氣坎主生震灶震灶生離門門主灶三\n者水木相生木火通明生氣延年天醫三星畢集五福\n齊全壽威期順男聰女秀子孝孫賢田産進益六畜與\n旺科甲連綿白衣上殿赤手成家富貴極品人丁大旺\n三年八年小發三十年八十年大發東四宅動宅正門\n第一吉宅救貧最利寅年住下卯年發予用此法救貧\nS1111EN\nGK1111\n11",
+      "characters": 204,
+      "block_count": 12,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "e2f8e5c508cee84591fa6bf1006ca528e9a1bc429a165fa1c7bea15c74825a2e"
+    },
+    {
+      "pdf_page": 60,
+      "text": "川\n鮮不速效欲求速發者照此圗修造其應如響斷不欺\n人倘若不信請驗富貴家舊宅未有不合此響者若灶\n房開後門福祿減半洩散生氣故也\n嵩\n圖\nZHUJILIBR\n博\nOUAL",
+      "characters": 73,
+      "block_count": 9,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "c1146aa1960a49fec8f848ed7db1e2e23510ca03a968392d7e6fc163ca3f4cd4"
+    },
+    {
+      "pdf_page": 61,
+      "text": "開四隅門從門\n上起遊年用巧舊八卦往裡数\nFi\n主\n花\nZHUJIIABRARY\n圖\n宅肩灶門\n喬土門巨層頭\n天\n水曲文層三\n木狼貪層四\n国\n金年延層\n陆\n之大動四震\n啦\nair\n圖\n此圗是動宅第四層高大坎主巽門震灶坎水生處木\nM54111.1101\n111",
+      "characters": 107,
+      "block_count": 22,
+      "low_score_blocks": 9,
+      "ocr_data_sha256": "c4959aa2a74d0c5c3ccb344c658fe0797aef8f995481463c3cd9e525c7ec842a"
+    },
+    {
+      "pdf_page": 62,
+      "text": "福\nSEM\n又生本宮貪狼木木在上水在下宮生星名貪狼得位\n五子登科之宅燕山實氏郎合此圖功名顕達家無白\n丁人財俱盛男女高壽濟人利物立功立德董出女秀\n清貞廉節忠孝賢良東四動宅偏門第一吉宅此宅\n屬木亥卯未年應吉三八屬木數三年八年應吉三十\n年八十年大吉若得東四絕八君住發福更淮\n诚",
+      "characters": 127,
+      "block_count": 9,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "49ac913c2d742318f58cf601c4d0addca7846947b068489cf12108e0c86cfa89"
+    },
+    {
+      "pdf_page": 63,
+      "text": "坎\n脂\n年延\n門\nIBRARY\n五\n主作大高星士門巨層五\n天門\n辉木狼庭大食居三\n火原小門四\n星貞門楼層\n商\n圖\n五\nZF\n星金\n爱\n次\nTE\n厨\n此圗灶安震巽二方俱爲三吉宅得陰陽正配水木相\n/V111\nMRM111111ak",
+      "characters": 91,
+      "block_count": 23,
+      "low_score_blocks": 13,
+      "ocr_data_sha256": "2d542b5c00fab82e8da1672d65836a999f55aeb26d2548382f3f39ac9a5cff84"
+    },
+    {
+      "pdf_page": 64,
+      "text": "S1E\n三\n生木火通明水火既濟之宅名延年到坎金水相生與\n前二圖一樣發福但以番金論第五層主房乃巨門土\n星落于坎宮久則未免相尅不無大純小疵之嫌故曰\n次吉郎三層貪狼星高大亦次于前圖何也蓋前有\n層後有所層獨中心高響名心高財四散功名雖積財\n帛不足若是衙者不可同論須詳辨\n以上三圗俱係東四宅大吉之宅悉予所歷驗過者救\n貧甚作恐世人不知故書此三圖以脩採用坎離宅必\n安震巽灶乃可蓋雖爲永火既濟年久不免相尅故必",
+      "characters": 185,
+      "block_count": 11,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "d2bdb52795ae5128cb81204ba0eeccd42bf6b893ade8eabd88af76beef392369"
+    },
+    {
+      "pdf_page": 65,
+      "text": "須安震巽灶以解之則水生木木生火貪生忘尅而永\n遠無矣此法不物房之好反只要能合此圗百日內\n郎應小吉最准窮家忽而大發富貴者多是此宅率勿\n輕え\nHUJLIB\n東四宅貪復得位歌\n第一若得生氣卦青龍八宅旺田庄生財萬倍興人口\n礼\n家象富貴保安康\n貞狼清高富貴身菜廣置田庄妻賢子孝有餘根子孫\n聰明俊爽兒孫及第狀元郎輩輩爲官拜相\n111.1.",
+      "characters": 151,
+      "block_count": 12,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "1765107da29bdb1ea90a4e39e96ed3221ce5d2218452eaa3e51da8a5ace9d103"
+    },
+    {
+      "pdf_page": 66,
+      "text": "四宇三萬\n卷二\n鹿\nARY",
+      "characters": 10,
+      "block_count": 4,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "c1f73c73dc432ff047e40714da5ee23bf67819c7fb6986e5b6586bb5cac64fc0"
+    },
+    {
+      "pdf_page": 67,
+      "text": "東四宅坎離震巽四遊年起例\n改\n服\n坎伏位\n離伏位\n简扶山\n不坎\n圖伏向山\n花\n離\nIBRA\n延\n2\n生\n借灵精简驶工\nF\n生\nH\n巽卡！\n四\n震意\n霞伏位\n巽伏位\n福\n位\nK\n2\n包\n直S11日K\nLAK111\n1411",
+      "characters": 80,
+      "block_count": 31,
+      "low_score_blocks": 21,
+      "ocr_data_sha256": "4913ef94848e042fb5ffd0512b4e005e30fd6f19db3fd2c9b89f61461249c2fd"
+    },
+    {
+      "pdf_page": 68,
+      "text": "T11M\nWT1\n以上四圖是東四宅看門看主看灶看命宮看忙口之\n向五者俱用此四圖順佈八宮之遊年以定吉凶若五\n者俱合此四遊年圗爲全吉之宅壽如彭祖福似汾王\n富比石崇貴如裴杜下如文王若有一者不合不能如\n是男女命宮俱合更舊\nZHUJI\n鸿",
+      "characters": 106,
+      "block_count": 9,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "ab7cd978adb249d77c20952a692bc13c945c870a86a9e99bd93e874d3ddc357c"
+    },
+    {
+      "pdf_page": 69,
+      "text": "貪狼天乙延年宅圖\n天\n乾山巽\n何巽門\n福\nLIBRARY\n坎主震\n禍\n當\n巽門\n此三間\n灶靜宅\n灶一粱\n之国\n臺房問此\n浴\nZH\n鸿\n此係東四宅靜宅正何巽門坎宮生氣至震宮延\n年灶水木相生宮星相生名貪狼得位五子登科\n大吉之宅五福齊全但地勢歪斜恐人錯悞故畫\nmcilok\nu11isi",
+      "characters": 118,
+      "block_count": 23,
+      "low_score_blocks": 8,
+      "ocr_data_sha256": "59540724d6cb9f2752976aaf2c0a78b4fbcab8a37c15939132d944d44ec19ed4"
+    },
+    {
+      "pdf_page": 70,
+      "text": "川EM\n老三\nmi\n此圖以脩考\n馆\n離\n福\nZHUJILIBRARY\n延\n圖\n王\n险\n静\n生灶\n宅\n禾\n之圖",
+      "characters": 38,
+      "block_count": 17,
+      "low_score_blocks": 9,
+      "ocr_data_sha256": "e3272c6f60eaf6733b657f0e8c89fa0207518d9cbf60aa7c1e44fc0b54e6ded5"
+    },
+    {
+      "pdf_page": 71,
+      "text": "此係東四宅靜宅正門正向延年玉延年門生氣\n州水木相坐未火通明水火既濟夫婦齊眉富貴\n荣昌子孫滿豈婦女賢德大吉之宅\n慧\n圖\n鸿\n绪\n上11\n/K111\n仙E",
+      "characters": 66,
+      "block_count": 10,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "dad3465ebe9d2fb658eaa3234ae975c9c2a5eba1bb7eab0cc25a47ce358bec68"
+    },
+    {
+      "pdf_page": 72,
+      "text": "此宅是生氣宅延年灶二\n生\n西山卯\n移\n灶\n1H\n木成林木火通明功名顯\n一向震門\n霞門\n脚\n達田產進益人丁興旺先\n離主異\n我天\nIB\n貧後富婦女賢良女申丈\n庄国\ny\n圖\n矣善能持家勤儉第一\n此宅天乙主延年灶宮星\n午山子今\n天\nca.mmy\n相尅次吉之宅初年大發\n口\n坎\n門\nH\nAV0\n延灶\n坎門\n富貴人齊家齊年久尅妻\n震主離\nX\n福\n傷子\n杜圖",
+      "characters": 136,
+      "block_count": 37,
+      "low_score_blocks": 15,
+      "ocr_data_sha256": "34c1da51ff9c5a2f40151794864f3afe1f24304549a9647493872199660502c5"
+    },
+    {
+      "pdf_page": 73,
+      "text": "以上四圖門主灶俱合生氣天醫延年二吉星名三吉\n宅再得命宮相合更好郎命宮不合亦皆有吉無凶不\n不\n拘定東四命人止宜住東四宅西四命人止宜住西四\n宅若執泥之即爲不通但講理不可不脩凡是三吉宅\n俱照此四圖斷驗大同小異百發百中\n储\n11111\n1111N",
+      "characters": 111,
+      "block_count": 9,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "9fa8250b1cd61db83a62a63aa3e936dfd4d88b50b9e74b97c351650b07bf1bd8"
+    },
+    {
+      "pdf_page": 74,
+      "text": "四三\n三\n川T川\n各具一太極兩盤看法定門主灶之吉凶\n鹿\n西\n首\n圖\n免坤艮正南坐坎離\n壮主門北向正向山\n南\nZH\n我花\n主\n東",
+      "characters": 49,
+      "block_count": 15,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "ab751b5a75d0fb5c229921ffe6d8f18e00ff32a8f78a99187d479be3017fcdd3"
+    },
+    {
+      "pdf_page": 75,
+      "text": "此宅艮門坤主兌灶用雨盤看西院有西房無東房犬\n門偏東以中宮佈入卦爲艮宮郎爲艮門進大門往東\n走東防有西房無東房上房偏西以中院下羅盤上房\n在坤宮爲坤主灶在西房爲兌灶若不知各具一太極\n看法郎以門爲坎門主爲離主古云差之毫厘謬之千\n里豈誕語哉此看法向來未有旨予自歷驗中得來百\n發百中屬試屢驗照此各具一太極看法無有不惟之\n陽宅凡有吉凶不應者俱是自下羅盤之錯不可謂陽\n宅不淮予屢曰各具一太極者何也太極者渾然一陰\nSGUAK\n/11111\n11L1",
+      "characters": 204,
+      "block_count": 12,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "34b8fc0e233d9c23260fb50e8bc947ae48a2c848f728360c5cc1e7e79da09a1b"
+    },
+    {
+      "pdf_page": 76,
+      "text": "陽也各具一太極者各院有各院之陰陽也陰陽分\n八卦已定生尅因之而吉凶寓焉使不取其中以定之\n則八卦無定位而陰陽錯矣必致指陰爲陽指陽爲陰\n定者如氣南西北是也無定者如東院\n中求其無定\n視之爲西西院則及視爲東之類\n如東附視之爲西確\n子無定中而却有一定不何移者血\n乎不可僞東西院視\n之爲東確乎不\n是郎各具一太極之理在人之隨地權\n可爲西之類",
+      "characters": 151,
+      "block_count": 12,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "51e7518431f482365a944a513b4730b7a9eb20f1010401d680acdf463a9a503a"
+    },
+    {
+      "pdf_page": 77,
+      "text": "山l\nY\n院\n長\n位\n門大\n延\n定主\n定門\n盤看\n院此院\n灶\n法圖\n此宅大門向正北選門由東邊向南走內裡修成\nBM111119k\n1111",
+      "characters": 53,
+      "block_count": 16,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "d6721466982d6c98d959150686b97427dd280c6809e937e56db86e6d9a2c0fb6"
+    },
+    {
+      "pdf_page": 78,
+      "text": "艺\n坐北向南宅爲伏位主伏位門離灶大門內下盤\n取門大房正盤中下盤取主廚房東小院下盤取\n灶卽知是坎門坎主離灶此是三盤各具一太極\n看法餘伏位宅同推\nHUJILIB\n阁\n静宅\n下羅\n伏位\n盤看\n圖\n盖此宅係獨院一座房傳在大房內安忱正中間開大",
+      "characters": 104,
+      "block_count": 13,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "885f0bdcff3e6c5aaf0fa3c74bc4f021900b595196fa76c3936bf5c401b0dc91"
+    },
+    {
+      "pdf_page": 79,
+      "text": "門後院正中開房門名伏位門伏位壯本山本向二十\n四山向一樣看貝要後邊有院子若無院子即不是靜\n资\n宅伏位看買賣生意房多用此法純陰純陽初年俱主\n發財若陰陽配合者生意長公此看舖面之要訣也\n東四宅馬房猪圖庫倉床帳茶爐俱宜安東圗宅吉房\n廁所宜安五鬼六煞方主發橫財諸事吉利禍害絕命\n储\n方次吉\n1.11A",
+      "characters": 135,
+      "block_count": 10,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "fc4779f3ea97539a9c9447c67bc14924c3b6bf7393605a06d2c608fabab4c99b"
+    },
+    {
+      "pdf_page": 80,
+      "text": "MIITE\n陽宅三要\n禍\n山酉成\n鹿\n壓煞\n生氣\n貪浪\n卯山\n木星\n灶\nZHUJILIBRAR\nX\n心木宜應凶煞但以四\n此國是兌門震主巽金地\n正當金看從震上起逃年到自上兗宮是破軍金\n星頭層大門屬金一層屬水三層生氣貪狼木疊",
+      "characters": 94,
+      "block_count": 17,
+      "low_score_blocks": 9,
+      "ocr_data_sha256": "5b9fada2525dfcf835d4d3c59b46daac3de72f4322bd2d90cca44302ddcc83bf"
+    },
+    {
+      "pdf_page": 81,
+      "text": "高大到震二木成林爲木星登殿又得巽灶之木\n川\n年發富發貴人丁亦旺三十年後則木氣衰而凶\n星現矣男女短壽退敗財產節骨爽痛此應門主\n之相尅也若遇此宅須留心\n子山\n7\n彩福\nTE\n午向\n三三\n卫\n離\n勤记\n灶\n相生\nALTNANE\n粤\n生\n生\n圖\n111",
+      "characters": 101,
+      "block_count": 22,
+      "low_score_blocks": 12,
+      "ocr_data_sha256": "ee552585260efd8a760206d2e3621c7f932d03a25676d9cbcad4d4f1a076601c"
+    },
+    {
+      "pdf_page": 82,
+      "text": "PIlEM\n川\n此宅第三層上房東頭三間高大西頭二門低小\n爲艮主離\n門巽此門在東四宅主在西四宅東西\n相混應主不發但以四正番金論第三層乃生氣\n貪狼木星落于坎宮水木相生吉星得位雖門主\n不合亦不相尅灶又與門相生前三十年小富小\n貴人丁亦有但發福不久主出寡居妻奪大權六\n十年犯絕舊宅可照此圖斷驗新修者切不可倣\n此",
+      "characters": 140,
+      "block_count": 11,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "2bd5d4443903b7500f91ffb3215f5873df77e23277ad1cd969609436493827de"
+    },
+    {
+      "pdf_page": 83,
+      "text": "逐\n西山\n外向\n頭眉\n福\n五盾\n星水曲文層二\n莫章昺君灶\n狼門\n皇貞康岩\n鲜兴\n震\n動宅\n拿奇\nZHU\n本\n壓煞\n之圗\n天\n天天\n1\n此宅是震門兌主坤炷第五層巨門土星高大星\n宮相生初年有發富貴人丁興旺者三十年後尅\nT",
+      "characters": 85,
+      "block_count": 24,
+      "low_score_blocks": 14,
+      "ocr_data_sha256": "cd9869de9f3d4eaaff62903ebe4d28720680842a12fe9c7ad0ef66bd452402cf"
+    },
+    {
+      "pdf_page": 84,
+      "text": "陽宅三要\n妻傷子男女夭亡前三十年係應巨門土星得位\n後三十年應門王之相尅也\n以上三圗俱係壓煞宅最難看此皆于所試驗過\n者僅脩圖參考其餘類推\n閻\nZHYJI\n船\n大绪\n陽宅三要卷三終",
+      "characters": 79,
+      "block_count": 10,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "f1850de262987af07ac22fc2ef61c2d1b84c5ecbf7854d3262367c60544a8ea7"
+    },
+    {
+      "pdf_page": 85,
+      "text": "陽宅三要卷四\n慶\n麟較訂\n北直磁州趙廷棟函材氏著\n白\nBRA\n书\n玉庸弼賣亭氏\n泰著\n受業西川\n山西徐海張晉聲仲達氏校閱\n此卷係東西四宅八八六十四灶配八八六十四門吉\n凶禍福斷驗法門爲氣口灶爲食祿灶與門併重人每\n忽之予驗過無數舊宅門主相合發富發貴但生怪症",
+      "characters": 113,
+      "block_count": 14,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "9ee68d59c32fd654061877a5c9b41bd53e59068b735bcc1697b71cf9a936300d"
+    },
+    {
+      "pdf_page": 86,
+      "text": "陽宅三要\n卷四\n者皆灶凶之故盖萬病皆由飲食而得故灶吉則人口\n吉灶凶則人口凶屢試屢驗百發百中故灶爲三妻\nR\n周易卦歌\nKAR\n風地觀\n天山遯天地否\n乾宮乾爲天天風姤\n火天大有\n火地\n山地剝\n水火濟\n水澤節抵冒屯\n坎宮坎爲水\n地明夷地水師\n雷火豊\n澤火革\n山澤損\n艮宮艮爲山\n山火賁山天大畜\n火澤巽天澤履風澤中孚風山漸",
+      "characters": 135,
+      "block_count": 23,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "bc3483d747785f95403d9b2eef34454d1e828a9796327839201cfc6751500d43"
+    },
+    {
+      "pdf_page": 87,
+      "text": "震宮震爲雷\n雷地豫\n冰雷水解雷風恒地風\n水風井\n澤風大過\n澤雷隨\n風火家人風雷益\nR\n天雷无妄火雷噬艷山雷頤\n山風鹽\n固\n火山旅\n火風門\n火水未濟\n雕宮雕爲火\n老水訟天火同人\n山水蒙\n風水渙\n坤宮坤爲地地雷復地澤臨\n地天泰\n雷天大壯澤天夬水天需水地比\n兌宮兌爲澤\n澤水困\n四澤地萃\n澤山咸水山蹇\nLAVAS",
+      "characters": 128,
+      "block_count": 26,
+      "low_score_blocks": 8,
+      "ocr_data_sha256": "5edeca6b84e872282162e0f4f13c0539749ddae602e2045dbcb5e9120452f2bc"
+    },
+    {
+      "pdf_page": 88,
+      "text": "一名四\n地山謙\n雷山小過雷澤歸妹\n三三三天天純乾\n心\n乾灶配乾門二金比和財産輿發家富殷實但一公\n同室純陽無陰傷妻尅子妻妻重娶長房子孫不利\n廣\n斷曰\nUJI\n純陽先吉後凶却主喪妻傷亥有陽無陰好孤炳兄\n第同居缺嗣\n诺\n三三風姤\n乾灶配巽門金木刑戰長婦産亡家多瘋並拔井自",
+      "characters": 118,
+      "block_count": 15,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "29305e9c73e36c161c8307d11512d384b8b47e6598cf909fb72da097bf8253b8"
+    },
+    {
+      "pdf_page": 89,
+      "text": "縊兩脇滯氣坎心雨腿疼軟酸蘇咳嗷灘患損人傷\n畜婦女短壽\n金Ⅱ\nRARY\n嘉\n姤卦陰人苦死老公寵妾滛生婦女邪又生瘋瓦\n阁\n鮮永消準定\n海\nK山\n乾灶配艮門土金相生田産茂盛功名顯達父慈子\n孝小房興旺男女好善但陽勝陰衰婦女夭壽久則\n之嗣",
+      "characters": 102,
+      "block_count": 13,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "a678bbae1dac25edb6119483eaaf501138071a27f2368850ef6b8bb56ea6435f"
+    },
+    {
+      "pdf_page": 90,
+      "text": "宅三里\n名四\n上丘\n遯卦子孫孝順財産六育增添年年富貴進田源終\n欢\n久孤獨難免\nLIBKARX\n萧\nK地\n乾灶配坤門上金相生陰陽正配家庭閒尊卑上下\n仁義和順産業豐隆人口興旺六畜茂盛四五年郎\n發逢巳酉丑年會合金局必主應瑞\n当正\n武曲金星號延年乾坤正位開笑言雙雙父母喜吉",
+      "characters": 119,
+      "block_count": 14,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "071f16b5d9216db5846d2ebc8d96313f9b33791ff4d69b82638964cf951f52a6"
+    },
+    {
+      "pdf_page": 91,
+      "text": "慶個個兒女號英賢四子豪強奪丹桂十年燈火發\n八稱快富貴榮華四海傳\n文軒瑞氣盈門人\n月\n三三風地觀\n精\n巽灶配坤門火盜木氣木來尅土主傷老母長婦産\n難主癆疫脾疾腹脹黃腫風狂噎隔失血等症傷丁\n破財邪魔入宅官詞口音大凶之灶\n斷曰\n觀卦風邪噎病長招鬼魅心疼尊卑不睦病來攻乏\n嗣陽衰陰勝\n公司",
+      "characters": 127,
+      "block_count": 13,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "a572c36e0007c9d521bf3b630f60fb6eb3443fff5ae1d45910cd423dac2b6afd"
+    },
+    {
+      "pdf_page": 92,
+      "text": "E川\n口\n三三山地剝\n艮灶配坤門陽土陰土積累成山少男投老母之懷\n子母有歡悅之象家業興隆子女成行禮佛好善年\n久脾虛不食腹疼黃病次吉之灶\n圖\n斷曰\n剝卦積土成山方云子投母懷金銀錢財廣進來偏\n心少子多愛\n化\n三三火地晋\n離灶配坤門火炎土燥母女同居純陰無陽男子短",
+      "characters": 115,
+      "block_count": 13,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "784f8de3f2e2379950a2cefaadaa49712d19751b9d2dd9654885210f8e963912"
+    },
+    {
+      "pdf_page": 93,
+      "text": "壽小兒難養心疼經滯積境攻心癆疫吐血又主婦\n亥天亡年久之嗣\n用\n曰\n晉卦陰人積財傷陽死妻重娶宅內陰穢見孫希終\n閻\n久外姓承繼\nZ\n阿\n三三火天大有\n離灶配乾門火尅金先傷老公次損中亥主虛癆喘\n嗽黃瘦虺嬴吐血癱患自縊投井火盜官非邪魔作\n怪眼疾惡瘡懼內敗財乏嗣\n何\nRaT11AV\n五",
+      "characters": 123,
+      "block_count": 16,
+      "low_score_blocks": 8,
+      "ocr_data_sha256": "856286b3fb8cb26e6f6f1d918068e22550b104d7813b41fe8bf5acee85addd8e"
+    },
+    {
+      "pdf_page": 94,
+      "text": "三\n齒丘\n大有中女血產噎食家敗人亡火盜相侵見灾殃長\nR\n勿疾病爻象\n慧\n三水水純坎\n坎灶配坎門二水比和錢財富厚產業興隆初年順\n利但純陽無婦女壽施久則丁希生水蠱腫脹脫\n胎帶白氣遺精崩漏等\n斷曰\n純坎九年利驕該屬中男落水灸淫蕩傷妻子息難",
+      "characters": 105,
+      "block_count": 12,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "c0c2eb1ed336bf8f7703a0cb05af6db1a3e8a69eda530881c339dff98f36015c"
+    },
+    {
+      "pdf_page": 95,
+      "text": "1liill水澤節\n坎灶配兒門土尅水水洩金氣主傷中男中亥少男\n少女子孫敗絕生脫胎崩漏蠱腫遺精吐血之症\nLIBR\n断曰\n節卦毒魔生財散損人\n丁宮刪並賊盜氣閒濮上行\n鸿\nHZ\n三三水雷屯\n坎灶配震門水木相生富貴極品初年主生三子家\n庭和順福祿榮昌但純陽不利于陰年久婦玄壽短\n人丁不旺\n出口\nHR1EK",
+      "characters": 133,
+      "block_count": 15,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "9c5ab8e6b02a9a02956aff837f344ef6ceeff78ebadf9a812d0d7cd1717d6c3f"
+    },
+    {
+      "pdf_page": 96,
+      "text": "工\n屯卦財興定富翁子孫俊秀奪魁名狀元思遇承君\n龍福自天申三子生\nLIBKARY\n素\n三二水火濟\n坎灶配離門陰陽正配富貴雙全人丁六旺年久中\nZH\n女壽短义主心疼眼疾\n斷曰\n张派\n既濟有成沒敗祗愁瞽目生灾天生改配旺家財男\n女福壽無害。",
+      "characters": 103,
+      "block_count": 13,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "1ae570fbc0df0d228d85504bf4f2739e6eba75ef5d07e65a54c5e27c6c506938"
+    },
+    {
+      "pdf_page": 97,
+      "text": "三三澤火革\n兌灶酏離門火尅金先傷幼婦次傷男賊盜官非子\n月\n女艱頭痛眼紅心不寐勞噉吐紅産亦難敗走絕嗣\n遭人命婦女作亂家不紫\n圖\n金丘\n幸卦官灾橫事血光噎食傷身婦女猖狂滅見孫可\n憐一門絕盡\n三i雷火豊\n震灶配離門青龍八宅木火通明東厨司命是也婦\n的回\n七",
+      "characters": 112,
+      "block_count": 13,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "31984820f56e938f426abf23727128acdf64022e70c7a63cf21dd6e4a5b1f5ed"
+    },
+    {
+      "pdf_page": 98,
+      "text": "二\n老口\n能作家田産進人才清秀連登及第富貴宅也\n正\n福\n震灶喜遇貪狼星正是錢龍對我門雷電交轟枕浪\n起通明木火掇秘各金銀財寶雲來聚封誥思同兩\n露深縱使無心求富貴怎禁富貴逼八來\nHZ\n三三地火明夷\n坤灶配離門火炎土燥傷男缺子損下中亥血\n病眼疾心疼産勞經滯者母風狂水蠱黃腫之災男\n友逃走不吉",
+      "characters": 130,
+      "block_count": 13,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "3a2400739c887d521c33301be2de2e150e66d158df05c04a0dce06ede4464d45"
+    },
+    {
+      "pdf_page": 99,
+      "text": "上日\n明夷家長不利義子陽人命乖陰人宅內亂家財地\n3\n火星速敗\nLIBRARY\n书\n坤灶配坎門土尅水中男黃腫身死老母風狂病亡\n墮胎蠱脹經滯腎虛聾豐瘦痛男亥凋零小口難存\n官訶口吾傷人損畜三五年層層應凶\n斷日\n師卦傷男女養子多投軍心疼癱患病纏身年年八\n可",
+      "characters": 113,
+      "block_count": 12,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "ca2b43e77ace13ecfa4a076b7bbb034945fd10199ad755626f41c3cc27e73911"
+    },
+    {
+      "pdf_page": 100,
+      "text": "切\n傷畜損\n三三三山山純艮\n福\n艮灶配艮門二土重壘初年順利但純陽多疾小口\n難存婦女壽短年成主食疾膨問黃腫腹疼之病\n圖\n斷曰\nUJI\n純艮錢財進益外姓義子同居陽勝陰衰亦不宜陰\n微\n人疾病不利\n三三11山火黄\n艮灶配離門火烈土燥婦性剛暴男人陸懼先損少\nPHABCMMRANONE",
+      "characters": 123,
+      "block_count": 15,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "44a873a16ac10f608fd8b7090d6220fb6e2c3351dccebb6026a8cb86de350c40"
+    },
+    {
+      "pdf_page": 101,
+      "text": "男次傷中女陰人弄權子孫逃滛小兒生痞日育耳\n聾暗啞瘋癲殘染勞病邪魔拐騙橫禍不祥雖稍有\n家財怎當夫婦乘戾\nLIBRAR\n卫\n賁卦人離財散女人他鄉臭揚八年之內死逃亡\n彩\nZH\n卑上下不當\n山天大畜\n艮灶配乾門土金相生子來趨父父慈子耄門庭光\n顯典旺發逹禮佛好善但純陽多疾長房不利年久\n光向",
+      "characters": 128,
+      "block_count": 13,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "1322915bef050d4f2470afda0ad3e610fa63e17c7aea0288372df9942f8cf995"
+    },
+    {
+      "pdf_page": 102,
+      "text": "T門\n老\n傷妻尅子\n壶正\n大畜陽盛陰衰父子和順相生此宅福德子孫興陰\n慧\n人小口疾病\nUJILIB\n圖\nll舞損\n艮灶配兌門土金相生蔭陽正配家財大發功名榮\n顯婦女賢良定生四子子皆孫賢此少男配少女全\n吉灶也\n益日",
+      "characters": 91,
+      "block_count": 14,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "e2863e655917767ec640bbf38dc28bb199a9d48fe56742aced867d6573f99cbc"
+    },
+    {
+      "pdf_page": 103,
+      "text": "少男少文配鸞鳳和氣盈門喜氣揚堂上椿萱山岳\n壽堦前蘭桂鴈成行文憑翰墨登科第武應風雷掌\n3\n外疆孝義忠良原有素漫誇五谷滿倉箱\n龍\n三三火澤映\nLIB\n離灶配兌門烈火鑠金必傷幼婦少女男人壽短瘦\n勞咳嗽裘火血崩面黃消渴漏胎便血邪鬼縊溺火\n盜官災田産退敗孀婦專權傷丁鎮嗣\n田\n睽卦妻妾傷損人生癆疫之災絕嗣女婿進門來傷\nm\n区",
+      "characters": 144,
+      "block_count": 14,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "13f971feb6035a3e6389e9d4c4d30bdf0685853155bb09ccaf0371b1ddc7da16"
+    },
+    {
+      "pdf_page": 104,
+      "text": "川用\n人損畜財敗\n三三天澤履\n乾灶配兌門一金比和錢財進米穀豐盈子孫聰\n和\n慧婦女美戲重妻龍妾子多庶出\n圖\n断日\n天澤豪強富貴貪生五子榮華傷妻龍妾定無差只\n因翁女配合\nlllll画舉中\n巽灶配兌門金水刑戰必傷婦女陰盛陽衰男人壽",
+      "characters": 101,
+      "block_count": 12,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "012b745e6608f16683c5c4a3b165dd08aeffbe15643dc2d502e794cf087ef5ce"
+    },
+    {
+      "pdf_page": 105,
+      "text": "短長門消散小兒生筋骨疼痛風狂産癆聾瞽殘\n缺丁不利\n店\n新日\n中乎産病血蠱瘋狂酒亂相侵孤陰無陽應凶臨家\n閻\n財産業蕩盡\n5\n三三風山漸\n巽灶配艮門木來尅土小房不利長婦墮胎身死婦\n女持家主風狂面黃饑瘦腹疼壅塞癱患癆疾氣蠱\n攻心火盜官詞人財兩絕小兒難成人口逃散不利\nmSsk\n六四",
+      "characters": 124,
+      "block_count": 14,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "76aed9fb551f85183a5e29a6b78b959ab4f58ae97e9c96b5b45119f6cbbd2942"
+    },
+    {
+      "pdf_page": 106,
+      "text": "斷曰\n漸卦遊予逆走風狂腹疼蠱灾小兒難養損家財顛\n兴\n回\nLIBRARY\n富\n三三雷雷純震\n震灶配震門二本並植長男用事財帛有功名利但\n癸長敗少婦女天亡小兒難養出痴聾愚頑之人初\n年大利久則純陽之嗣\nⅢ\n二木成林貌美亦主財帛興隆長發少敗多蹭蹬女",
+      "characters": 108,
+      "block_count": 12,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "93bb4dee475b4bdbfd50b14b5140d246a9ecc27b5b6584f0c2815872ff02714a"
+    },
+    {
+      "pdf_page": 107,
+      "text": "人常常疾病\n111雷地豫\n福\n震灶配坤門震木尅坤土先傷老母次及長房受病\n多主面黃體瘦噎食氣蠱風狂之症勞疫傷產子\n不和官灾口舌傷人損畜退敗田産\nZH\n斷日\n預卦家財耗散人疾病猖狂老母豢長見間王骨\n肉仇隙参商\n三三雷水\nmS15x\n新向",
+      "characters": 104,
+      "block_count": 13,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "4c99c6b5e0713ecaf93e5ad2546054ee3fd976540123fcd231b18537a5dcb044"
+    },
+    {
+      "pdf_page": 108,
+      "text": "1P\n三\nE\n震灶配坎門水木相生家庭和順財薩並茂初年富\n貴但純陽不化年久不利子孫稀少賴婦女初年大\n沙\n富大貴東風司命得位得生故吉\n意\n蓝Ⅱ\nLIBR\n解取后婆作配錢財六當亨通發長發少等孫榮陰\n鸿\nZH\n八病傷不幸\nl雷風恒\n震灶配巽門東厨得位二木成林功名利田產興長\n男長文正配和順子貴孫賢兄友第恭富貴雙全科",
+      "characters": 137,
+      "block_count": 17,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "7c166a83632f5bea424c45d56678a8fc34e4db8164c8a47a30c764838eeccacb"
+    },
+    {
+      "pdf_page": 109,
+      "text": "甲連\n海丘\n照\n茂今二木成林年月日時俱新官封紫誥受恩榮位\nLIBE\n列朝班有準\n商\nAUJI\n三三地風升\n坤灶配巽門木尅土傷老母宅犯純陰男壽短婆總\n不和孤寡絕嗣宅內滛亂無主又生氣蠱噎食黃腫\n腹脹之病官灾火光人命橫害賊由東南而入又主\n公門中破財招禍連傷人四五口不止逢寅午戍年\n可味\n世\nER1EY",
+      "characters": 132,
+      "block_count": 16,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "f3cbc1ef9f871dfec94f1fe55d3860a936977785fad6fc8df150f90c75b5ac73"
+    },
+    {
+      "pdf_page": 110,
+      "text": "三\n口\n應凶或太歲到門亦應\n斷日\n馆\n升卦陰氣太盛邪魔太宅應凶一門寡婦關烘烘此\n宅家神不寧\nUJILIBR\n恩\n三水風井\n坎灶配巽門水木相生資狼得位五子争榮田財豐\n盛科甲連登男聰女秀子書賢孫六畜興旺大吉之\n灶也\n斷日",
+      "characters": 95,
+      "block_count": 14,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "acc26327a21fd556bcc9d561cc7a4fffb1395d2aa734bc8101e345f0db04e7db"
+    },
+    {
+      "pdf_page": 111,
+      "text": "坎水到巽宮子孫甚興隆田蚕多進益富貴旺人丁\n三三風大\n兌灶配巽門金木刑戰咳噉瘋狂腿疼心疾自縊火\n盜血光逃涉純陰之嗣損男傷婦巳酉丑年應凶\n盛\nUJY\n斷日\n大過家中難過傷人一子難留六畜損傷没盡休總\n然明師難\n二三澤雷隨\n兌灶配震門金來尅木先傷長子長孫次及少長文\n易起三要\n/日\n街",
+      "characters": 125,
+      "block_count": 14,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "aa102242167e01816448958e919af9313aabc32e18fec507673dd85676d87164"
+    },
+    {
+      "pdf_page": 112,
+      "text": "人財兩絕冕氣鬱結咽喉膨脹心疼腰疼自縊投河\n井凶死人命橫事傾家敗産孤兒寡母婦亥持家\n欢\n断曰\nARY\n隨傷長男長女官詞病人死亡曰後乏嗣好悲傷宅\n圖\n氣大凶不祥\nZHUJI\n三風風純巽\n巽灶配巽門二木比和出幹婦持家立業但純陰不\n長男人壽短久則缺丁主瘋狂癱瘓氣壅喘嗽寡居\n不吉",
+      "characters": 123,
+      "block_count": 13,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "c3ca9ae4e2f91f86bb68bb898367536fbaacdbe96feaee4500988bad1a69a396"
+    },
+    {
+      "pdf_page": 113,
+      "text": "日\n風卦純陰不利傷夫尅子難當喘嗽麻木又瘋狂孤\n篆零丁異樣\n舊\nLIBRAR\n三風天小畜\n巽灶配乾門金來尅木主傷長婦長亥人才雨敗灘\n滇雜疾筋骨疼痛氣壅産云官詞賊盜口眼歪斜\n燕丘\n小畜陰人不利天死蕩産亡家重妻重妾甚堪嗟終\n須零落鰥寡\nS011EK\n上\n生",
+      "characters": 112,
+      "block_count": 14,
+      "low_score_blocks": 8,
+      "ocr_data_sha256": "341eea233c685d837b0df4cb57d897f56cd78cecfa4237d12a6eb6ff6a08568f"
+    },
+    {
+      "pdf_page": 114,
+      "text": "三\n風火家人\n巽灶配離門巽木生離火木火通明婦女聰明善作\n家眞如女中文夫仁慈好善財帛盈五穀豐光顯榮\n耀之象但二文同室木上火下燒盡根茅無生育之\n道定主絕嗣抱養過\nZHUJI\n金四\n海\n家人田蚕興旺持家婦玄賢良此灶缺嗣少兒郎須\n防陰人怪樣\n三三風雷卷",
+      "characters": 111,
+      "block_count": 12,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "6670565187a79b7472f20a6ba9a08a6a35d62928aa6735a0cef67975b36550ef"
+    },
+    {
+      "pdf_page": 115,
+      "text": "巽灶配震門二木成林最爲茂盛人財雨發富貴雙\n全六年內應吉逢亥卯未年定生桂子蘭孫千祥雲\n集全吉之灶\n舊\nLIBRAR\n一斷曰\n風雷二木得成林夫婦思情義愈深添丁發福多興\n旺立業成家更稱心父子聯科眞罕有兄禽同心永\n不分喜今復見燕山桂紫荊簷下長成蔭\n三三天雷光妾\n乾灶配震門金來尅木父子不和定傷長子長孫及\n光\nEN11.1LV",
+      "characters": 146,
+      "block_count": 13,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "f34fc84b07fda1ce81b470d5930a59c2231959f3814c10ce8f3b51d76c91149a"
+    },
+    {
+      "pdf_page": 116,
+      "text": "111\n1\n一名日\n陰人老公嗽死子女不存氣攻雨脇積塊攻心咽喉\n阻塞筋骨疼痛血光喘嗽瘡癩之疾齒死人命火盜\n官災傷八損畜邪魔太宅四五年內郎應\n青\n日\nLIBR\n無妄純陽傷陰長子衆尅難存邪魔橫事定來侵破\nZH\n財傷人必定\n鸿\n佬\n三三火雷噬嗑\n離灶配震門青龍入宅木火通明招財進寶大富大\n貴定出文八秀士科甲聯登奎吉之灶\nM",
+      "characters": 140,
+      "block_count": 18,
+      "low_score_blocks": 9,
+      "ocr_data_sha256": "ff2425d317394f70c52a68c0d249277bed8a73b539c4d2522dad44557434f69c"
+    },
+    {
+      "pdf_page": 117,
+      "text": "斷日\n火雷交合大亨通于弟英雄列相公自已不知因甚\n富總因修灶唐星臨金銀積蓄盈干貫夫婦相生大\n火明\nRARY\n三山雷順\n嵩\n艮灶配晨門旺木尅弱土小口不利多生痞疾脾虛\n謂夾等症並主剋妻傷子墮胎久則純陽不長乏嗣\n窮苦\nU\n斷曰\n卦家室難保圍墻又見參尙黃脾噎食人多亡敗\n産絕嗣非妄\nX\nlllll\n艮灶配巽門土受木尅陰勝於陽傷夫尅子出驚屋\n癱瘓黃腫脾疾並主寡婦持事義子掌家久則出三\n寡絕三門或三個無嗣木勝尅士故也\n日\n1\nV",
+      "characters": 186,
+      "block_count": 22,
+      "low_score_blocks": 12,
+      "ocr_data_sha256": "54c86f673e9aee27519f9f31015a2b99ca5ce142d9ae64339e8706078ca30776"
+    },
+    {
+      "pdf_page": 118,
+      "text": "二1世\n卷四\n蠱卦小兒不和婦女嬴瘦刑傷絕嗣破家人遭殃飛\n災從天橫降\n馆\n三二火火純離\nAR\n離灶配離門以火濟火烈焰燎空丁道熾盛但純陰\n男子天亡婦人持家主爽决癱患痨嗽眼紅心疼頭\n疼血光陰病渴疾火痞口苦心焦等症又主官詞火\n光女多男少小口不利\n断曰\n純陰入主絕嗣女壻內亂非宜中女當家病不離上",
+      "characters": 130,
+      "block_count": 13,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "b970ee4d2b6f5d98ea7badf911b31a87f604a1c7616281071cb7308047453383"
+    },
+    {
+      "pdf_page": 119,
+      "text": "下拿卑無義\n三三火山旅\n福\n離灶配艮門火炎土燥小口死亡婦女性暴尅男傷\n巳男人懼內頭昏癱與眼疾大便結燥又主陰人損\n家經脉不調痴聾喑啞等症\n名\n斷曰\n旅卦夫婦不賤子孫難養成丁人口損傷財不與孤\n見寡母準定\n三三火風門",
+      "characters": 95,
+      "block_count": 11,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "ef316ac26ce6bffa385e5b191e5da51d91004f856870d9db84207fac99e57caa"
+    },
+    {
+      "pdf_page": 120,
+      "text": "三\n卷\n離灶配巽門木火相生婦女作家田産豊厚但純陰\n不長子孫希少家多好善姑嫜疾姤生瘋勞雜疾頭\n爽眼自昏紅年久不利人口\n紫\n断二\nLIBK\n鼎卦純陰初利火居子息最難六畜興旺進庄田螟\n是火又\n蛤義子愛産\nJAFAON.\n武行赦文卦暴域巴\n二三八木未濟\n離灶配坎門中男中女夫婦正配財帛豐功名顯子\n孫滿堂但年八尅妻心落眼疾",
+      "characters": 141,
+      "block_count": 16,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "eab892b44bda5f3cefbf4fe973f2cb71c28a67307b9de1580ee912d8fc2727f1"
+    },
+    {
+      "pdf_page": 121,
+      "text": "斷曰\n未濟陰陽得道家業財物多增年久妻宮受尅刑心\n疼眼目多病\n舊\nLIBRAY\n三三山水蒙\n艮灶配坎門土去尅水鬼怪入宅主傷中男小口不\n利陰人短壽子孫忤逆人命官詞火灾賊盜邪魔作\n亂凶。\n斷曰\n蒙傷小口中男落水自縊身亡家不和順子乘張神",
+      "characters": 104,
+      "block_count": 11,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "17717e2625a8c678903f095d0de6f431456dc593e4b1eb9b19413eec63fa17a3"
+    },
+    {
+      "pdf_page": 122,
+      "text": "芳\n陽宅三要\n卷四\n喙鬼哭異樣\n三三風水渙\n福\n異灶配坎門青龍入宅子孫榮貴貲財發達妻賢子\n孝家道和諧榮華富貴兒女滿堂五子登科書高期\n圖\n頤大吉\nIPNAZ\n治\n斷曰\n貪狼原宜得位五子登科可喜人財兩發定無疑福\n壽雙全不替\n三三天水訟",
+      "characters": 100,
+      "block_count": 16,
+      "low_score_blocks": 7,
+      "ocr_data_sha256": "7c0f9627d2ea9cc128c433a21377072b1579edd2fc18ee28ad327dbcc1d8254a"
+    },
+    {
+      "pdf_page": 123,
+      "text": "乾灶配坎門純陽不化老公婦女壽短洩氣家財消\n散中男不利水擊吐瀉女人氣血崩漏滛狂失經等\n症又損傷六畜小\n難養凶\n断日\nAIT\n訟卦傷陰多病男女襲演逃遺父子不和兩分離急\nZ\n急補修吉地\n三三天火同人\n乾灶配離門火來尅金主懼內老翁嗽死中女産亡\n長房子孫不利生虛癆癱瘓血光氣喘眼疾心疼濃",
+      "characters": 127,
+      "block_count": 12,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "2c2ac26f7f5f505a7cbc798f2144d7f64ad10c639a480132321b1b2cd189de7e"
+    },
+    {
+      "pdf_page": 124,
+      "text": "一卷四\n血等症又主官詞火盜孤寡敗絕小兒損傷凶\n斷曰\n市\n同人老公嗷死崩胎傷兒投車家染瘟黃凶死喪人\n口敗絕異樣\nUJILIB\n圖\n三三地地純坤\n坤灶配坤門二土比和財帛豐盈富貴有餘但多女\n少男老母持家一門寡婦之嗣\n斷曰\n純坤家財興旺半羊田蚕成收家中平穩度春秋怎",
+      "characters": 116,
+      "block_count": 13,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "61cedd5ad554f9c00a5035a0d01b0f1f9558e48c4de4385940391ceb72de8ee6"
+    },
+    {
+      "pdf_page": 125,
+      "text": "奈無兒絕後\n三地雷復\n照\n坤灶配震門木尅土主傷光母陰人小兒生痞婦女\n黃病長子逆母凌第賭傳貪翫破家敗産咽喉壅塞\n氣蠱冲心肚腹膨脹不思飲食人死財散凶\n断日\n木來尅上長男憂逆母凌弟不自由老母多因黃病\n死小兒生痞在後頭後傷老母陰人由蚕五穀不收\n小兒六畜必有憂可憐頻傷人口",
+      "characters": 122,
+      "block_count": 10,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "c7fc8c7faa80a12248f9dc29b6453ff6df1a8318493caf18e9954937c59dfcab"
+    },
+    {
+      "pdf_page": 126,
+      "text": "馒宅三要\n卷四\n三\n三三地澤臨\n坤灶配兌門巨門入宅土金相生財產進益男亥孝\n義但母女同室純陰不生婦人當家傷夫尅子初年\n大發久則不利\nVLIB\n國\n断日\n臨卦諸事皆吉純陰並無參差只愁義盡且由他敢\n斷男天女寡\nll地天泰\n坤灶配乾門土金相生武曲得位父母俱慶福壽康",
+      "characters": 115,
+      "block_count": 14,
+      "low_score_blocks": 3,
+      "ocr_data_sha256": "e7652005183420d210208ffb3c831752a6491dc99f59d25ca1744a429d2b1bd2"
+    },
+    {
+      "pdf_page": 127,
+      "text": "之\n寧財旺子秀君子加官進祿小人添丁進財犬吉\n灶\n斷曰\n福\n坤修乾卦主榮昌孝義和同夫婦良灶遇吉星母改\n造滿門吉慶福無疆\nHUJILIB\n阁\n三霄天大壯\n震灶配乾門金來尅木定傷長子長孫及老公長婦\n氣塊膨心咽喉阻塞哽噎咳嗽筋骨疼痛自縊刃傷\n人命凶死火盜官災禍患連連凶\n斷曰\n易二二\n兴日\n金",
+      "characters": 126,
+      "block_count": 17,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "74d326267518949f5385210007c880eec6b093fdb2f5cbfdfa03a6572b84a2ca"
+    },
+    {
+      "pdf_page": 128,
+      "text": "11\n光口\n大壯子孫忤逆小兒六畜不安長子老公禍連編牛\n牟六畜有限\n脂\n三三三澤天夫\nAR\n兌灶配乾門一金北和家道和悅人財雨發富貴饑\n全必出文人秀士定生四子成立但主寵妾當家偏\nZHU\n海\n愛少婦次吉\n斷曰\n夬卦財旺發福老陽少陰同床人丁茂盛家業昌却\n主寵妾欺長",
+      "characters": 114,
+      "block_count": 15,
+      "low_score_blocks": 6,
+      "ocr_data_sha256": "402fb6ce854974bdb7fea5f0a2ae9a8ee295055fee3397c1c001b4727ccf1735"
+    },
+    {
+      "pdf_page": 129,
+      "text": "三三三水天需\n坎灶配乾門水星好活金星多濫若公精竭而死中\n子滛逃婦女壽短崩漏脫胎水鑑浮腫夢遺邪濡內\nLIB\n亂便濁等症\n图\nHUJI\n斷日\n需卦難養小口子孫忤逆愚頑男歟女寡好孤恓傷\n陰疾病不利\n三水地北\n坎灶配坤門土尅水主傷中男瘋狂聾哑黃腫水蠱",
+      "characters": 110,
+      "block_count": 12,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "15dda07caa4f2da0d977bf48ef52db6e77a7bbe1396b931ddc66ccb8be67338d"
+    },
+    {
+      "pdf_page": 130,
+      "text": "咽噎喉壅滯經澁便虛癆等症\n曰\n花\n比卦逆滛胎漏縊刃水溺傷人破財禍患緊臨身僅\n慧\nIB\n可一子開門\n圖\n三澤澤純兌\nUJI\n兌灶配兌門二金比和家道興隆但純陰不生子孫\n希少發小傷大少婦專權攬家不寧或生疾塊冲心\n胃疾不食之病\n斷曰",
+      "characters": 99,
+      "block_count": 14,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "b20b2f0c6f6c6c38fbccee1259f19df996dccbf2dd5dc7edee5ed87b8c8a3eb8"
+    },
+    {
+      "pdf_page": 131,
+      "text": "兌卦大發賤産怎奈有陰無陽此宅無丁振家邦陰\n人內亂執掌限\nBRARY\n三澤水園\n嘉\n兌灶配坎門水洩金氣玉傷少女中男人口衰敗陰\n人脫胎崩漏男人水蠱遺精心疼吐血之症凶\n斷曰\n困卦損人丁散財橫事生疾病不時有官詞賊盜凶\n三三澤地萃\n兌灶配坤門土金相生母女同室老母當家溺愛小",
+      "characters": 121,
+      "block_count": 11,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "d1906b483175a0a0da1021638295969345d4a3d3cd6d7b50ea17f6077cb97404"
+    },
+    {
+      "pdf_page": 132,
+      "text": "陽宅三娶\n卷四\n兒少女財産日盛子孫希少家多好善又主寵壻\n蓝日\n福\n萃卦發財子晚必然陰人當家陰盛陽衰不必誇修\n书\n補力成全卦\nLIB\n武\n澤山成\n兌灶配艮門土金相生陰陽正配夫婦和順富貴雙\n全人財兩旺全吉之灶\n斷三\n山澤相配正姻緣夫婦和順美少年女慕貞飾慈而",
+      "characters": 112,
+      "block_count": 15,
+      "low_score_blocks": 8,
+      "ocr_data_sha256": "135a469752e8cf1a2d23f546c254b881fc2687aac012c57cfbb9f16400d4f492"
+    },
+    {
+      "pdf_page": 133,
+      "text": "善男效才良忠且賢\n三水山蹇\n坎灶配艮門水土相尅中男病死小兒痞傷兄弟夫\n婦離異産危閉經人命縊死溺水邪魔火盜官災\n阁\n斷曰\nHUJ\n蹇卦隔噎黃腫痴聾喑啞瘋狂邪縻鬼怪關獲穰家\n敗人亡飄蕩\n三三三地山謙\n坤灶配艮門二土成壘母見幼子歡喜之象青龍入",
+      "characters": 108,
+      "block_count": 11,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "3fa4865a05087d55c65a2bfc599a1027e9483c15d45667eec4c2683cb49b6f20"
+    },
+    {
+      "pdf_page": 134,
+      "text": "三\n卷四\n宅積聚財寶母慈子孝但少盛中衰久則黃腫心腹\n疼痛\n脂\n斷曰\nBARY\n謙卦豐富多興旺六畜錢財定發達二五之年起家\n業還出書聲發科甲\n人人看此實不差人又賢良\n又發家每見幼子個個親母親病死苦了他\n三三三雷山小過\n震灶配艮門木尅土主傷少男兄弟不和生痞疾面\n黃腹腫氣蠱噎食等疝瘋狂痰癆不思飲食閉經難",
+      "characters": 135,
+      "block_count": 14,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "75c62323682d22ec09427c7b01e3dd285bbfbbc504f4bc6ebcd854d386225238"
+    },
+    {
+      "pdf_page": 135,
+      "text": "産而亡暗昧醜聲逃淫鬼怪傷人損畜\n斷日\n照\n小過癆疾病發人小口大災八年之內敗家財多\n爲賊盜作怪\n閻\nHUSILIB\n三雷澤歸姝\n震灶配兌門金木刑戰定傷長子長孫長婦長女日\n久絕嗣氣成積塊冲胸冲脇結塞咽喉腰疼手足蘇\n木人財不利連傷四人\n断日",
+      "characters": 106,
+      "block_count": 12,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "6c20fee75e4c89064cecb70503566979cae6cf87d37d3bbc42ea6f25423be3aa"
+    },
+    {
+      "pdf_page": 136,
+      "text": "三\n看四\n歸詠橫禍絕嗣人口六畜不安自縊傷身病悽慘死\n離敬卿難克\n福\n以上六十四灶配六六四門斷法若是六十四灶配\n六十四主亦用此法斷吉凶萬無一鉗門主灶三者\n廼環互用此法斷驗吉凶無不應驗\n鸿\nZH\n終\nLB",
+      "characters": 89,
+      "block_count": 12,
+      "low_score_blocks": 5,
+      "ocr_data_sha256": "8d38e63ff3c5667ccf16babd0ea9c1a3d92695a816a07d047aad52880a401ad8"
+    },
+    {
+      "pdf_page": 137,
+      "text": "ZHUJILIBRARY\n諸暨圖書馆",
+      "characters": 17,
+      "block_count": 2,
+      "low_score_blocks": 1,
+      "ocr_data_sha256": "ecceebd24416acf99057911ae223b30934f0b24480dac8232ffbcfea49629b2c"
+    },
+    {
+      "pdf_page": 138,
+      "text": "ZHUJILIBRARY\n诸暨圖書馆",
+      "characters": 17,
+      "block_count": 2,
+      "low_score_blocks": 0,
+      "ocr_data_sha256": "412625e24b8bca798b16bf2cd18df2044c0c37d0be6eef80430bf886f3da6733"
+    },
+    {
+      "pdf_page": 139,
+      "text": "Inches\nBlue\nCentimetres\n2\n3\nCyan\n4\n5\n脂\nGreen\nTiFFEN Color Control Patches\nYellow\n8\nZHUJILIBRARY\n6\n4\nRed\n10\n诸暨圖書\n111\n12\nMagenta\n5\n© The Tiffen Company, 2007\nWhite\n9\n11111119\n3/Color\nBlack",
+      "characters": 158,
+      "block_count": 29,
+      "low_score_blocks": 4,
+      "ocr_data_sha256": "0948394e1a449c69158812574baf434decf011750fbcae8f7983f350b922e9c4"
+    },
+    {
+      "pdf_page": 140,
+      "text": "8\n19\nBlack\n18\n17\n3/Color\n16\n腹\n6\n15\nWhite\n14\n© The Tiffen Company, 2007\n13\n5\nMagenta\nZHUJILIBRARY\n12\n圗書\n11\n10\nRed\n9\n8\nYellow\n3\n7\nTiFFEN' Color Control Patches\n6\nGreen\n5\nCyan\n3\n2\nCentimetres\nBlue\nInches",
+      "characters": 164,
+      "block_count": 37,
+      "low_score_blocks": 2,
+      "ocr_data_sha256": "9ed583094dc7c2fe0e483bcfb94523797493a7b605bb15e768be5e43760d7033"
+    }
+  ]
+}

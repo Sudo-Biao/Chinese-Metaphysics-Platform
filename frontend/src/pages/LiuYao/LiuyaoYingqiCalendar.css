@@ -1,0 +1,24 @@
+.ly-timing { padding: 1rem; }
+.ly-timing-selection { display: grid; gap: .65rem; margin-bottom: 1.2rem; font-size: var(--text-sm); line-height: 1.8; }
+.ly-timing-selection label { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.ly-timing-selection select { width: auto; max-width: 100%; min-width: 12rem; padding: .5rem .65rem; }
+.ly-timing h3, .ly-timing h4, .ly-timing p { margin: 0; }
+.ly-timing header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; margin-bottom: .8rem; }
+.ly-timing header p, .ly-timing header > span, .ly-timing-note { color: var(--text-muted); font-size: var(--text-xs); line-height: 1.7; }
+.ly-timing-primary { display: grid; gap: .3rem; padding: .8rem;  background: var(--bg-subtle); }
+.ly-timing-primary > span { font-size: var(--text-xs); color: var(--text-muted); }
+.ly-timing-primary p, .ly-timing-detail p, .ly-timing-candidate p { font-size: var(--text-sm); line-height: 1.8; }
+.ly-timing small { display: block; color: var(--text-muted); line-height: 1.6; }
+.ly-timing-note, .ly-timing > h4 { margin: .8rem 0 !important; }
+.ly-timing-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .3rem; }
+.ly-timing-grid button { display: grid; gap: .2rem; padding: .45rem .1rem; min-width: 0; background: transparent; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 4px; }
+.ly-timing-grid button span, .ly-timing-grid button small { font-size: var(--text-2xs); white-space: nowrap; }
+.ly-timing-grid button strong { font-size: var(--text-xs); white-space: nowrap; }
+.ly-timing-grid .has-candidates { background: var(--bg-subtle); border-color: #8caa98; }
+.ly-timing-grid button[aria-pressed="true"], .ly-timing-grid button:focus-visible { outline: 2px solid var(--accent, #397157); outline-offset: 1px; }
+.ly-timing-detail { margin: .8rem 0; padding: .8rem; border: 1px solid var(--border); border-radius: 4px; }
+.ly-timing-detail p + p { margin-top: .7rem; }
+.ly-timing summary { cursor: pointer; padding: .5rem 0; }
+.ly-timing-candidate { border-top: 1px solid var(--border); padding: .8rem 0; }
+.ly-timing-candidate ul { margin: .5rem 0; padding-left: 1.2rem; font-size: var(--text-xs); line-height: 1.8; }
+@media (max-width: 600px) { .ly-timing-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

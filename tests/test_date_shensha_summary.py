@@ -1,11 +1,10 @@
-"""择日 master 神煞总论参验 — 逐日择事专属断聚合为本月神煞合参。
-独立核验：总论最宜/正忌日与每日层级一致；异事聚合不同（非硬编码）。"""
+"""用事原条命中与逐日记录一致，不把命中或自动回归当专业裁决。"""
 import os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _data(purpose, m=3):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app).post("/api/v1/date-selection/select",
         json={"purpose": purpose, "year": 2026, "month": m}).json()["data"]
@@ -19,26 +18,23 @@ def test_shensha_summary_present():
     d = _data("结婚")
     ss = _ss_dim(d)
     assert ss and "结婚" in ss["verdict"]
-    assert "正利者" in ss["verdict"] and "正忌者" in ss["verdict"]
+    assert "原条宜列" in ss["verdict"] and "原条忌列" in ss["verdict"]
+    assert ss["diagnostic_only"] and "不是最终" in ss["verdict"]
 
 
 def test_summary_best_days_match_per_day():
-    """总论所列神煞最宜之日，必在每日 shensha_purpose 宜集内（一致）。"""
+    """宜项命中日期须完整等于逐日记录，不冒称最宜。"""
     d = _data("结婚")
     ss = _ss_dim(d)
-    yi = {x["date"][5:] for x in d["all_days"] if (x.get("shensha_purpose") or {}).get("level") == "宜"}
-    m = re.search(r"最宜之日：([^。]+)", ss["verdict"])
-    listed = re.findall(r"\d\d-\d\d", m.group(1)) if m else []
-    assert listed and all(x in yi for x in listed)
+    yi = {x["date"] for x in d["all_days"] if (x.get("shensha_purpose") or {}).get("support")}
+    assert yi and set(ss["support_dates"]) == yi
 
 
 def test_summary_worst_days_match_per_day():
     d = _data("结婚")
     ss = _ss_dim(d)
-    ji = {x["date"][5:] for x in d["all_days"] if (x.get("shensha_purpose") or {}).get("level") == "忌"}
-    m = re.search(r"正忌当避：([^。]+)", ss["verdict"])
-    listed = re.findall(r"\d\d-\d\d", m.group(1)) if m else []
-    assert listed and all(x in ji for x in listed)
+    ji = {x["date"] for x in d["all_days"] if (x.get("shensha_purpose") or {}).get("against")}
+    assert ji and set(ss["against_dates"]) == ji
 
 
 def test_summary_varies_by_purpose():

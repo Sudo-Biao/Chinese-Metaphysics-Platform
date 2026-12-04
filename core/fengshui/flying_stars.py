@@ -26,7 +26,7 @@ NINE_STARS: Dict[int, Dict[str, Any]] = {
         "room_use": ["书房", "主卧（单身或学生）"],
         "career": "利文学、外交、贸易、演讲",
         "health": "注意肾脏、泌尿系统",
-        "annual_2026": "流年运势中等，利文学求职",
+        "annual_meaning": "传统上用于观察人缘、流动与文思倾向",
     },
     2: {
         "name": "二黑巨门星", "element": "土", "nature": "大凶",
@@ -35,7 +35,10 @@ NINE_STARS: Dict[int, Dict[str, Any]] = {
         "room_use": ["厕所", "储物室（避免卧室厨房）"],
         "career": "此宫位不利工作，防官非",
         "health": "脾胃、妇科（女性）、腹部疾病",
-        "annual_2026": "二黑病符，此方位放铜葫芦化煞",
+        "annual_meaning": "传统称病符位，布置宜安静整洁",
+        "classical_text": "巨门二黑主多灾，进退无门病可哀。身命遇之终不利，如从空里梦中来。",
+        "classical_source": "《奇门遁甲元灵经·中宫值日九星歌诀》（传本，版本待校勘）",
+        "source_status": "transmitted_text_edition_unverified",
         "remedy": "铜葫芦、六帝钱、铜钟化煞",
     },
     3: {
@@ -45,7 +48,10 @@ NINE_STARS: Dict[int, Dict[str, Any]] = {
         "room_use": ["厕所", "厨房（火克木，化解口舌）"],
         "career": "防口舌纷争，合同纠纷",
         "health": "肝胆、神经系统、肢体受伤",
-        "annual_2026": "三碧蚩尤，此方位易有口角官非",
+        "annual_meaning": "传统称是非位，宜减少噪声与冲突性活动",
+        "classical_text": "禄存三碧主财伤，百事谋为尽渺茫。身命遇之须有患，明伤暗死切须防。",
+        "classical_source": "《奇门遁甲元灵经·中宫值日九星歌诀》（传本，版本待校勘）",
+        "source_status": "transmitted_text_edition_unverified",
         "remedy": "红色物品化解（火克木）",
     },
     4: {
@@ -55,16 +61,20 @@ NINE_STARS: Dict[int, Dict[str, Any]] = {
         "room_use": ["书房", "儿童房", "办公室"],
         "career": "利文职、学术、写作、教育",
         "health": "注意肝胆，整体较平稳",
-        "annual_2026": "四绿文昌，此方位学习读书大吉",
+        "annual_meaning": "传统称文昌位，可优先安排阅读与学习空间",
     },
     5: {
         "name": "五黄廉贞星", "element": "土", "nature": "大凶",
         "color": "#c0392b", "palace": "中",
         "meaning": "主灾祸、疾病、死亡、破财，最凶之星",
         "room_use": ["避免一切活动，尤其忌动土"],
-        "career": "此方位开工动土必出大事",
+        "career": "传统取法将此方列为动土谨慎位；工程风险须另作专业评估",
         "health": "五脏皆有风险，尤其重病",
-        "annual_2026": "五黄飞入XX宫（见年飞星表），此方绝对不可动土",
+        "annual_meaning": "传统视为重点谨慎方位，具体位置随年度计算",
+        "classical_text": "五黄廉贞恐有迎，宁静安居莫出行。妇女小人阴作耗，病宜拜祷谢神明。",
+        "classical_source": "《奇门遁甲元灵经·中宫值日九星歌诀》（传本，版本待校勘）",
+        "source_status": "transmitted_text_edition_unverified",
+        "modern_safety_note": "古籍断语按原貌保存；现实中的健康、施工与财务决定须另依医学、工程和法律证据。",
         "remedy": "六帝钱、铜风铃、葫芦化煞（最重要）",
     },
     6: {
@@ -74,7 +84,7 @@ NINE_STARS: Dict[int, Dict[str, Any]] = {
         "room_use": ["主卧（当家者）", "书房", "客厅主位"],
         "career": "利军警、管理、投资、武职",
         "health": "头部、肺部注意",
-        "annual_2026": "六白武曲当旺，利偏财求财",
+        "annual_meaning": "传统用于观察事业、权责与流动机会",
     },
     7: {
         "name": "七赤破军星", "element": "金", "nature": "凶",
@@ -83,7 +93,10 @@ NINE_STARS: Dict[int, Dict[str, Any]] = {
         "room_use": ["厕所", "储物室"],
         "career": "防被骗、合同纠纷、口舌",
         "health": "肺部、皮肤、手术",
-        "annual_2026": "七赤入中，防口舌血光",
+        "annual_meaning": "传统用于观察沟通、损耗与安全提醒",
+        "classical_text": "七赤破军行不宜，蛇虎横灾最可危。身命数凶防火烛，其间用事要乖离。",
+        "classical_source": "《奇门遁甲元灵经·中宫值日九星歌诀》（传本，版本待校勘）",
+        "source_status": "transmitted_text_edition_unverified",
         "remedy": "蓝色水晶球、水种植物化解",
     },
     8: {
@@ -93,7 +106,7 @@ NINE_STARS: Dict[int, Dict[str, Any]] = {
         "room_use": ["主卧", "客厅", "财位（放招财物品）"],
         "career": "最利置业、投资、经营",
         "health": "脾胃平稳，整体健康",
-        "annual_2026": "八白正当运，旺丁旺财，此方位为财位",
+        "annual_meaning": "传统用于观察资产、积累与空间稳定性",
     },
     9: {
         "name": "九紫右弼星", "element": "火", "nature": "吉",
@@ -102,7 +115,7 @@ NINE_STARS: Dict[int, Dict[str, Any]] = {
         "room_use": ["客厅", "主卧（夫妻）"],
         "career": "利名声、喜庆、升迁、婚事",
         "health": "心脑血管、眼睛注意",
-        "annual_2026": "九紫入宅，主喜庆连连，婚嫁喜事",
+        "annual_meaning": "九运期间传统上视为喜庆与显达之星",
     },
 }
 
@@ -132,7 +145,7 @@ def get_annual_center_star(year: int) -> int:
 # 4 9 2
 # 3 5 7
 # 8 1 6
-# Position order (luoshu): pos 1→S, 2→SW, 3→E, 4→SE, 5→C, 6→NW, 7→W, 8→NE, 9→N
+# 洛书本位：1→北、2→西南、3→东、4→东南、5→中、6→西北、7→西、8→东北、9→南
 LUOSHU_NATURAL: Dict[int, str] = {
     1: "北",   2: "西南", 3: "东",
     4: "东南", 5: "中",   6: "西北",
@@ -200,7 +213,7 @@ def _build_annual_summary(year: int, center: int, wealth_dir: str, danger_dir: s
         f"{year}年，{center_name}入中宫。"
         f"财位在{wealth_dir}方（八白旺财），宜在此方摆放招财物品；"
         f"文昌位在{study_dir}方（四绿文昌），宜在此方设书房；"
-        f"五黄在{danger_dir}方，此方绝对禁止动土装修，宜放六帝钱化煞；"
+        f"五黄在{danger_dir}方，按传统取法动土装修宜谨慎；民俗布置不能替代工程安全评估；"
         f"二黑病符位需摆铜葫芦化病气。"
     )
 
@@ -310,7 +323,7 @@ def _build_combined_advice(
     # Five Yellow warning
     fy_dir = annual.get("five_yellow_direction", "")
     if fy_dir:
-        advice.append(f"⚠ 重要警示：{annual.get('year','')}年五黄凶星飞临{fy_dir}方，此方位绝对禁止动土装修，需放六帝钱或铜葫芦化煞。")
+        advice.append(f"传统方位提示：{annual.get('year','')}年五黄飞临{fy_dir}方，术数取法建议减少动土装修；铜钱或葫芦仅属民俗布置，工程安全仍须专业评估。")
 
     # Study direction
     sd = annual.get("study_direction", "")
@@ -343,8 +356,11 @@ YUAN_YUN_TABLE: Dict[int, Dict[str, Any]] = {
     9: {"yuan": "下元", "years": (2024,2043), "wang_star": 9},
 }
 
-def get_current_yun(year: int = 2026) -> int:
+def get_current_yun(year: Optional[int] = None) -> int:
     """Return the current 运 (1-9) for a given year."""
+    if year is None:
+        from datetime import datetime
+        year = datetime.now().year
     for yun, data in YUAN_YUN_TABLE.items():
         if data["years"][0] <= year <= data["years"][1]:
             return yun
@@ -415,7 +431,7 @@ def _fly_to_nine_palaces(center_star: int, forward: bool) -> Dict[int, int]:
 
 def calculate_xuankong_chart(
     xiang: str,
-    year: int = 2026,
+    year: Optional[int] = None,
     yun: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
@@ -437,6 +453,9 @@ def calculate_xuankong_chart(
         pattern:        旺山旺向/上山下水/双星到向/双星到坐 etc.
         advice:         list of placement recommendations
     """
+    if year is None:
+        from datetime import datetime
+        year = datetime.now().year
     if yun is None:
         yun = get_current_yun(year)
 
@@ -539,7 +558,7 @@ def calculate_xuankong_chart(
     eight_white_pos  = next((c["direction"] for c in combined if c["facing_star"]==8 or c["annual_star"]==8), "")
 
     if five_yellow_pos:
-        advice.append(f"五黄在{five_yellow_pos}方，绝对不可动土开门，放六帝钱化煞")
+        advice.append(f"五黄在{five_yellow_pos}方，传统取法建议谨慎动土开门；六帝钱属于民俗布置")
     if two_black_pos:
         advice.append(f"流年二黑在{two_black_pos}方，放铜葫芦或六枚铜钱压制")
     if eight_white_pos:

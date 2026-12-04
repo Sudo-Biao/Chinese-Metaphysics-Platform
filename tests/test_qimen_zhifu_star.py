@@ -9,7 +9,7 @@ _NATURAL = {1: "天蓬", 2: "天芮", 3: "天冲", 4: "天辅", 5: "天禽",
 
 
 def _zhifu_star(y, mo, d, h):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     r = TestClient(app).post("/api/v1/qimen/layout",
         json={"year": y, "month": mo, "day": d, "hour": h, "purpose": "求财"}).json()["data"]

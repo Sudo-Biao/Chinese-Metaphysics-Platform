@@ -1,0 +1,52 @@
+/* Only typography here. Page grids, fixed chart symbols, stone seals, source text
+   and the Q&A reference itself deliberately stay under their original styles. */
+:is(#root [data-type-scope="editorial"], dialog[data-type-scope="editorial"]) :where(h1, .page-title) {
+  font: var(--qa-type-page);
+  letter-spacing: var(--qa-page-tracking);
+}
+:is(#root [data-type-scope="editorial"], dialog[data-type-scope="editorial"]) :where(
+  :is(h2, h3):not(.bl-text *, .bl-text-layer *, blockquote *),
+  .module-section-title, .sp-section-title, [data-type-role="section"]
+) {
+  font: var(--qa-type-section);
+  letter-spacing: var(--qa-feature-tracking);
+}
+:is(#root [data-type-scope="editorial"], dialog[data-type-scope="editorial"]) :where(.kp-modal-title, [data-type-role="page"]) {
+  font: var(--qa-type-page);
+  letter-spacing: var(--qa-page-tracking);
+}
+:is(#root [data-type-scope="editorial"], dialog[data-type-scope="editorial"]) :where(
+  .home-hero h1, .auth-gate-intro h1, .account-empty h2, .bl-empty h3,
+  .result-workspace-toolbar h2, .ziwei-chart-heading h2, [data-type-role="feature"]
+) {
+  font: var(--qa-type-feature);
+  letter-spacing: var(--qa-feature-tracking);
+}
+#root [data-type-scope="editorial"] .home-hero h1 { text-indent: var(--qa-feature-tracking); }
+
+:is(#root [data-type-scope="editorial"], dialog[data-type-scope="editorial"]) :where(
+  h4:not([data-type-role], .bl-text *, .bl-text-layer *, .readable-verbatim *, blockquote *), .card-title, .kp-card-title, .kp-dc-title,
+  .home-module-name, .interpret-title strong, .birth-location-heading, .narration-heading strong,
+  .bl-shelf button strong, .wbs-books a > strong, .kd-link-grid button b, .sp-language-card strong,
+  .atlas-view-caption strong, .account-archive-item strong, [data-type-role="card"]
+) {
+  font: var(--qa-type-card);
+  letter-spacing: normal;
+}
+:is(#root [data-type-scope="editorial"], dialog[data-type-scope="editorial"]) :where(
+  .page-subtitle, .kp-subtitle, .auth-gate-lead, .account-heading p, .daily-reading-heading p,
+  .atlas-heading p, .sanqing-state p, .sp-section-desc, .bl-intro > div > p,
+  .bl-reader-heading p, .result-placeholder-text, .account-empty > p, [data-type-role="lead"]
+) {
+  font: var(--qa-type-lead);
+  letter-spacing: normal;
+}
+:is(#root [data-type-scope="editorial"], dialog[data-type-scope="editorial"]) :where(
+  .kp-card-desc, .home-module-desc, .account-archive-item p, .interpret-title small, .narration-heading small,
+  .sp-language-card small, .kd-link-grid small,
+  .atlas-eyebrow, .bl-eyebrow, .decision-kicker, .sanqing-kicker, .daily-reading-heading > span,
+  .account-detail-heading > div > span, [data-type-role="caption"]
+) {
+  font: var(--qa-type-caption);
+  letter-spacing: normal;
+}

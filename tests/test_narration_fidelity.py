@@ -8,7 +8,7 @@ from core.narration import (build_lexicon, extract_fact_blob, verify_fidelity,
 
 
 def _ms(module="bazi"):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     if module == "bazi":
@@ -79,7 +79,7 @@ def test_narrate_passes_faithful_llm():
     """忠实 LLM（仅用事实词）→ source=ai。"""
     ms = _ms("bazi")
     good = lambda p: extract_fact_blob(ms)
-    res = narrate(ms, llm_call=good, lexicon=_LEX)
+    res = narrate(ms, llm_call=good, lexicon=_LEX, style="半文")
     assert res["source"] == "ai" and res["fidelity"]["clean"]
 
 
@@ -103,7 +103,7 @@ def test_prompt_states_boundary():
 
 def test_api_endpoints():
     """synthesize / verify 端点连通。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     ms = _ms("bazi")
@@ -144,12 +144,12 @@ def test_invalid_style_falls_to_default():
     """非法文风回落默认。"""
     ms = _ms("bazi")
     res = narrate(ms, llm_call=None, lexicon=_LEX, style="火星文")
-    assert res["style"] == "半文"
+    assert res["style"] == "文白对照"
 
 
 def test_collect_facts_aggregates():
     """整盘综合：collect_facts 汇聚多面板事实（段落数增多），仍对自身忠实。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     from core.narration import collect_facts
     c = TestClient(app)
@@ -165,7 +165,7 @@ def test_collect_facts_aggregates():
 
 def test_collect_facts_guard_still_catches():
     """整盘汇聚后，护栏仍拦截幻觉。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     from core.narration import collect_facts
     c = TestClient(app)
@@ -178,7 +178,7 @@ def test_collect_facts_guard_still_catches():
 
 def test_synthesize_full_endpoint():
     """整盘行文端点连通（多模块）。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     data = c.post("/api/v1/fengshui/xuankong",
@@ -191,7 +191,7 @@ def test_synthesize_full_endpoint():
 
 def test_guard_metrics_quality():
     """护栏量化：忠实零误报、对抗高拦截（回归监控阈值）。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     from core.narration import guard_metrics
     c = TestClient(app)
@@ -242,7 +242,7 @@ def test_metrics_cover_four_kinds():
 
 def test_collect_facts_multi():
     """多盘合参：汇聚八字+紫微，按盘标注，自洽 clean，仍拦幻觉。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     from core.narration import collect_facts_multi
     c = TestClient(app)
@@ -261,7 +261,7 @@ def test_collect_facts_multi():
 
 def test_synthesize_multi_endpoint():
     """多盘合参端点连通。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     bazi = c.post("/api/v1/bazi/chart", json={"year": 1990, "month": 6, "day": 15,
@@ -289,14 +289,14 @@ def test_export_document_structure():
 
 def test_export_endpoint():
     """导出端点：整盘 + 全部三档，返回 markdown + 各风格凭据。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     data = c.post("/api/v1/bazi/chart", json={"year": 1990, "month": 6, "day": 15,
                   "hour": 10, "gender": "male", "is_lunar": False}).json()["data"]
     r = c.post("/api/v1/narration/export", json={"chart_data": data, "module": "bazi"}).json()
     assert r["success"]
-    assert set(r["data"]["parts"].keys()) == {"白话", "半文", "文言"}
+    assert set(r["data"]["parts"].keys()) == {"文白对照", "白话", "半文", "文言"}
     assert r["data"]["filename"].endswith(".md")
     assert "## 三、凭据" in r["data"]["document"]
 

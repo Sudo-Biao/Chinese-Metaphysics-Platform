@@ -34,6 +34,36 @@ def get_logger(component: str = "") -> logging.Logger:
     return logger.getChild(component) if component else logger
 
 
+def mark_degraded(result: Dict[str, Any], section: str, code: str,
+                  *, required: bool = False) -> None:
+    """Expose a failed analysis component without leaking exception details."""
+    completeness = result.setdefault("completeness", {
+        "status": "complete",
+        "missing_sections": [],
+        "failures": [],
+    })
+    # A later optional failure must never downgrade an already required failure.
+    if required or completeness.get("status") == "incomplete":
+        completeness["status"] = "incomplete"
+    else:
+        completeness["status"] = "degraded"
+    if section not in completeness["missing_sections"]:
+        completeness["missing_sections"].append(section)
+    failure = {"section": section, "code": code, "required": required}
+    if failure not in completeness["failures"]:
+        completeness["failures"].append(failure)
+
+
+def ensure_completeness(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Attach the explicit successful completeness contract when absent."""
+    result.setdefault("completeness", {
+        "status": "complete",
+        "missing_sections": [],
+        "failures": [],
+    })
+    return result
+
+
 def attach_safe(result: Dict[str, Any],
                 key: str,
                 builder: Callable[..., Dict[str, Any]],
@@ -52,9 +82,11 @@ def attach_safe(result: Dict[str, Any],
         piece = builder(*args, **kwargs)
     except Exception as e:  # noqa: BLE001
         log.warning("装配 '%s' 失败：%s: %s", key, type(e).__name__, e)
+        mark_degraded(result, key, "component_exception")
         return False
     if not isinstance(piece, dict):
         log.warning("装配 '%s' 返回非 dict（%s），跳过", key, type(piece).__name__)
+        mark_degraded(result, key, "invalid_component_result")
         return False
     if require_available and not piece.get("available"):
         # available=False 是正常情形（数据不足），记 DEBUG 而非 WARNING

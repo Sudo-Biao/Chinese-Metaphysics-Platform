@@ -58,6 +58,13 @@ def validate_master_synthesis(ms: Dict[str, Any]) -> List[str]:
     if not str(ms.get("master_advice", "")).strip():
         errs.append("master_advice 空")
 
+    # 最终交付不能只有推理过程，必须给出直接答案、依据与行动项。
+    if "answer" not in ms:
+        errs.append("缺字段 answer（结构化直接解答）")
+    else:
+        from core.answer_contract import validate_structured_answer
+        errs.extend(validate_structured_answer(ms["answer"]))
+
     return errs
 
 

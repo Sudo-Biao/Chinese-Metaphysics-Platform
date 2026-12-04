@@ -33,11 +33,11 @@ _LIU_SHEN = {
 }
 
 _TOPIC_YONG_NOTE = {
-    "求官仕途": "官鬼为用（官职功名），父母为原神（文书印绶），子孙为忌（伤官损官）",
+    "求官仕途": "官鬼为用（官职功名），妻财为原神（财生官），子孙为忌（子孙克官）；父母另作文书辅察，不是生官之原神",
     "求财": "妻财为用（财物利益），子孙为原神（生财之源），兄弟为忌（劫财夺利）",
     "婚姻感情": "男以妻财、女以官鬼为用，父母为媒证、子孙伤官星",
     "疾病健康": "以官鬼为病、子孙为医药为用，忌官鬼旺动",
-    "求职工作": "官鬼为用（职位），父母为原神（聘书契约），子孙为忌",
+    "求职工作": "官鬼为用（职位），妻财为原神（财生官），子孙为忌；父母另作聘书契约辅察",
     "找人行人": "应爻或所代之六亲为用，看其动静生克",
 }
 
@@ -89,6 +89,14 @@ def _find_yong_yaos(yaos: List[Dict], yong_lq: str) -> List[Dict]:
 
 
 def build_full_reading(result: Dict[str, Any]) -> Dict[str, Any]:
+    """所有公开调用只编排最终条件裁决；不得另造一套成败结论。"""
+    from .resolved_reading import full_reading
+    return full_reading(result)
+
+
+def _legacy_full_reading_reference(result: Dict[str, Any]) -> Dict[str, Any]:
+    # Retained only for migration comparison; never used as a runtime fallback.
+    # Its independent qualitative template is not valid evidence or a verdict.
     """以所问为纲，织全卦信号成篇。"""
     yaos = result.get("yaos", [])
     if not yaos:

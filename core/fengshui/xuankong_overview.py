@@ -19,6 +19,17 @@ _LEVEL_Q = {
 
 
 def synthesize_overview(chart: Dict[str, Any]) -> Dict[str, Any]:
+    from core.fengshui.xuankong_synthesis import synthesize_zhaiyun
+    synthesis = synthesize_zhaiyun(chart)
+    if synthesis.get("available"):
+        decision = synthesis["decision"]
+        return {"available": True, "diagnostic_only": True, "quality": "中",
+                "verdict": chart.get("verdict", ""), "sitting": chart.get("sitting_mountain", ""),
+                "facing": chart.get("facing_mountain", ""), "has_person": bool((chart.get("mingua_renpan") or {}).get("available")),
+                "headline": decision["label"], "grade": decision["label"],
+                "house_type": chart.get("house_type", ""), "verdict_line": decision["reason"],
+                "paragraphs": [{"title": f["module"], "subject": f["factor"], "text": f["note"]} for f in synthesis["factors"]]
+                              + [{"title": "宅运总评", "text": decision["reason"]}]}
     if not chart or not chart.get("verdict"):
         return {"available": False}
 
@@ -52,9 +63,9 @@ def synthesize_overview(chart: Dict[str, Any]) -> Dict[str, Any]:
         bad = [s for s in sps if s.get("level", "").startswith("inauspicious")]
         p3 = ""
         if good:
-            p3 += "得吉格：" + "、".join(f"{g.get('name','')}（{g.get('desc','')[:20]}）" for g in good[:2]) + "。"
+            p3 += "得吉格：" + "、".join(f"{g.get('name','')}（{g.get('desc','')}）" for g in good[:2]) + "。"
         if bad:
-            p3 += "犯凶象：" + "、".join(f"{b.get('name','')}（{b.get('desc','')[:18]}）" for b in bad[:2]) + "，须化解。"
+            p3 += "犯凶象：" + "、".join(f"{b.get('name','')}（{b.get('desc','')}）" for b in bad[:2]) + "，须化解。"
         if p3:
             paras.append({"title": "特殊格局", "text": p3})
 
@@ -66,7 +77,7 @@ def synthesize_overview(chart: Dict[str, Any]) -> Dict[str, Any]:
     if zs:
         p4 += f"正神在{zs.get('zhengshen_dir','')}（{zs.get('zhengshen_gua','')}）宜静宜高，零神在{zs.get('lingshen_dir','')}宜动宜水。"
     if cm.get("desc"):
-        p4 += "　" + cm["desc"][:50]
+        p4 += "　" + cm["desc"]
     if p4:
         paras.append({"title": "正零城门", "text": p4})
 

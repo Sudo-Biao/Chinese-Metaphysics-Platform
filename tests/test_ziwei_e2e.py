@@ -106,7 +106,7 @@ def test_e2e():
         "Z-2 全盘关键语象": "全盘关键语象" in prompt,
         "Z-2 双忌叠加检测": "双忌叠加" in prompt,
         "Z-2 禄解忌检测": "禄解忌" in prompt,
-        "Z-2 禄忌交战检测": "禄忌交战" in prompt,
+        "Z-2 忌入生年禄宫条件": "忌入生年禄宫" in prompt,
         "Z-2 离心自化术语": "离心自化" in prompt,
         "Z-2 普通飞宫术语": "普通飞宫" in prompt,
         "Z-2 化忌冲对宫": "冲【" in prompt or "冲命宫" in prompt,
@@ -116,8 +116,8 @@ def test_e2e():
         "RAG 注入（模拟）": "相关古籍参考" in prompt,
         "命宫主星深度知识（紫微断语）": "紫微星断语" in prompt or "紫微星" in prompt,
         "用户问题": "用户问题" in prompt and "30岁还没结婚" in prompt,
-        "七步分析任务": "分析任务" in prompt and "第一步" in prompt and "第七步" in prompt,
-        "禁止编造规则": "不要使用命盘数据中没有的星耀" in prompt,
+        "七步分析任务": "输出格式协议" in prompt and "第一步" in prompt and "第七步" in prompt,
+        "禁止编造规则": "不另排盘、不用常识补星" in prompt,
         "派别冲突说明": "钦天派" in prompt or "飞星梁派" in prompt,
         "应期判断规则": "应期" in prompt,
     }
@@ -155,7 +155,8 @@ def test_e2e():
         print("SOME CHECKS FAILED")
         print("=" * 70)
     
-    return all_pass, prompt
+    failed = [name for name, ok in checks.items() if not ok]
+    assert all_pass, f"E2E prompt 缺失检查项: {failed}"
 
 
 def test_question_handling():
@@ -178,7 +179,7 @@ def test_question_handling():
     assert "【用户问题】" not in p2
     print("  ✓ No question → no question block")
     
-    return True
+    return None
 
 
 def test_with_empty_palace_command():
@@ -203,7 +204,7 @@ def test_with_empty_palace_command():
     for line in prompt.split("\n"):
         if "借宫提示" in line or "借对宫" in line:
             print(f"  ✓ Borrow line: {line}")
-    return True
+    return None
 
 
 def test_with_overlay_triple():
@@ -254,14 +255,16 @@ def test_with_overlay_triple():
             all_ok = False
     
     print(f"  · prompt 总长度: {len(prompt)} chars")
-    return all_ok
+    assert all_ok, "三盘叠合 prompt 缺少必要段落"
 
 
 if __name__ == "__main__":
-    ok1, prompt = test_e2e()
-    ok2 = test_question_handling()
-    ok3 = test_with_empty_palace_command()
-    ok4 = test_with_overlay_triple()
+    test_e2e()
+    test_question_handling()
+    test_with_empty_palace_command()
+    test_with_overlay_triple()
+    ok1 = ok2 = ok3 = ok4 = True
+    prompt = simulate_agent_ziwei_branch(make_mock_chart_2000_8_16(), "我30岁还没结婚，是不是命中注定？")
     
     # 保存完整 prompt 供人工审阅
     with open("/tmp/sample_ziwei_prompt.txt", "w", encoding="utf-8") as f:
@@ -269,4 +272,3 @@ if __name__ == "__main__":
     print()
     print(f"Full sample prompt saved to /tmp/sample_ziwei_prompt.txt")
     print(f"Total tests: 4, all pass: {ok1 and ok2 and ok3 and ok4}")
-

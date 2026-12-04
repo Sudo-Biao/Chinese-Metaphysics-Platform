@@ -27,15 +27,18 @@ from core.constants import (
 #    Index 0 = 初爻(bottom), Index 2 = 上爻(top for each trigram half)
 # ─────────────────────────────────────────────────────────────
 
+# 核对《卜筮正宗》卷一完整「纳甲装卦歌」及《增删卜易》1925影印
+# 卷一「八宫八卦全图」PDF页26–34；见 tests/fixtures/liuyao_najia_witness.json。
+# 坎、艮为阳卦顺隔位，离、兑为阴卦逆隔位；不能照抄旧测试的反向表。
 NAJIA_BRANCHES: Dict[str, Dict[str, List[str]]] = {
     "乾": {"inner": ["子", "寅", "辰"], "outer": ["午", "申", "戌"]},   # 甲/壬
     "坤": {"inner": ["未", "巳", "卯"], "outer": ["丑", "亥", "酉"]},   # 乙/癸
     "震": {"inner": ["子", "寅", "辰"], "outer": ["午", "申", "戌"]},   # 庚
     "巽": {"inner": ["丑", "亥", "酉"], "outer": ["未", "巳", "卯"]},   # 辛
-    "坎": {"inner": ["寅", "子", "戌"], "outer": ["申", "午", "辰"]},   # 戊
-    "离": {"inner": ["卯", "巳", "未"], "outer": ["酉", "亥", "丑"]},   # 己
-    "艮": {"inner": ["辰", "寅", "子"], "outer": ["戌", "申", "午"]},   # 丙
-    "兑": {"inner": ["巳", "未", "酉"], "outer": ["亥", "丑", "卯"]},   # 丁
+    "坎": {"inner": ["寅", "辰", "午"], "outer": ["申", "戌", "子"]},   # 戊
+    "离": {"inner": ["卯", "丑", "亥"], "outer": ["酉", "未", "巳"]},   # 己
+    "艮": {"inner": ["辰", "午", "申"], "outer": ["戌", "子", "寅"]},   # 丙
+    "兑": {"inner": ["巳", "卯", "丑"], "outer": ["亥", "酉", "未"]},   # 丁
 }
 
 # 纳甲天干（京房纳甲）：乾纳甲壬·坤纳乙癸（内外异干），余六卦内外同干。
@@ -242,7 +245,6 @@ def get_kong_wang(day_ganzhi_index: int) -> List[str]:
 # ─────────────────────────────────────────────────────────────
 
 from core.constants import (
-    get_wuxing_strength as _get_wx_strength_qishi,
     get_wuxing_strength_strict as _get_wx_strength,
 )
 
@@ -264,8 +266,8 @@ def get_line_strength(line_zhi: str, month_zhi: str) -> Dict[str, str]:
       秋（申酉戌）：金旺、水相、土休、火囚、木死
       冬（亥子丑）：水旺、木相、金休、土囚、火死
     
-    注意：八字"气势派"在辰戌丑未四季月有差异，但六爻论旺衰
-    严格按节气月令地支当令五行论，不考虑藏干。
+    此处只展示四时背景，不等于日月建、动变、冲合等合参后的爻力。
+    不能借八字的司事分日或未核的所谓“气势派”为六爻背书。
     """
     wx = DIZHI_WUXING.get(line_zhi, "土")
     s = _get_wx_strength(wx, month_zhi)
@@ -454,9 +456,10 @@ def _build_najia_summary(yaos: List[Dict], world: int, application: int, kong: L
 # 化气分析 (Complete Transformation Analysis)
 # ─────────────────────────────────────────────────────────────
 
-# 入墓地支表 (which branches are 墓库 for each element)
+# 此六爻模块采用《增删卜易·生旺墓绝章》土寄水宫口径，
+# 与 relations / interpreter / yingqi 保持一致；不挪用八字火土同宫表。
 _MU_KU: Dict[str, str] = {
-    "木": "未", "火": "戌", "金": "丑", "水": "辰", "土": "戌",
+    "木": "未", "火": "戌", "金": "丑", "水": "辰", "土": "辰",
 }
 
 # 十二长生 顺序 (阳干 顺行)
@@ -517,7 +520,7 @@ def analyze_hua_qi(yao: Dict[str, Any], changed_yao: Dict[str, Any],
 
     # 化绝 — 变爻五行处于绝地
     # 绝: 每五行在特定地支绝灭
-    _JUE_ZHI = {"木":"申","火":"亥","土":"亥","金":"寅","水":"巳"}
+    _JUE_ZHI = {"木":"申","火":"亥","土":"巳","金":"寅","水":"巳"}
     if changed_zhi == _JUE_ZHI.get(orig_wx, ""):
         return {
             "hua_type": "化绝",
@@ -543,23 +546,17 @@ def analyze_hua_qi(yao: Dict[str, Any], changed_yao: Dict[str, Any],
             "severity": "auspicious",
         }
 
-    # 化进神 / 化退神
-    # 古书《增删卜易》《卜筮正宗》：进退神为"同五行地支递进/递退"
-    #   进神（四正）: 寅→卯木, 巳→午火, 申→酉金, 亥→子水
-    #   退神（四正）: 卯→寅木, 午→巳火, 酉→申金, 子→亥水
-    # （注：四库土"辰丑戌未"按部分流派轮转进退；严格派认为土不进不退）
-    _JIN_SHEN_MAP = {
-        "寅":"卯", "巳":"午", "申":"酉", "亥":"子",   # 四正进神
-        "辰":"丑", "丑":"戌", "戌":"未", "未":"辰",   # 四库土进神（部分流派）
-    }
-    _TUI_SHEN_MAP = {v: k for k, v in _JIN_SHEN_MAP.items()}
-    if _JIN_SHEN_MAP.get(orig_zhi) == changed_zhi:
+    # Structural progress/retreat follows the same photographed edition in
+    # every consumer; do not maintain a reversed earth table here.
+    from core.liuyao.progression import classify_progression
+    progression = classify_progression(orig_zhi, changed_zhi)
+    if progression == '进':
         return {
             "hua_type": "化进神",
             "hua_desc": f"化进神（{orig_zhi}→{changed_zhi}），气势渐增，所问之事向前发展，利于动进",
             "severity": "auspicious",
         }
-    if _TUI_SHEN_MAP.get(orig_zhi) == changed_zhi:
+    if progression == '退':
         return {
             "hua_type": "化退神",
             "hua_desc": f"化退神（{orig_zhi}→{changed_zhi}），气势渐衰，所问之事退缩不前，不利进取",

@@ -133,7 +133,7 @@ console.log('='.repeat(70))
 {
   const html = render(React.createElement(LiuyaoDeepRelations, { data: mockDeepRelations }))
   assert(html.includes('《增删卜易》'), '引古书')
-  assert(html.includes('用神旺相又有原神生扶'), '论卦要诀')
+  assert(html.includes('不是原文逐字引句'), '明确标注规则摘要边界')
 }
 
 console.log('\n' + '='.repeat(70))

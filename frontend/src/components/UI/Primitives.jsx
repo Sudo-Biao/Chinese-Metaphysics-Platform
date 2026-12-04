@@ -9,6 +9,8 @@
  *   · 吉凶极性着色统一由 polarityColor() 决定。
  */
 import React from 'react'
+import SectionInterpretation from './SectionInterpretation'
+import ReadableText from './ReadableText'
 import { clickable } from '../../utils/a11y'
 
 // ── 吉凶极性 → 颜色 ──
@@ -39,6 +41,7 @@ export function SectionCard({ title, extra, children, glow, style, className = '
         </div>
       )}
       {children}
+      {title && <SectionInterpretation title={title} />}
     </div>
   )
 }
@@ -82,16 +85,16 @@ export function VerdictCard({ title, conclusion, confidence, banner, verdict,
       {banner && (
         <div className="verdict-banner" style={{
           background: 'linear-gradient(135deg, var(--accent-bg), transparent)',
-          borderLeft: `3px solid ${col}`, marginBottom: '0.7rem',
+           marginBottom: '0.7rem',
           color: 'var(--text-primary)' }}>
-          {banner}
+          {typeof banner === 'string' ? <ReadableText text={banner} /> : banner}
         </div>
       )}
       {verdict && (
         <div className="verdict-banner" style={{
           background: polarityBg(pol), border: `1px solid ${col === 'var(--accent)' ? 'var(--accent-dim)' : col + '44'}`,
           color: 'var(--text-primary)', marginBottom: reasons?.length ? '0.6rem' : 0 }}>
-          {verdict}
+          {typeof verdict === 'string' ? <ReadableText text={verdict} /> : verdict}
         </div>
       )}
       {reasons?.length > 0 && (
@@ -99,12 +102,13 @@ export function VerdictCard({ title, conclusion, confidence, banner, verdict,
           {reasons.map((r, i) => (
             <div key={i} className="reason-row t-sm secondary">
               <span style={{ color: 'var(--accent-dim)' }}>{i + 1}.</span>
-              <span>{r}</span>
+              {typeof r === 'string' ? <ReadableText text={r} /> : <span>{r}</span>}
             </div>
           ))}
         </div>
       )}
       {children}
+      {title && <SectionInterpretation title={title} />}
     </div>
   )
 }

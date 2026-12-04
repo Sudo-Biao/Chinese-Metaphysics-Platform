@@ -10,13 +10,6 @@ core/ziwei/overview.py
 from __future__ import annotations
 from typing import Dict, Any, List
 
-# 命格评等 → 吉凶质量（供 hero 着色）
-_RATING_Q = {
-    "上格": "吉", "中上格": "吉", "中格": "中",
-    "中下格": "凶", "下格": "凶", "平格": "中",
-}
-
-
 def _stars_with_bright(palace: Dict[str, Any]) -> str:
     out = []
     for s in palace.get("major_stars", []) or []:
@@ -57,12 +50,15 @@ def synthesize_overview(chart: Dict[str, Any]) -> Dict[str, Any]:
     overall = rating.get("overall", "")
     bright = rating.get("bright_in_sfsz", []) or []
     fallen = rating.get("fallen_in_sfsz", []) or []
-    p2 = f"综命宫及三方四正主星之庙旺，命格评为「{overall}」。"
+    detriment = rating.get('detriment_in_sfsz', []) or []
+    p2 = f"命宫及三方四正的主星亮度统计带为「{overall.replace('格', '') or '待核'}」；这是工程分组，不是古籍命格品级。"
     if bright:
-        p2 += f"庙旺得地者：{('、'.join(bright[:6]))}，主星有力则格局可成。"
+        p2 += f"庙旺得地记录：{('、'.join(bright))}；仍须按各星的实际落宫、同宫及会照条件核对，不直接据此宣布成格。"
     if fallen:
-        p2 += f"落陷失辉者：{('、'.join(fallen[:4]))}，须防其位之事多波折。"
-    paras.append({"title": "命格评定", "text": p2})
+        p2 += f"落陷记录：{('、'.join(fallen))}；须同时核对扶助与制化，不由亮度标签直接推定相应领域的现实事件。"
+    if detriment:
+        p2 += f"不得地记录：{'、'.join(detriment)}；本盘七级表中的‘不’不等于‘陷’，不可套入落陷分支。"
+    paras.append({"title": "主星亮度记录", "text": p2})
 
     # ③ 格局成破
     good = patterns.get("good", []) or []
@@ -70,11 +66,11 @@ def synthesize_overview(chart: Dict[str, Any]) -> Dict[str, Any]:
     if good or bad:
         p3 = ""
         if good:
-            gnames = "、".join(g.get("name", "") for g in good[:3])
-            p3 += f"命中成吉格：{gnames}——{good[0].get('meaning','')[:40]}。"
+            gnames = "、".join(g.get("name", "") for g in good)
+            p3 += f"检测到格局候选：{gnames}；成立前提、未齐条件及破格项在条件明细逐项列出，不能把结构命中直接写成已成吉格。"
         if bad:
-            bnames = "、".join(b.get("name", "") for b in bad[:3])
-            p3 += f"然亦带凶格：{bnames}，{bad[0].get('meaning','')[:36]}，须以吉制凶、趋避得宜。"
+            bnames = "、".join(b.get("name", "") for b in bad)
+            p3 += f"另有牵制结构候选：{bnames}；仍须核对同宫、会照、制化及救应，不等同现实事件已经确定。"
         paras.append({"title": "格局成破", "text": p3})
 
     # ④ 三方四正会照
@@ -110,25 +106,37 @@ def synthesize_overview(chart: Dict[str, Any]) -> Dict[str, Any]:
             pcf += f"{cf.get('current_year','')}年流年入{ln.get('palace','')}（{lstars}）。"
         paras.append({"title": "当前运限", "text": pcf})
 
-    # ⑥ 命格总评
-    q = _RATING_Q.get(overall, "中")
-    tone = {
-        "吉": "命格上乘，主星明而格局正，一生根基稳固、宜顺势进取、守正以致远。",
-        "中": "命格中平，成破相参、明暗互见，全凭大限流年扶抑，重在扬长避短、趋吉避凶。",
-        "凶": "命格偏弱，主星陷或煞忌重，一生多费周折，尤须借运补救、避其所忌、积善转之。",
-    }.get(q)
+    # ⑥ 条件总评。亮度 rating 仅作兼容诊断带，不再直接映射人生吉凶。
+    try:
+        from core.ziwei.synthesis import synthesize_mingge
+        conditional = synthesize_mingge(chart)
+    except Exception:
+        conditional = {}
+    decision = conditional.get("decision_model", {}) or {}
+    status = decision.get("status", "insufficient_evidence")
+    q = {
+        "conditional_support_incomplete": "吉",
+        "conditional_caution_requires_remedy_check": "凶",
+        "mixed_requires_resolution": "中",
+        "insufficient_evidence": "中",
+    }.get(status, "中")
+    tone = conditional.get("composite_desc") or "当前证据不足，不能由亮度分宣布古籍格局品级。"
+    tone = f"{conditional.get('composite_label', '古籍品级未定')}：{tone}"
     paras.append({"title": "命格总评", "text": tone})
 
     # 摘要
-    headline = f"{ming.get('earthly_branch','')}命·{ming_stars}·{overall}"
+    headline = f"{ming.get('earthly_branch','')}命·{ming_stars}"
     if good:
-        headline += f"·{good[0].get('name','')}"
+        headline += f"·{good[0].get('name','')}候选"
 
     return {
         "available": True,
         "headline": headline,
         "quality": q,
         "rating": overall,
+        "rating_scope": "brightness_diagnostic_only",
+        "classical_grade_status": "undetermined",
+        "decision_model": decision,
         "ming_branch": ming.get("earthly_branch", ""),
         "ming_stars": ming_stars,
         "soul_star": soul_star,

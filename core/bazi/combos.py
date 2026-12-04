@@ -131,17 +131,15 @@ def shensha_combos(chart: Dict[str, Any]) -> Dict[str, Any]:
 
     ji = sum(1 for c in combos if c["nature"] == "吉")
     xiong = sum(1 for c in combos if c["nature"] == "凶")
-    if not combos:
-        summary = "命中神煞无显著重叠或相会之组合，各神煞独论即可。"
-    elif ji > xiong:
-        summary = f"神煞组合以吉为主（吉{ji}·凶{xiong}），贵气、才艺、助力之象较显。"
-    elif xiong > ji:
-        summary = f"神煞组合凶象偏多（吉{ji}·凶{xiong}），桃花孤克、破耗羁绊须留意化解。"
-    else:
-        summary = f"神煞组合吉凶相参（吉{ji}·凶{xiong}），福祸互见，宜趋吉避凶。"
-
+    for row in combos:
+        row["locations"] = [item for item in shensha if item.get("name") in row["members"]]
+        row["traditional_association"] = row["desc"]
+        row["desc"] = "神煞资料关联（版本未逐条校勘）：" + row["desc"] + "；不凭共现或数量定本命、行运结果。"
+        row["established"] = None
+    summary = "检出" + str(len(combos)) + "项神煞重叠/共现；记录落柱，不能用吉凶数量相抵或替代月令格局、生克制化。"
     return {"success": True, "combos": combos, "summary": summary,
-            "ji_count": ji, "xiong_count": xiong}
+            "ji_count": ji, "xiong_count": xiong, "diagnostic_only": True,
+            "decision_basis": "格局成破与岁运作用独立核验，神煞共现不直接裁决"}
 
 
 # ─────────────────────────────────────────────────────────────
@@ -220,106 +218,54 @@ def _present_shishen(chart: Dict[str, Any]) -> Set[str]:
 def evaluate_geju(chart: Dict[str, Any]) -> Dict[str, Any]:
     """据本命十神有无，评本格已成/已破/破而有救。"""
     pattern = chart.get("pattern", "")
-    rules = _GEJU_RULES.get(pattern)
-    strength = chart.get("strength", "")
-    if isinstance(strength, dict):
-        strength = strength.get("label", "")
-    present = _present_shishen(chart)
-
-    if not rules:
-        # 专旺/化气/从格等特殊格：从 geju_cheng_bai / pattern_desc 取概述
-        return {
-            "available": False, "pattern": pattern,
-            "verdict": f"【{pattern}】属专旺/化气/从格之类，以顺其旺神之势为用，"
-                       f"忌逆其气；详参格局总论与调候。",
-        }
-
-    cheng_hit = []
-    for need, txt in rules["cheng"]:
-        if set(need).issubset(present) and txt not in cheng_hit:
-            cheng_hit.append(txt)
-    po_hit = []
-    for need, txt in rules["po"]:
-        if set(need).issubset(present) and txt not in po_hit:
-            po_hit.append(txt)
-
-    if cheng_hit and not po_hit:
-        status, q = "格成", "吉"
-        verdict = f"【{pattern}】已成——{('；'.join(cheng_hit))}。" \
-                  f"{'身' + strength + '，' if strength else ''}格局清纯，主富贵可期。"
-    elif po_hit and cheng_hit:
-        status, q = "破而有救", "中"
-        verdict = (f"【{pattern}】见破（{('；'.join(po_hit))}），"
-                   f"幸有救应（{('；'.join(cheng_hit))}）——{rules['jiu']}"
-                   f"破中有救，先抑后扬。")
-    elif po_hit:
-        status, q = "格破", "凶"
-        verdict = (f"【{pattern}】已破——{('；'.join(po_hit))}，"
-                   f"本命未见救应之神。救法：{rules['jiu']}须赖大运补救。")
-    else:
-        status, q = "格局未显", "平"
-        verdict = (f"【{pattern}】成格之神未透显，格局未充——平常之造，待运引发。"
-                   f"成法：{('；'.join(t for _, t in rules['cheng'][:2]))}。")
-
-    return {
-        "available": True, "pattern": pattern, "status": status, "quality": q,
-        "cheng_hit": cheng_hit, "po_hit": po_hit, "jiu": rules["jiu"],
-        "strength": strength, "verdict": verdict,
-    }
+    if pattern == '七杀格':
+        from .qisha_conditions import analyze_qisha_conditions
+        checked = analyze_qisha_conditions(chart)
+        return {'available': checked['available'], 'pattern': pattern,
+                'status': checked['status'], 'quality': '待核',
+                'cheng_hit': [], 'po_hit': [], 'jiu': '', 'condition_evaluation': checked,
+                'verdict': checked.get('interaction', checked['status']),
+                'strength': chart.get('strength', '')}
+    from .geju_conditions import analyze_geju_conditions
+    checked = analyze_geju_conditions(chart, pattern)
+    return {"available": checked["available"], "pattern": pattern,
+            "status": checked["status"], "quality": "待核",
+            "cheng_hit": [], "po_hit": [], "jiu": "", "condition_evaluation": checked,
+            "strength": chart.get("strength", ""), "verdict": checked["summary"] or f"{pattern}须按专旺、从化本法另核，不套普通八格成败条文。"}
 
 
 # ─────────────────────────────────────────────────────────────
 # 3. 岁运组合断（大运 × 流年）
 # ─────────────────────────────────────────────────────────────
 
-def analyze_suiyun(chart: Dict[str, Any],
-                   dayun_gan: str, dayun_zhi: str,
+def analyze_suiyun(chart: Dict[str, Any], dayun_gan: str, dayun_zhi: str,
                    liunian_gan: str, liunian_zhi: str) -> Dict[str, Any]:
-    """大运 × 流年 之岁运组合断。"""
-    tags: List[str] = []
-    notes: List[str] = []
-
-    dy = f"{dayun_gan}{dayun_zhi}"
-    ln = f"{liunian_gan}{liunian_zhi}"
-
-    # 岁运并临
+    """保存岁、运、命的实际作用位置；并临不自动等同灾殃。"""
+    dy, ln = dayun_gan + dayun_zhi, liunian_gan + liunian_zhi
+    tags, notes = [], []
     if dy == ln:
         tags.append("岁运并临")
-        notes.append(f"大运与流年同为【{dy}】——岁运并临。古云『岁运并临，灾殃立至』，"
-                     f"主该年变动至大；若临喜用则大吉大利，临忌神则祸咎尤重。")
-
-    # 岁运天克地冲（相战）
-    gan_chong = _gan_ke(dayun_gan, liunian_gan) or _gan_ke(liunian_gan, dayun_gan)
-    zhi_chong = DIZHI_CHONG.get(dayun_zhi) == liunian_zhi
-    if gan_chong and zhi_chong:
+        notes.append(f"大运与流年同为{dy}；须先核本命取用、岁运作用及制化，不因重复干支独断吉凶。")
+    gan_ke = _gan_ke(dayun_gan, liunian_gan) or _gan_ke(liunian_gan, dayun_gan)
+    branch_clash = DIZHI_CHONG.get(dayun_zhi) == liunian_zhi
+    if gan_ke and branch_clash:
         tags.append("岁运相战(天克地冲)")
-        notes.append(f"大运【{dy}】与流年【{ln}】天克地冲——岁运相战，"
-                     f"主该年反复颠覆、动荡不宁、内外交迫，诸事宜守不宜进。")
-    elif zhi_chong:
+    elif branch_clash:
         tags.append("岁运地支相冲")
-        notes.append(f"大运{dayun_zhi}与流年{liunian_zhi}相冲，主动象、迁移变动、宜防冲处之事生变。")
-
-    # 引动命局（大运/流年地支 冲 命局四柱地支）
-    chart_zhis = {
-        "年支": chart.get("year_pillar", {}).get("dizhi", ""),
-        "月支": chart.get("month_pillar", {}).get("dizhi", ""),
-        "日支": chart.get("day_pillar", {}).get("dizhi", ""),
-        "时支": chart.get("hour_pillar", {}).get("dizhi", ""),
-    }
-    for src_label, src_zhi in (("流年", liunian_zhi), ("大运", dayun_zhi)):
-        for pos, cz in chart_zhis.items():
-            if cz and DIZHI_CHONG.get(src_zhi) == cz:
-                notes.append(f"{src_label}{src_zhi}冲命局{pos}（{cz}），引动{pos}之事——"
-                             f"{'婚姻情感/健康' if pos=='日支' else '事业根基' if pos=='月支' else '长辈祖业' if pos=='年支' else '子女晚景'}有动。")
-
-    if not tags and len(notes) <= 0:
-        tags.append("岁运平和")
-        notes.append(f"大运【{dy}】流年【{ln}】无并临相战之险，岁运相安，运势平稳。")
-
-    return {
-        "success": True, "dayun": dy, "liunian": ln,
-        "tags": tags, "notes": notes,
-    }
+    interactions = _period_interactions(chart, liunian_gan, liunian_zhi, dayun_gan, dayun_zhi)
+    for label, key in (("年支", "year_pillar"), ("月支", "month_pillar"),
+                       ("日支", "day_pillar"), ("时支", "hour_pillar")):
+        branch = (chart.get(key) or {}).get("dizhi")
+        for origin, current in (("大运", dayun_zhi), ("流年", liunian_zhi)):
+            if branch and DIZHI_CHONG.get(current) == branch:
+                notes.append(f"{origin}{current}冲本命{label}{branch}；列入实际作用，冲根、开库或冲破须按对象另核。")
+    notes.extend(item["note"] for item in interactions)
+    if not tags:
+        tags.append("未见并临或天克地冲")
+        notes.append("仅此两类结构未命中，不代表其余关系平安无事。")
+    return {"success": True, "dayun": dy, "liunian": ln, "tags": tags, "notes": notes,
+            "interactions": interactions, "diagnostic_only": True,
+            "established": None}
 
 
 # ─────────────────────────────────────────────────────────────
@@ -341,17 +287,18 @@ def bazi_combos(chart: Dict[str, Any]) -> Dict[str, Any]:
 
 # 十神 → 应事主题
 _SHISHEN_THEME: Dict[str, str] = {
-    "正财": "求财置业、稳定收入，男命主妻缘、父事",
-    "偏财": "投机横财、外快机遇，男命主异性缘、父事",
-    "正官": "升迁考公、责任名位，女命主婚姻夫星，亦防官非",
-    "七杀": "压力竞争、变动魄力，女命主情缘，亦防是非病灾",
-    "正印": "文书学业、贵人母事、房产合同、名声护身",
-    "偏印": "偏门学术、思虑孤高、宗教玄学，亦主继母",
-    "食神": "子女口福、才艺投资、悠然进财",
-    "伤官": "表现创作、外出生变、口舌才秀，逢官则防官非",
-    "比肩": "兄弟同辈、合作自立、竞争分立",
-    "劫财": "破耗争夺、合伙不利，男命防克妻破财",
+    "正财": "财星主题：资源、收支与财官印之间的作用，须核根气和身任",
+    "偏财": "财星主题：资源流转；不凭偏财名义推断横财或投资回报",
+    "正官": "官星主题：秩序与责任，须核财印承接及伤官等反对条件",
+    "七杀": "杀星主题：克身作用，分别核制杀、化杀和有无实际承接",
+    "正印": "印星主题：生身、文书与学习，须核财印是否相碍",
+    "偏印": "印星主题：生身与食印作用，不能仅凭偏印判枭夺食",
+    "食神": "食神主题：泄秀、生财与制杀的不同路线，不能互相替代",
+    "伤官": "伤官主题：泄秀与官印财的作用，须分伤官生财、佩印等路线",
+    "比肩": "比肩主题：同类扶助与竞争，作用随格局用忌改变",
+    "劫财": "劫财主题：同类扶助与财星作用，不由星名宣判破财或婚姻",
 }
+
 
 _BANG = {"正印", "偏印", "比肩", "劫财"}    # 帮身（生扶）
 _XIE = {"正财", "偏财", "正官", "七杀", "食神", "伤官"}   # 耗身（克泄耗）
@@ -360,36 +307,37 @@ _XIE = {"正财", "偏财", "正官", "七杀", "食神", "伤官"}   # 耗身�
 def _liunian_xiji(shishen: str, strength_label: str,
                   liunian_wx: str, xiyong_wx: str) -> str:
     """流年十神之喜忌：身强喜耗、身弱喜帮、中和以调候用神五行论。"""
-    if "强" in (strength_label or "") or "旺" in (strength_label or ""):
+    if strength_label in ("身强", "身旺"):
         return "喜" if shishen in _XIE else "忌"
-    if "弱" in (strength_label or ""):
+    if strength_label in ("身弱", "身衰"):
         return "喜" if shishen in _BANG else "忌"
     # 中和：流年五行合调候用神则喜
-    if xiyong_wx and liunian_wx == xiyong_wx:
+    if strength_label == "中和" and xiyong_wx and liunian_wx == xiyong_wx:
         return "喜"
-    return "平"
+    return "待核"
 
 
 # 大运 × 流年 十神组合典型
 def _dy_ln_combo(dy_ss: str, ln_ss: str, parent_label: str = "大运") -> str:
-    fin = {"正财", "偏财"}
-    off = {"正官", "七杀"}
-    seal = {"正印", "偏印"}
-    out = {"食神", "伤官"}
-    rob = {"比肩", "劫财"}
+    """两个十神只确定候选作用，不能省略正偏与透根位置。"""
+    fin, off, seal = {"正财", "偏财"}, {"正官", "七杀"}, {"正印", "偏印"}
+    out, rob = {"食神", "伤官"}, {"比肩", "劫财"}
+    name = ""
     if dy_ss in fin and ln_ss in off:
-        return f"{parent_label}财运逢本期官杀——财生官旺，宜借财力求名位、财禄双美（身能任则吉）。"
-    if (dy_ss in off and ln_ss in seal) or (dy_ss in seal and ln_ss in off):
-        return "官印相生——升迁、文书、考核、贵人之喜，名位有进。"
-    if dy_ss in out and ln_ss in fin:
-        return "食伤生财——才艺、表现化为财源，财路活络、宜进取经营。"
-    if dy_ss in rob and ln_ss in fin:
-        return "比劫夺财——破财、合伙争利、为人作保宜慎，财去人安。"
-    if (dy_ss in fin and ln_ss in seal) or (dy_ss in seal and ln_ss in fin):
-        return "财印交争——重财则伤文书学业、重学则碍财利，须权衡取舍。"
-    if dy_ss in out and ln_ss in off:
-        return "伤官见官——易招是非官非、与上司长辈相忤，言行宜收敛。"
-    return ""
+        name = "财生官杀"
+    elif (dy_ss in off and ln_ss in seal) or (dy_ss in seal and ln_ss in off):
+        name = "官杀与印相生"
+    elif dy_ss in out and ln_ss in fin:
+        name = "食伤生财"
+    elif dy_ss in rob and ln_ss in fin:
+        name = "比劫与财相克"
+    elif (dy_ss in fin and ln_ss in seal) or (dy_ss in seal and ln_ss in fin):
+        name = "财印相克"
+    elif dy_ss == "伤官" and ln_ss == "正官":
+        name = "伤官见官"
+    elif dy_ss == "食神" and ln_ss == "七杀":
+        name = "食神制杀"
+    return f"{parent_label}{dy_ss}与本期{ln_ss}：{name}候选，须核本命格局、根气、距离及制化，不能据双星名称判成。" if name else ""
 
 
 def analyze_liunian_combo(chart: Dict[str, Any],
@@ -414,7 +362,9 @@ def analyze_liunian_combo(chart: Dict[str, Any],
     ln_wx = TIANGAN_WUXING.get(liunian_gan, "")
 
     # 喜忌
-    xiji = _liunian_xiji(ln_gan_ss, strength, ln_wx, xiyong_wx)
+    from .forecaster import _assess_transit_quality
+    decision = _assess_transit_quality(chart, ln_wx, strength, pillar=(liunian_gan,liunian_zhi), layer='流年')
+    xiji = {"吉": "喜", "凶": "忌"}.get(decision["quality"], "待核")
 
     # 应事主题（天干十神主，地支辅）
     themes = []
@@ -438,7 +388,12 @@ def analyze_liunian_combo(chart: Dict[str, Any],
         verdict = f"{liunian_gan}{liunian_zhi}年，流年{ln_gan_ss}力量中平——吉凶随事而分，平稳之年。"
         quality = "平"
 
+    interactions = _period_interactions(chart, liunian_gan, liunian_zhi, dayun_gan, dayun_zhi)
+    verdict = decision["reason"]
+    quality = decision["quality"]
+    combo_note = ((combo_note + "；") if combo_note else "") + "；".join(item["note"] for item in interactions)
     return {
+        "transit_decision": decision, "pillar_interactions": interactions, "diagnostic_only": True,
         "success": True,
         "ganzhi": f"{liunian_gan}{liunian_zhi}",
         "shishen_gan": ln_gan_ss, "shishen_zhi": ln_zhi_ss,
@@ -474,7 +429,9 @@ def analyze_period_combo(chart: Dict[str, Any],
     cur_zhi_ss = get_shishen(dm, cur_zhi_hidden) if cur_zhi_hidden else ""
     cur_wx = TIANGAN_WUXING.get(cur_gan, "")
 
-    xiji = _liunian_xiji(cur_gan_ss, strength, cur_wx, xiyong_wx)
+    from .forecaster import _assess_transit_quality
+    decision = _assess_transit_quality(chart, cur_wx, strength, pillar=(cur_gan,cur_zhi), layer=label)
+    xiji = {"吉": "喜", "凶": "忌"}.get(decision["quality"], "待核")
 
     themes = []
     if cur_gan_ss in _SHISHEN_THEME:
@@ -495,7 +452,12 @@ def analyze_period_combo(chart: Dict[str, Any],
         verdict = f"{cur_gan}{cur_zhi}{label}，{cur_gan_ss}力量中平——吉凶随事而分，平稳之期。"
         quality = "平"
 
+    interactions = _period_interactions(chart, cur_gan, cur_zhi, parent_gan, parent_zhi)
+    verdict = decision["reason"]
+    quality = decision["quality"]
+    combo_note = "；".join(item["note"] for item in interactions)
     return {
+        "transit_decision": decision, "pillar_interactions": interactions, "diagnostic_only": True,
         "success": True,
         "label": label,
         "ganzhi": f"{cur_gan}{cur_zhi}",
@@ -505,3 +467,35 @@ def analyze_period_combo(chart: Dict[str, Any],
         "parent_combo": combo_note,
         "verdict": verdict + (("　" + combo_note) if combo_note else ""),
     }
+
+def _period_interactions(chart, gan, zhi, parent_gan, parent_zhi):
+    """逐柱及上期记录关系；五合、六合、六冲均不自动推出合化或事件。"""
+    from core.constants import LIUHE, CANGGAN
+    from .analyzer import get_shishen
+    rows = []
+    pillars = [(key, chart.get(key) or {}) for key in ("year_pillar", "month_pillar", "day_pillar", "hour_pillar")]
+    pillars.append(("上期", {"tiangan": parent_gan, "dizhi": parent_zhi}))
+    labels = {"year_pillar": "年柱", "month_pillar": "月柱", "day_pillar": "日柱", "hour_pillar": "时柱", "上期": "上级周期"}
+    for key, pillar in pillars:
+        other_gan, other_zhi = pillar.get("tiangan", ""), pillar.get("dizhi", "")
+        relations = []
+        pair = frozenset((gan, other_gan))
+        if pair in TIANGAN_WUHE:
+            relations.append(f"{gan}{other_gan}五合（化{TIANGAN_WUHE[pair]}尚须时令、位置及制约条件）")
+        if _gan_ke(gan, other_gan):
+            relations.append(f"{gan}克{other_gan}")
+        if _gan_ke(other_gan, gan):
+            relations.append(f"{other_gan}克{gan}")
+        if DIZHI_CHONG.get(zhi) == other_zhi:
+            relations.append(f"{zhi}{other_zhi}六冲（核被冲之根及合会，不直接推婚变/疾病）")
+        if LIUHE.get(zhi) == other_zhi:
+            relations.append(f"{zhi}{other_zhi}六合（不等于成化）")
+        rows.append({"target": labels[key], "ganzhi": other_gan + other_zhi,
+                     "relations": relations, "effect_established": None,
+                     "note": labels[key] + other_gan + other_zhi + "：" + ("、".join(relations) or "本层未见五合六冲六合；不等于无其他作用")})
+    rows.append({"target": "本期藏干", "hidden_stems": [
+        {"stem": s, "ten_god": get_shishen(chart["day_master"], s),
+         "root_level": ("本气", "中气", "余气")[i]} for i, s in enumerate(CANGGAN.get(zhi, []))],
+        "note": "本期藏干逐项记录，不能只用地支本气替代完整藏干作用。", "effect_established": None})
+    return rows
+

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>系统管理 · 八卦推演</title>
+  <link rel="stylesheet" href="/admin-assets/qa-type-scale.css">
+  <link rel="stylesheet" href="/admin-assets/admin.css?v=2">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <main id="loginView" class="login-shell">
+    <section class="login-brand">
+      <div class="brand-mark">衡</div>
+      <div class="eyebrow">PRIVATE OPERATIONS CONSOLE</div>
+      <h1>系统管理</h1>
+      <p>独立于用户端的权限、账户与运行状态控制台</p>
+      <div class="security-points">
+        <div><b>独立认证</b><span>仅管理员角色可进入</span></div>
+        <div><b>最小暴露</b><span>不接入用户端导航与资源包</span></div>
+        <div><b>行为留痕</b><span>敏感操作写入审计记录</span></div>
+      </div>
+    </section>
+
+    <section class="login-panel" aria-labelledby="loginTitle">
+      <span class="panel-kicker">ADMINISTRATOR ACCESS</span>
+      <h2 id="loginTitle">管理员登录</h2>
+      <p>使用通过本机初始化命令创建的管理员账户。</p>
+      <form id="loginForm">
+        <label><span>管理员账号</span><input id="loginUsername" name="username" autocomplete="username" required autofocus></label>
+        <label><span>密码</span><input id="loginPassword" name="password" type="password" autocomplete="current-password" required minlength="6"></label>
+        <div id="loginError" class="form-error" role="alert" hidden></div>
+        <button id="loginButton" class="primary-button" type="submit">进入管理控制台</button>
+      </form>
+      <div class="private-notice"><span>◈</span> 此入口不向普通用户公开，请勿共享管理员凭据。</div>
+    </section>
+  </main>
+
+  <div id="consoleView" class="console-shell" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span>衡</span><div><strong>系统管理</strong><small>OPERATIONS</small></div></div>
+      <nav id="adminNav" aria-label="管理功能">
+        <button class="nav-item is-active" data-view="overview"><i aria-hidden="true">概</i><span>运行概览</span></button>
+        <button class="nav-item" data-view="users"><i aria-hidden="true">户</i><span>用户与权限</span></button>
+        <button class="nav-item" data-view="audit"><i aria-hidden="true">审</i><span>操作审计</span></button>
+        <button class="nav-item" data-view="system"><i aria-hidden="true">系</i><span>系统状态</span></button>
+      </nav>
+      <div class="sidebar-boundary"><b>管理边界</b><p>敏感操作须基于明确对象执行；控制台不展示用户密码或令牌。</p></div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button id="mobileMenu" class="mobile-menu" aria-label="打开管理导航" aria-expanded="false" aria-controls="adminNav">☰</button>
+        <div><span class="topbar-label">八卦推演 · 私有管理平面</span><strong id="pageTitle">运行概览</strong></div>
+        <div class="admin-account"><span id="adminAvatar">管</span><div><b id="adminName">管理员</b><small id="adminUsername"></small></div><button id="logoutButton">退出</button></div>
+      </header>
+
+      <main class="content">
+        <section id="view-overview" class="view is-active">
+          <div class="view-heading"><div><span>OVERVIEW</span><h2>运行概览</h2><p>账户、会话和用户数据的即时摘要</p></div><button class="quiet-button" data-refresh="overview">刷新数据</button></div>
+          <p class="view-status" data-status="overview" role="status"></p>
+          <div id="metricGrid" class="metric-grid loading-grid"></div>
+          <div class="two-column">
+            <article class="panel"><div class="panel-head"><div><span>RECENT ACCOUNTS</span><h3>最近账户</h3></div><button class="text-button" data-open-view="users">查看全部</button></div><div id="recentUsers" class="compact-list"></div></article>
+            <article class="panel security-panel"><div class="panel-head"><div><span>SECURITY POSTURE</span><h3>权限边界</h3></div></div><ul><li><i>01</i><div><b>管理员独立认证</b><span>普通用户令牌不能访问管理接口</span></div></li><li><i>02</i><div><b>停用立即失效</b><span>账户停用同步撤销当前会话</span></div></li><li><i>03</i><div><b>敏感操作审计</b><span>角色、状态和会话操作均可追踪</span></div></li></ul></article>
+          </div>
+        </section>
+
+        <section id="view-users" class="view">
+          <div class="view-heading"><div><span>IDENTITY & ACCESS</span><h2>用户与权限</h2><p>管理账户状态、角色和已签发会话</p></div><button class="quiet-button" data-refresh="users">刷新列表</button></div>
+          <p class="view-status" data-status="users" role="status"></p>
+          <article class="panel table-panel">
+            <div class="table-tools"><label class="search-box"><span aria-hidden="true">⌕</span><input id="userSearch" aria-label="搜索用户名或显示名称" placeholder="搜索用户名或显示名称"></label><span id="userCount" class="result-count"></span></div>
+            <div class="table-scroll" role="region" aria-label="用户表格，可横向滚动" tabindex="0"><table><thead><tr><th scope="col">用户</th><th scope="col">角色</th><th scope="col">状态</th><th scope="col">命盘</th><th scope="col">会话</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+            <nav class="pagination" aria-label="账户分页"><button data-page="users" data-step="-1" disabled>上一页</button><output data-page-label="users">0 条记录</output><button data-page="users" data-step="1" disabled>下一页</button></nav>
+          </article>
+        </section>
+
+        <section id="view-audit" class="view">
+          <div class="view-heading"><div><span>AUDIT TRAIL</span><h2>操作审计</h2><p>管理员登录及权限变更的只读追踪记录</p></div><button class="quiet-button" data-refresh="audit">刷新记录</button></div>
+          <p class="view-status" data-status="audit" role="status"></p>
+          <article class="panel timeline-panel"><div id="auditList" class="audit-list"></div></article>
+          <nav class="pagination" aria-label="审计分页"><button data-page="audit" data-step="-1" disabled>上一页</button><output data-page-label="audit">0 条记录</output><button data-page="audit" data-step="1" disabled>下一页</button></nav>
+        </section>
+
+        <section id="view-system" class="view">
+          <div class="view-heading"><div><span>SYSTEM HEALTH</span><h2>系统状态</h2><p>服务、数据库与知识资源的运行信息</p></div><button class="quiet-button" data-refresh="system">重新检查</button></div>
+          <p class="view-status" data-status="system" role="status"></p>
+          <div id="systemGrid" class="system-grid"></div>
+          <article class="panel system-note"><span>部署提醒</span><h3>管理入口应只在可信网络开放</h3><p>正式部署时应在反向代理层限制来源 IP、启用 HTTPS，并为管理员启用独立高强度密码。控制台不会展示用户密码、密码散列或会话令牌。</p></article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="confirmDialog" class="dialog-backdrop" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogMessage">
+      <span class="dialog-kicker">CONFIRM ADMIN ACTION</span><h2 id="dialogTitle">确认操作</h2><p id="dialogMessage"></p>
+      <p id="dialogError" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="dialogCancel" class="quiet-button">取消</button><button id="dialogConfirm" class="danger-button">确认执行</button></div>
+    </section>
+  </div>
+  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+  <script src="/admin-assets/admin.js?v=1" defer></script>
+</body>
+</html>

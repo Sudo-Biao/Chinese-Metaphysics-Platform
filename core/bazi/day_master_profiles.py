@@ -387,7 +387,9 @@ DAY_MASTER_PROFILES: Dict[str, Dict[str, Any]] = {
 
 def get_day_master_profile(day_master: str) -> Dict[str, Any]:
     """Return the complete profile dict for a day master stem."""
-    return DAY_MASTER_PROFILES.get(day_master, {})
+    # 日干性情是资料条目，不能把预写的健康标签下发为个人诊断。
+    return {k: v for k, v in DAY_MASTER_PROFILES.get(day_master, {}).items()
+            if k in ("element", "yin_yang", "symbol", "title")}
 
 
 # ─────────────────────────────────────────────────────────────
@@ -395,132 +397,9 @@ def get_day_master_profile(day_master: str) -> Dict[str, Any]:
 # ─────────────────────────────────────────────────────────────
 
 def analyze_yong_shen(chart: dict) -> Dict[str, Any]:
-    """
-    Determine the Useful God (用神), Favorable Gods (喜神),
-    and Taboo Gods (忌神/仇神) for a chart.
-    
-    Now integrates:
-      - 《穷通宝鉴》调候用神（月令 × 日干）
-      - 《子平真诠》格局用神
-      - 《滴天髓》十天干喜忌论命
-    """
-    from core.constants import TIANGAN_WUXING, WUXING_SHENG, WUXING_KE
-    dm = chart["day_master"]
-    dm_wx = TIANGAN_WUXING[dm]
-    month_dz = chart["month_pillar"]["dizhi"]
-    strength = chart.get("strength", "中和")
-    pattern  = chart.get("pattern", "")
-
-    profile = DAY_MASTER_PROFILES.get(dm, {})
-    guide = profile.get("useful_god_guide", {})
-
-    # ── 1. 《穷通宝鉴》调候用神 ──────────────────────────────────
-    tiao_hou_stem = ""   # 调候用神天干（如"癸"、"丙"）
-    tiao_hou_desc = ""
-    tiao_hou_wx   = ""
-    try:
-        from knowledge.bazi_classical import TIAO_HOU_TABLE
-        tiao_hou_desc = TIAO_HOU_TABLE.get(dm, {}).get(month_dz, "")
-        # Extract primary stem (first character that's a tiangan)
-        _TIANGAN = "甲乙丙丁戊己庚辛壬癸"
-        for ch in tiao_hou_desc:
-            if ch in _TIANGAN:
-                tiao_hou_stem = ch
-                break
-        if tiao_hou_stem:
-            from core.constants import TIANGAN_WUXING
-            tiao_hou_wx = TIANGAN_WUXING.get(tiao_hou_stem, "")
-    except Exception as _e1:
-        from core.log import log_failure; log_failure("bazi", "装配(自动补充日志)", _e1)
-
-    # ── 2. 《子平真诠》格局用神 ──────────────────────────────────
-    gejv_info = {}
-    gejv_yong_wx = ""
-    try:
-        from knowledge.bazi_classical import BAZIGE_SYSTEM
-        gejv_data = BAZIGE_SYSTEM.get(pattern, {})
-        if gejv_data:
-            # Infer favorable wuxing from 喜 list
-            xi_list = gejv_data.get("喜", [])
-            for xi_item in xi_list:
-                for wx, chars in {"木":["甲","乙","木"],"火":["丙","丁","火"],"土":["戊","己","土"],
-                                  "金":["庚","辛","金"],"水":["壬","癸","水"]}.items():
-                    if any(c in xi_item for c in chars):
-                        gejv_yong_wx = wx
-                        break
-                if gejv_yong_wx:
-                    break
-            gejv_info = {
-                "pattern":   pattern,
-                "likes":     xi_list,
-                "dislikes":  gejv_data.get("忌", []),
-                "mouth":     gejv_data.get("口诀", ""),
-            }
-    except Exception as _e2:
-        from core.log import log_failure; log_failure("bazi", "装配(自动补充日志)", _e2)
-
-    # ── 3. 《滴天髓》日干特性 ─────────────────────────────────────
-    shigan_info = {}
-    try:
-        from knowledge.bazi_classical import SHIGAN_JIJUE
-        shigan_info = SHIGAN_JIJUE.get(dm, {})
-    except Exception as _e3:
-        from core.log import log_failure; log_failure("bazi", "装配(自动补充日志)", _e3)
-
-    # ── 4. 综合推断用神五行 ──────────────────────────────────────
-    # 优先级：调候 > 格局 > 强弱通用
-    if tiao_hou_wx:
-        yong_wx_final = tiao_hou_wx
-        yong_source = f"《穷通宝鉴》调候：{tiao_hou_desc}"
-    elif gejv_yong_wx:
-        yong_wx_final = gejv_yong_wx
-        yong_source = f"《子平真诠》{pattern}格局用神"
-    elif strength == "身强":
-        yong_wx_final = WUXING_KE.get(dm_wx, "")
-        yong_source = "身强取官杀为用（扶抑用神）"
-    else:
-        yong_wx_final = WUXING_KE.get(WUXING_KE.get(dm_wx, ""), "")
-        yong_source = "身弱取印绶为用（扶抑用神）"
-
-    # Standard helper/drainer wuxing
-    if strength == "身强":
-        xi_wx   = WUXING_SHENG.get(dm_wx, "")
-        ji_wx   = dm_wx
-        chou_wx = WUXING_KE.get(WUXING_KE.get(dm_wx, ""), "")
-        yong_desc = guide.get("strong", "")
-    else:
-        xi_wx   = dm_wx
-        ji_wx   = WUXING_KE.get(dm_wx, "")
-        chou_wx = WUXING_SHENG.get(dm_wx, "")
-        yong_desc = guide.get("weak", "")
-
-    WX_COLORS = {"木":"#27ae60","火":"#e74c3c","土":"#f39c12","金":"#95a5a6","水":"#3498db"}
-
-    return {
-        "yong_shen_wx":  yong_wx_final,
-        "xi_shen_wx":    xi_wx,
-        "ji_shen_wx":    ji_wx,
-        "chou_shen_wx":  chou_wx,
-        "strength":      strength,
-        "analysis":      yong_desc or guide.get("neutral", ""),
-        # 《穷通宝鉴》调候
-        "tiao_hou": {
-            "stem":   tiao_hou_stem,
-            "wuxing": tiao_hou_wx,
-            "desc":   tiao_hou_desc,
-            "source": "《穷通宝鉴》",
-        },
-        # 《子平真诠》格局
-        "gejv":     gejv_info,
-        "yong_source": yong_source,
-        # 《滴天髓》日干
-        "shigan": {
-            "jijue": shigan_info.get("口诀", ""),
-            "xiji":  shigan_info.get("喜忌", ""),
-        },
-        "wuxing_colors": WX_COLORS,
-        "recommendations": _get_yong_shen_recommendations(dm_wx, yong_wx_final, xi_wx, ji_wx),
-    }
+    """分路核对调候、格局和扶抑；不用自然语言首字或固定优先级取用。"""
+    from .yongshen_conditions import analyze_yongshen_routes
+    return analyze_yongshen_routes(chart)
 
 
 

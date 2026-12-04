@@ -1,0 +1,35 @@
+.bz-natal-opt { display: flex; align-items: center; gap: .65rem; margin-block: .8rem; font-size: .88rem; cursor: pointer; }
+.bz-natal-opt input { flex: 0 0 auto; width: 1rem; height: 1rem; }
+.bz-natal-opt small { display: block; font-size: .78rem; color: var(--text-muted, #565f56); }
+.bz-natal { margin-block: 1.25rem; padding: clamp(1rem, 2.4vw, 2.35rem); border: 1px solid var(--border, #d9dfda); border-radius: .65rem; background: var(--bg-card, #fffefa); color: var(--text, #232824); overflow-wrap: anywhere; }
+.bz-natal-head, .bz-natal-tools { display: flex; align-items: baseline; flex-wrap: wrap; gap: .75rem 1.5rem; justify-content: space-between; }
+.bz-natal h2, .bz-natal h3, .bz-natal h4, .bz-natal h5, .bz-natal p { margin: 0; }
+.bz-natal .bz-natal-head h2 { font-family: var(--font-serif, serif); font-size: clamp(1.25rem, 2vw, 1.55rem); line-height: 1.4; }
+.bz-natal-head p, .bz-natal-tools small { color: var(--text-muted, #565f56); font-size: .82rem; line-height: 1.65; }
+.bz-natal-head p { margin-top: .35rem; }
+.bz-natal-tools { padding-block: .85rem; margin-top: .9rem; border-block: 1px solid var(--border, #d9dfda); align-items: center; }
+.bz-natal-tools nav, .bz-natal-sources { display: flex; flex-wrap: wrap; gap: .35rem 1.05rem; }
+.bz-natal a { color: var(--jade, #296449); text-underline-offset: .22em; }
+.bz-natal-tools nav a { font-size: .85rem; }
+.bz-natal-action { display: flex; flex-wrap: wrap; gap: .35rem .8rem; align-items: center; }
+.bz-natal-action small { max-width: 34em; }
+.bz-natal-group { max-width: 68rem; margin: 1.35rem auto 0; }
+.bz-natal .bz-natal-group h3 { font-size: .79rem; color: var(--text-muted, #565f56); font-weight: 600; letter-spacing: .08em; scroll-margin-top: 7rem; }
+.bz-natal-entries { display: grid; gap: 1.2rem 2rem; padding-block: .65rem 1.25rem; border-bottom: 1px solid var(--border, #d9dfda); }
+.bz-natal-group:last-of-type .bz-natal-entries { border-bottom: 0; padding-bottom: 0; }
+.bz-natal-pillars .bz-natal-entries, .bz-natal-life .bz-natal-entries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bz-natal .bz-natal-chapter h4 { font-family: var(--font-serif, serif); font-size: 1.06rem; line-height: 1.55; }
+.bz-natal-chapter > p, .bz-natal-note p { max-width: 57em; margin-top: .42rem; font-size: .91rem; line-height: 1.85; }
+.bz-natal-chapter .bz-natal-brief { font-family: var(--font-serif, serif); color: var(--jade, #296449); }
+.bz-natal-brief span { margin-right: .6em; font-size: .75rem; color: var(--text-muted, #565f56); }
+.bz-natal-sources { font-size: .79rem; margin-top: .65rem; }
+.bz-natal-note { margin-top: .85rem; padding: .8rem 1rem; border-radius: .4rem; background: var(--bg-subtle, #f1f5f1); }
+.bz-natal-note h5, .bz-natal-note summary { font-size: .79rem; color: var(--jade, #296449); }
+.bz-natal-note details { margin-top: .5rem; }
+.bz-natal-example span { color: var(--text-muted, #565f56); font-size: .77rem; margin-right: .65em; }
+.bz-natal-note summary { cursor: pointer; }
+.bz-natal-note ul { padding-inline-start: 1.35rem; font-size: .83rem; line-height: 1.75; }
+@media (max-width: 700px) {
+  .bz-natal-pillars .bz-natal-entries, .bz-natal-life .bz-natal-entries { grid-template-columns: minmax(0, 1fr); }
+  .bz-natal-head .btn { align-self: center; }
+}

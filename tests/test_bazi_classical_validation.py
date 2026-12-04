@@ -30,7 +30,7 @@ def test_year_pillar_switches_at_lichun():
 
 def test_day_pillar_differential():
     """引擎日柱 vs 独立六十甲子推算，跨多日全一致。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     random.seed(7)

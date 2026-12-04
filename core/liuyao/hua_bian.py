@@ -56,11 +56,11 @@ def _wx_relation_note(orig_wx: str, changed_wx: str) -> Dict[str, str]:
     if WUXING_SHENG.get(changed_wx) == orig_wx:
         return {"rel": "回头生", "q": "吉",
                 "d": f"化神{changed_wx}反生本爻{orig_wx}——回头生，本爻得力大增；"
-                     f"用神逢之事必成、忌神逢之凶愈坚。"}
+                     f"对本爻构成生扶条件；仍须核本爻根气、空破墓绝及贪合，不直接推出事情成功。"}
     if WUXING_KE.get(changed_wx) == orig_wx:
         return {"rel": "回头克", "q": "凶",
                 "d": f"化神{changed_wx}反克本爻{orig_wx}——回头克，本爻被反伤；"
-                     f"用神逢之事必败、忌神逢之反受制（化解）。"}
+                     f"对本爻构成反制；需核化神是否有效、何时冲解，不直接推出失败或化解完成。"}
     if changed_wx == orig_wx:
         return {"rel": "化比和", "q": "中",
                 "d": "化神与本爻同气——化比和，扶持有力；逢伏吟则呻吟反复。"}
@@ -135,19 +135,11 @@ def analyze_one_hua(orig_branch: str, changed_branch: str,
                      "quality": "—", "desc": base + (role_txt or "。")}
         facets.append(qin_facet)
 
-    # ── 总倾向（吉凶计分）──
-    qmap = {"大吉": 3, "吉": 2, "小吉": 1, "中": 0, "平": 0, "凶": -2, "大凶": -3, "—": 0, "": 0}
-    score = sum(qmap.get(f.get("quality", ""), 0) for f in facets)
-    if score >= 3:
-        tendency = "化变大吉"
-    elif score >= 1:
-        tendency = "化变偏吉"
-    elif score <= -3:
-        tendency = "化变大凶"
-    elif score <= -1:
-        tendency = "化变偏凶"
-    else:
-        tendency = "化变吉凶参半"
+    score = None
+    tendency = "动化条件并列·待合用元忌仇"
+    for facet in facets:
+        facet["scope"] = "传统动化象义，非本次占问的终局判断"
+        facet["established"] = False
 
     qin_part = f"（{orig_qin}化{changed_qin}）" if (orig_qin and changed_qin) else ""
     full_text = (
@@ -200,15 +192,8 @@ def analyze_hua_bian(yaos: List[Dict[str, Any]],
         return {"success": True, "count": 0, "moving_lines": [],
                 "summary": "六爻安静无动，不论化变，以本卦静断。"}
 
-    ji = [m for m in moving if m["score"] > 0]
-    xiong = [m for m in moving if m["score"] < 0]
-    summary = (
-        f"共 {len(moving)} 爻发动。"
-        + (f"化吉者 {len(ji)} 爻；" if ji else "")
-        + (f"化凶者 {len(xiong)} 爻；" if xiong else "")
-        + "动爻化变以回头生·化进神·化长生为喜，回头克·化退神·化墓绝·化空·反伏吟为忌；"
-        + "用神化喜则事成，忌神化喜反坚其凶。"
-    )
+    summary = (f"共{len(moving)}爻发动；逐爻列回头生克、进退、空墓及六亲关系。"
+               "不按动化吉凶条数求净分；各爻在用元忌仇中的角色和有效性由同一条件引擎合参。")
     return {
         "success": True,
         "count": len(moving),

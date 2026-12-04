@@ -42,8 +42,8 @@ def test_supreme_house():
     assert r["relations"]["men_zhu"]["younian"] == "生气"
     assert r["relations"]["zhu_zao"]["younian"] == "延年"
     assert r["purity"]["pure"] is True
-    assert r["grade"] == "上吉之宅"
-    assert r["score"] >= 80
+    assert r["score"] is None
+    assert len(r["decision"]["relations"]) == 3
 
 
 def test_jue_ming_house():
@@ -51,8 +51,9 @@ def test_jue_ming_house():
     r = analyze_yangzhai_sanyao("坎", "坤", "艮")
     assert r["relations"]["men_zhu"]["younian"] == "绝命"
     assert r["purity"]["pure"] is False
-    assert r["grade"] == "大凶之宅"
-    assert any("主房宜移" in a for a in r["advice"])
+    assert r["score"] is None
+    assert any(x["has_control"] for x in r["decision"]["relations"])
+    assert not any("主房宜移" in a for a in r["advice"])
 
 
 def test_west_four_pure():
@@ -61,22 +62,22 @@ def test_west_four_pure():
     assert r["relations"]["men_zhu"]["younian"] == "生气"
     assert r["relations"]["zhu_zao"]["younian"] == "天医"
     assert r["purity"]["pure"] is True
-    assert r["grade"] in ("上吉之宅", "次吉之宅")
+    assert r["score"] is None and len(r["decision"]["relations"]) == 3
 
 
 def test_input_alias():
     """方位名/洛书数等别名应能识别。"""
     r1 = analyze_yangzhai_sanyao("北", "东南", "东")    # = 坎巽震
     r2 = analyze_yangzhai_sanyao("坎", "巽", "震")
-    assert r1["score"] == r2["score"]
+    assert r1["relations"] == r2["relations"]
     r3 = analyze_yangzhai_sanyao("1", "4", "3")          # 洛书数
-    assert r3["score"] == r2["score"]
+    assert r3["relations"] == r2["relations"]
 
 
 def test_zao_facing():
     """灶口向吉方应给出纳吉提示。"""
     r = analyze_yangzhai_sanyao("坎", "坤", "艮", zao_facing="巽")  # 坎→巽生气
-    assert any("灶口向巽" in a for a in r["advice"])
+    assert any("灶口另记向巽" in a for a in r["advice"])
 
 
 def test_bad_input():
@@ -142,7 +143,7 @@ def test_24shan_door():
     # 天元龙(子)正向，无兼向提示
     r2 = analyze_yangzhai_sanyao("子", "巽", "离")
     assert r2["door_detail"]["yuan"] == "天"
-    assert not r2["door_detail"]["jian_note"]
+    assert "不能由元龙类别推定" in r2["door_detail"]["jian_note"]
 
 
 def test_zao_seat_and_mouth():
@@ -186,8 +187,9 @@ def test_full_judgment_512():
     from core.fengshui.yangzhai_sanyao import synthesize_full_judgment
     r = synthesize_full_judgment("坎", "巽", "震")
     assert r["full_ju"]["ju_name"] == "坎门巽主震灶局"
-    assert r["full_ju"]["ju_grade"] in ("上上局", "上吉局", "次吉局", "平常局", "凶局", "大凶局")
-    assert len(r["full_ju"]["full_text"]) >= 150   # 整局成文须有实质长度
+    assert r["full_ju"]["ju_grade"] == r["grade"]
+    assert r["score"] is None
+    assert all(label in r["full_ju"]["full_text"] for label in ("门→主", "门→灶", "主→灶"))
     # 抽查多组皆成文
     for men in "坎乾":
         for zhu in "巽坤":
@@ -199,31 +201,29 @@ def test_full_judgment_512():
 def test_floor_wuxing():
     """论层数：坎宅(水)宜1/6水比和、4/9金生水；忌5/10土克水。"""
     from core.fengshui.yangzhai_floors import analyze_floor, best_floors
-    assert analyze_floor("坎", 1)["quality"] == "吉"   # 水比和
-    assert analyze_floor("坎", 6)["quality"] == "吉"
-    assert analyze_floor("坎", 4)["quality"] == "吉"   # 金生水
-    assert analyze_floor("坎", 5)["quality"] == "凶"   # 土克水
+    assert analyze_floor("坎", 1)["relation"] == "比和"
+    assert analyze_floor("坎", 6)["quality"] == "数配参考"
+    assert analyze_floor("坎", 4)["relation"] == "数配生宅"
+    assert analyze_floor("坎", 5)["relation"] == "数配克宅"
     bf = best_floors("坎")
-    assert 1 in bf["best_floors"] and 5 in bf["worst_floors"]
+    assert bf["best_floors"] == bf["worst_floors"] == []
 
 
 def test_chuangong():
     """穿宫九星：自门起逐进排星，吉进宜高、凶进宜低。"""
     from core.fengshui.yangzhai_floors import chuangong_jiuxing
-    cg = chuangong_jiuxing("坎", 5)
-    assert len(cg["rows"]) == 5
-    assert cg["rows"][0]["star"] == "伏位"
-    assert cg["rows"][1]["star"] == "生气"
-    assert all("高大" in r["advice"] or "低矮" in r["advice"] for r in cg["rows"])
+    assert not chuangong_jiuxing("坎", 5)["available"]
+    cg = chuangong_jiuxing("坎", 5, first_star="天医")
+    assert [r["star"] for r in cg["rows"]] == ["巨门", "武曲", "文曲", "贪狼", "廉贞"]
 
 
 def test_full_with_floor_jin():
     """整局可附楼层与穿宫。"""
     from core.fengshui.yangzhai_sanyao import synthesize_full_judgment
-    r = synthesize_full_judgment("坎", "巽", "震", floor=6, jin=3)
-    assert r["floor"]["quality"] == "吉"
+    r = synthesize_full_judgment("坎", "巽", "震", floor=6, jin=3, first_star="天医")
+    assert r["floor"]["quality"] == "数配参考"
     assert len(r["chuangong"]["rows"]) == 3
-    assert r["floor_guide"]["best_floors"]
+    assert r["floor_guide"]["best_floors"] == []
 
 
 if __name__ == "__main__":

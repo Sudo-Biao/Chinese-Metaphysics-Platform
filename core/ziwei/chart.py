@@ -14,9 +14,17 @@ from iztro_py import astro
 
 def _translate_star_name(raw: str) -> str:
     """Return Chinese name for a star's raw key, e.g. 'tanlangMaj' → '贪狼'"""
-    # Build a tiny chart just to resolve one star name via translate
-    # Simpler: use a static table for 14 major + common minor stars
-    pass
+    names = {
+        "ziweiMaj":"紫微", "tianjiMaj":"天机", "taiyangMaj":"太阳", "wuquMaj":"武曲",
+        "tiantongMaj":"天同", "lianzhenMaj":"廉贞", "tianfuMaj":"天府", "taiyinMaj":"太阴",
+        "tanlangMaj":"贪狼", "jumenMaj":"巨门", "tianxiangMaj":"天相", "tianliangMaj":"天梁",
+        "qishaMaj":"七杀", "pojunMaj":"破军", "wenchangMin":"文昌", "wenquMin":"文曲",
+        "zuofuMin":"左辅", "youbiMin":"右弼", "tiankuiMin":"天魁", "tianyueMin":"天钺",
+        "luchunMin":"禄存", "lucunMin":"禄存", "tianmaMin":"天马", "huoxingMin":"火星",
+        "lingxingMin":"铃星", "qingyangMin":"擎羊", "tuoluoMin":"陀罗", "dikongMin":"地空",
+        "dijieMin":"地劫",
+    }
+    return names.get(raw, raw)
 
 _PALACE_NAMES_ZH = {
     "soulPalace":     "命宫",
@@ -32,12 +40,6 @@ _PALACE_NAMES_ZH = {
     "spiritPalace":   "福德宫",
     "parentsPalace":  "父母宫",
 }
-
-_GENDER_NOTES = {
-    "男": "阳男顺行大限",
-    "女": "阴女逆行大限",
-}
-
 
 def build_ziwei_chart(
     solar_date: str,        # "YYYY-MM-DD"
@@ -219,6 +221,12 @@ def build_ziwei_chart(
         "sanjiao_sizheng": sanjiao,
         "soul_star_raw": soul_star_translated,
         "body_star_raw": body_star_translated,
+        "methodology": {
+            "engine": "iztro-py 0.5.0",
+            "school": "中州派/紫云派兼容取法（四化表以项目声明为准）",
+            "strict_cross_school_consensus": False,
+            "limitations": ["不同紫微流派的四化、飞星与自化定义可能不同，结果不可跨派混称唯一标准"],
+        },
     }
 
 
@@ -245,7 +253,7 @@ SIHUA_MEANINGS: Dict[str, str] = {
     "化禄": "福德流通，财运顺畅，得禄者宫位之事受益",
     "化权": "掌控主导，意志力强，宫位之事由自主导",
     "化科": "名声才华，贵人引荐，宫位考试文书顺利",
-    "化忌": "阻碍执念，宫位之事多波折，为四化最重要",
+    "化忌": "在本项目解释表中标记牵制与执着；须与落宫、三方和其他四化合参",
 }
 
 # 化忌入各宫简要断法
@@ -310,11 +318,11 @@ def calculate_feihua(palaces: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             is_self = (target_idx == idx)  # 飞化落入本宫 = 自化
             if is_self:
                 self_meaning = {
-                    "化禄": "自化禄：本宫好事留不住，财来财去，过度享乐",
-                    "化权": "自化权：本宫主导欲过强，做事过度操控，难持久",
-                    "化科": "自化科：名声虚而不实，才华难以持续发挥",
-                    "化忌": "自化忌（最严重）：本宫事务散漫无章，执念深重，为最凶自化",
-                }.get(hua_type, f"自化{hua_type}：本宫能量内耗")
+                    "化禄": "自化禄：按项目飞星派规则标记禄象本宫引动，结果待三方与制化复核",
+                    "化权": "自化权：按项目飞星派规则标记权象本宫引动，不直接推出成败",
+                    "化科": "自化科：按项目飞星派规则标记科象本宫引动，不直接推出名实",
+                    "化忌": "自化忌：按项目飞星派规则标记忌象本宫引动，须检查冲照与救应",
+                }.get(hua_type, f"自化{hua_type}：流派语象待校勘")
                 interp = self_meaning
 
             transformations.append({
@@ -324,6 +332,7 @@ def calculate_feihua(palaces: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "target_palace_name": target_name,
                 "is_self_transform":  is_self,
                 "interpretation": interp,
+                "interpretation_status": "school_rule_requires_source_collation",
             })
 
         results.append({
@@ -469,8 +478,8 @@ def get_decade_palace(
                     "age_range":   tuple(rng),
                     "palaces_layout": compute_decade_palaces_layout(i),
                 }
-    except Exception as _e1:
-        from core.log import log_failure; log_failure("ziwei", "装配(自动补充日志)", _e1)
+    except Exception:
+        pass
     return None
 
 
@@ -592,12 +601,13 @@ def calculate_decade_feihua(
         else:
             base_interp = f"{hua_type}入{target_name}，{SIHUA_MEANINGS.get(hua_type, '')}"
 
+        interpretation_status = "school_rule_requires_source_collation"
         if is_self:
             self_meaning = {
-                "化禄": "大限自化禄：这十年好事留不住，财来财往",
-                "化权": "大限自化权：这十年过度操控，难成大局",
-                "化科": "大限自化科：这十年名声虚而不实",
-                "化忌": "大限自化忌（最重要）：这十年事散漫无章，诸事有始无终",
+                "化禄": "大限自化禄：按项目飞星派规则标记为禄象自宫引动，结果待对宫与三方复核",
+                "化权": "大限自化权：按项目飞星派规则标记为权象自宫引动，不直接推出成败",
+                "化科": "大限自化科：按项目飞星派规则标记为科象自宫引动，不直接推出名实",
+                "化忌": "大限自化忌：按项目飞星派规则标记为忌象自宫引动，须检查冲照与救应",
             }.get(hua_type, f"大限自化{hua_type}")
             base_interp = self_meaning
 
@@ -608,6 +618,8 @@ def calculate_decade_feihua(
             "target_palace_name": target_name,
             "is_self_transform": is_self,
             "interpretation":    base_interp,
+            "interpretation_status": interpretation_status,
+            "rule_id": "ziwei-quanshu-year-stem-sihua",
         })
 
     return transformations
@@ -688,31 +700,23 @@ def calculate_triple_chart(
                 "interpretation":    interp,
             })
 
-    # Combined analysis: find palaces where multiple 化忌 converge
-    ji_counts: Dict[str, int] = {}
-    for fh_list in [natal_fh, [{"transformations": decade_fh}] if decade_fh else []]:
-        for fh_item in fh_list:
-            for tr in (fh_item.get("transformations", [fh_item]) if "transformations" in fh_item else [fh_item]):
-                if tr.get("hua_type") == "化忌":
-                    p_name = tr.get("target_palace_name", "")
-                    ji_counts[p_name] = ji_counts.get(p_name, 0) + 1
-
-    # Annual 化忌 double weight (most immediate)
-    for tr in annual_fh:
-        if tr.get("hua_type") == "化忌":
-            p_name = tr.get("target_palace_name", "")
-            ji_counts[p_name] = ji_counts.get(p_name, 0) + 2
-
-    high_risk = sorted(
-        [(p, cnt) for p, cnt in ji_counts.items() if cnt >= 2],
-        key=lambda x: -x[1]
-    )
-
+    # Birth-year 忌, one decadal 忌 and one annual 忌. The twelve *palace
+    # stems* in natal_fh are twelve directions of flying, not time layers.
+    from .birth_sihua import extract_birth_sihua
+    birth_ji = extract_birth_sihua(natal).get('化忌') or {}
+    ji_layer_hosts = []
+    if birth_ji.get('palace') and birth_ji.get('star'):
+        ji_layer_hosts.append({'layer':'生年','star':birth_ji['star'],'palace':birth_ji['palace'],'index':birth_ji['palace_idx']})
+    for layer, transformations in [('大限',decade_fh),('流年',annual_fh)]:
+        target = next((t for t in transformations if t['hua_type']=='化忌' and t['target_palace_idx'] in range(12)),None)
+        if target:
+            ji_layer_hosts.append({'layer':layer,'star':target['target_star'],'palace':target['target_palace_name'],'index':target['target_palace_idx']})
     combined_warnings = []
-    for palace, cnt in high_risk:
-        combined_warnings.append(
-            f"⚠ {palace}化忌叠加{cnt}次：{'本命+大限+流年三忌汇聚，此宫事极凶' if cnt >= 3 else '双忌入宫，此宫运势受阻'}"
-        )
+    for p in palaces:
+        shared = [t for t in ji_layer_hosts if t['index']==p['index']]
+        if len(shared)>=2:
+            placements = '、'.join(t['layer']+t['star']+'化忌' for t in shared)
+            combined_warnings.append(f"{p['name']}有{len(shared)}层同落：{placements}。这是落点重合，需合看该宫会照与制化，不是事件发生的概率。")
 
     return {
         "natal_chart":       natal,
@@ -721,6 +725,7 @@ def calculate_triple_chart(
         "decade_feihua":     decade_fh,
         "annual_feihua":     annual_fh,
         "combined_warnings": combined_warnings,
+        "ji_layer_hosts":    ji_layer_hosts,
         "age":               age,
         "current_year":      current_year,
     }
@@ -965,44 +970,25 @@ def build_bazi_overlay(
 
     y, m, d = [int(x) for x in solar_date.split("-")]
     
-    # 真太阳时校正（《天文历法·真太阳时校正法》）
-    # 真太阳时 = 北京时间 + 经度时差 + 时差方程(EoT)
-    real_hour = hour
-    real_minute = minute
-    if longitude is not None:
-        # 1. 经度时差：当地经度与北京时区中心(120°E)的差，每经度差 4 分钟
-        longitude_offset_min = (longitude - 120.0) * 4
-        
-        # 2. 时差方程（Equation of Time）— 真太阳与平太阳的差
-        # Spencer 公式（1971，行业标准 EoT 公式，精度 ±15 秒）
-        import math
-        from datetime import date
-        day_of_year = (date(y, m, d) - date(y, 1, 1)).days + 1
-        # B 角（弧度）
-        B = 2 * math.pi * (day_of_year - 81) / 365.0
-        # EoT in minutes
-        eot_min = 9.87 * math.sin(2 * B) - 7.53 * math.cos(B) - 1.5 * math.sin(B)
-        
-        # 3. 合成真太阳时
-        offset_minutes = longitude_offset_min + eot_min
-        total = hour * 60 + minute + offset_minutes
-        # 处理跨日
-        if total < 0:
-            total += 24 * 60
-        if total >= 24 * 60:
-            total -= 24 * 60
-        real_hour = int(total // 60) % 24
-        real_minute = int(total % 60)
-    
+    # Shared with the natal ZiWei and BaZi clocks; retain crossed dates.
+    from datetime import datetime as _datetime
+    from core.calendar.solar_time import apparent_solar_datetime, time_basis
+    original_clock = _datetime(y, m, d, hour, minute)
+    solar_clock = apparent_solar_datetime(original_clock, longitude) if longitude is not None else original_clock
+    y, m, d = solar_clock.year, solar_clock.month, solar_clock.day
+    real_hour, real_minute = solar_clock.hour, solar_clock.minute
     sol = Solar.fromYmdHms(y, m, d, real_hour, real_minute, 0)
     lunar = sol.getLunar()
     ec = lunar.getEightChar()
+    clock_ec = Solar.fromYmdHms(original_clock.year, original_clock.month, original_clock.day,
+                               original_clock.hour, original_clock.minute, 0).getLunar().getEightChar()
 
     # ── 节气派（lunar-python 默认）─────────────────
     ec.setSect(1)
+    clock_ec.setSect(1)
     sizhu_jieqi = {
-        "year":  ec.getYear(),
-        "month": ec.getMonth(),
+        "year":  clock_ec.getYear(),
+        "month": clock_ec.getMonth(),
         "day":   ec.getDay(),
         "time":  ec.getTime(),
     }
@@ -1030,6 +1016,17 @@ def build_bazi_overlay(
         "day":   ec.getDayNaYin(),
         "time":  ec.getTimeNaYin(),
     }
+    # Year/month follow UTC+08 Jie instants; day/hour retain the overlay's
+    # explicitly selected apparent clock and sect-1 (23:00) day boundary.
+    # Recompute their attributes against the actual local-clock day stem.
+    from core.constants import SHISHEN, CANGGAN, NAYIN
+    for key in ('year', 'month'):
+        gan, zhi = sizhu_jieqi[key]
+        hidden = CANGGAN[zhi]
+        shishen_jieqi[key] = SHISHEN[(sizhu_jieqi['day'][0], gan)]
+        shishen_zhi_jieqi[key] = [SHISHEN[(sizhu_jieqi['day'][0], stem)] for stem in hidden]
+        canggan_jieqi[key] = list(hidden)
+        nayin_jieqi[key] = NAYIN[sizhu_jieqi[key]]
 
     # ── 非节气派（自实现：按农历月份切换）──────────
     nonjieqi = _compute_nonjieqi_full(lunar, ec)
@@ -1041,13 +1038,17 @@ def build_bazi_overlay(
 
     # 起运 + 大运（10 步）
     # gender_idx: 1=男, 0=女
-    gender_idx = 1 if gender == "男" else 0
+    gender_idx = 1 if gender in ("男", "male") else 0
     try:
-        yun = ec.getYun(gender_idx, 2)
+        yun = clock_ec.getYun(gender_idx, 2)
         qiyun = {
             "year":  yun.getStartYear(),
             "month": yun.getStartMonth(),
             "day":   yun.getStartDay(),
+            "hour": yun.getStartHour(),
+            "start_datetime": yun.getStartSolar().toYmdHms(),
+            "method_label": "lunar-python 分钟折算、按公历年月日递加（sect=2）",
+            "time_basis": "UTC+08:00原始钟表时与交节时刻比较；不与地方视太阳时混减。此处是所选库算法，不宣称等同所有古籍折除法。",
             "summary": f"{yun.getStartYear()}年{yun.getStartMonth()}月{yun.getStartDay()}天起运",
         }
         dayun_list = []
@@ -1066,10 +1067,11 @@ def build_bazi_overlay(
     real_time_info = None
     if longitude is not None:
         real_time_info = {
+            **time_basis(original_clock, longitude),
             "longitude":      longitude,
             "clock_time":     f"{hour:02d}:{minute:02d}",
             "real_solar_time": f"{real_hour:02d}:{real_minute:02d}",
-            "offset_minutes": round((longitude - 120.0) * 4, 1),
+            "offset_minutes": round((solar_clock - original_clock).total_seconds() / 60, 1),
         }
 
     return {
@@ -1097,6 +1099,11 @@ def build_bazi_overlay(
         "qiyun":           qiyun,
         "dayun":           dayun_list,
         "real_time":       real_time_info,
+        "time_basis": {
+            "year_month": "UTC+08:00交节时刻定年、月",
+            "day_hour": "地方视太阳时、23时换日" if longitude is not None else "UTC+08:00钟表时、23时换日",
+            "note": "本附盘保留23时换日口径；八字主模块为午夜换日。年、月按同一实际时刻交节，不混用校正后的钟面值。",
+        },
     }
 
 
@@ -1104,74 +1111,23 @@ def build_bazi_overlay(
 # 流月/流日/流时 — 给底栏时间盘提供数据
 # ─────────────────────────────────────────────────────────────
 
-def build_time_panel(
-    solar_date: str,
-    target_year: int,
-) -> Dict[str, Any]:
+def build_time_panel(solar_date: str, target_year: int) -> Dict[str, Any]:
+    """Real lunations of the requested lunar year, not Ziwei monthly palaces.
+    
+    The EightChar month pillar below is the pillar on the *first day*; its
+    solar-term boundary need not coincide with a new moon.
     """
-    返回某流年的流月/流日/流时干支表。
-    """
-    try:
-        from lunar_python import Solar, Lunar
-    except ImportError:
-        return {}
-
-    # 流月：以立春为正月起点（八字派）；含闰月完整支持
-    # 《紫微斗数全书·流月》：以节气定月，节气派与月节派两套
+    from lunar_python import Lunar, LunarYear
     months = []
-    try:
-        # 1. 检测该年是否有闰月
-        # lunar_python 闰月用负数表示：如闰四月用 -4
-        # 用 LunarYear 获取闰月信息（如有）
-        leap_month = None
-        try:
-            from lunar_python import LunarYear
-            ly = LunarYear.fromYear(target_year)
-            for mo in ly.getMonths():
-                if mo.isLeap():
-                    leap_month = mo.getMonth()  # 闰月数（正数）
-                    break
-        except Exception as _e2:
-            from core.log import log_failure; log_failure("ziwei", "装配(自动补充日志)", _e2)
-        
-        # 2. 遍历所有月（含闰月）
-        month_count = 0
-        for m in range(1, 13):
-            # 正常月
-            try:
-                lun = Lunar.fromYmd(target_year, m, 1)
-                ec = lun.getEightChar()
-                month_count += 1
-                months.append({
-                    "lunar_month": m,
-                    "month_index": month_count,
-                    "is_leap": False,
-                    "month_name": ["正","二","三","四","五","六","七","八","九","十","冬","腊"][m-1] + "月",
-                    "ganzhi": ec.getMonth(),
-                })
-            except Exception:
-                continue
-            
-            # 闰月（在对应月后插入）
-            if leap_month and m == leap_month:
-                try:
-                    lun_leap = Lunar.fromYmd(target_year, -m, 1)  # 负数表示闰月
-                    ec_leap = lun_leap.getEightChar()
-                    month_count += 1
-                    months.append({
-                        "lunar_month": m,
-                        "month_index": month_count,
-                        "is_leap": True,
-                        "month_name": "闰" + ["正","二","三","四","五","六","七","八","九","十","冬","腊"][m-1] + "月",
-                        "ganzhi": ec_leap.getMonth(),
-                    })
-                except Exception as _e3:
-                    from core.log import log_failure; log_failure("ziwei", "装配(自动补充日志)", _e3)
-    except Exception as _e4:
-        from core.log import log_failure; log_failure("ziwei", "装配(自动补充日志)", _e4)
-
-    return {
-        "year": target_year,
-        "leap_month": leap_month if 'leap_month' in dir() else None,
-        "months": months,
-    }
+    for month in LunarYear.fromYear(target_year).getMonths():
+        if month.getYear() != target_year:
+            continue  # the library also returns months belonging to adjacent years
+        signed = month.getMonth()
+        first = Lunar.fromYmd(target_year, signed, 1)
+        n = abs(signed)
+        months.append({'lunar_month': n, 'month_index': len(months) + 1, 'is_leap': signed < 0,
+                       'month_name': ('闰' if signed < 0 else '') + '正二三四五六七八九十冬腊'[n - 1] + '月',
+                       'ganzhi': first.getEightChar().getMonth(), 'days': month.getDayCount(),
+                       'first_solar_date': first.getSolar().toYmd(), 'first_day_ganzhi': first.getDayInGanZhi()})
+    return {'year': target_year, 'leap_month': next((m['lunar_month'] for m in months if m['is_leap']), None),
+            'months': months, 'method': '农历实际朔月；所列月柱取该月初一的节气月柱。'}

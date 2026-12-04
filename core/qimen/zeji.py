@@ -42,6 +42,8 @@ _SEV_BONUS = {
 
 def _score_hour_chart(layout: Dict[str, Any], purpose: str) -> Dict[str, Any]:
     """评一时盘对某事之吉：最佳宫用事分 + 吉格奖凶格罚。"""
+    from core.qimen.palace_layers import enrich_palace_layers
+    enrich_palace_layers(layout)
     pa = get_purpose_analysis(layout, purpose)
     best = (pa.get("best_palaces") or [])
     best_p = best[0] if best else None
@@ -65,7 +67,9 @@ def _score_hour_chart(layout: Dict[str, Any], purpose: str) -> Dict[str, Any]:
         "best_door": best_p.get("door", "") if best_p else "",
         "best_star": best_p.get("star", "") if best_p else "",
         "best_stem": best_p.get("tian_pan", "") if best_p else "",
-        "ji_ge": ji[:3], "xiong_ge": xiong[:3],
+        "ji_ge": ji, "xiong_ge": xiong,
+        "candidate_palaces": best,
+        "diagnostic_only": True,
     }
 
 
@@ -82,63 +86,72 @@ def select_qimen_times(purpose: str, year: int, month: int,
     top_n : 返回前 N 个最佳时空
     day_limit : 最多扫描的吉日数（控制计算量）
     """
-    if purpose not in PURPOSE_LOGIC:
-        # 容许择日的近义用事映射到奇门用事
-        purpose = {"婚嫁": "婚姻", "搬家": "出行", "开业": "求财",
-                   "求职": "事业"}.get(purpose, "谋事")
+    original_purpose = purpose
+    purpose = {"婚嫁": "婚姻", "开业": "求财", "签约": "交易"}.get(purpose, purpose)
+    date_purpose = {"婚姻": "婚嫁", "求财": "纳财", "交易": "交易", "出行": "出行",
+                    "健康": "求医"}.get(purpose)
+    if purpose not in PURPOSE_LOGIC or date_purpose is None:
+        return {"success": False, "purpose": original_purpose, "best_times": [],
+                "scanned_days": 0, "scanned_times": 0,
+                "error": "该事项尚无已确认的择日与奇门对应关系，不能改成谋事或祈福代算。"}
+    if original_purpose == "开业":
+        date_purpose = "开业"
+    elif original_purpose == "签约":
+        date_purpose = "签约"
 
     # ── 1. 择日取吉日 ──
     from core.date_selection.selector import select_dates
     # 择日 purpose 用近义（择日模块自有 purpose 词表，宽松传入）
-    try:
-        ds = select_dates(purpose, year, month, birth_year=birth_year)
-    except Exception:
-        ds = select_dates("祈福", year, month)
-    aus_days = ds.get("auspicious_days", []) or ds.get("all_days", [])
-    aus_days = sorted(aus_days, key=lambda d: d.get("score", 0), reverse=True)[:day_limit]
+    ds = select_dates(date_purpose, year, month, birth_year=birth_year)
+    aus_days = [d for d in ds.get("auspicious_days", [])
+               if (d.get("selection_decision") or {}).get("eligibility") in ("candidate", "preferred")]
+    eligible_count = len(aus_days)
+    aus_days = sorted(aus_days, key=lambda d: (-(d.get("selection_decision") or {}).get("rank", 0), d.get("date", "")))[:day_limit]
 
     # ── 2. 每吉日扫十二时辰，起奇门时盘评分 ──
     candidates: List[Dict[str, Any]] = []
+    scan_errors = []
+    attempted_times = 0
+    calculated_times = 0
     for day in aus_days:
         d_num = day.get("day")
         if not d_num:
             continue
         day_score = day.get("score", 0)
         for zhi, hr in _SHICHEN_HOUR.items():
+            attempted_times += 1
             try:
                 lay = calculate_qimen(year, month, int(d_num), hr)
                 sc = _score_hour_chart(lay, purpose)
-            except Exception:
+                calculated_times += 1
+            except Exception as exc:
+                scan_errors.append({"day": d_num, "hour": hr, "error_type": type(exc).__name__})
                 continue
-            total = day_score + sc["score"]
-            candidates.append({
-                "date": day.get("date", f"{year}-{month:02d}-{int(d_num):02d}"),
-                "day": d_num,
-                "ganzhi": day.get("ganzhi", ""),
-                "officer": day.get("officer", ""),
-                "huangdao": day.get("huangdao", False),
-                "shichen": _SHICHEN_LABEL.get(zhi, zhi),
-                "shichen_zhi": zhi,
-                "best_dir": sc["best_dir"],
-                "best_palace": sc["best_palace"],
-                "best_door": sc["best_door"],
-                "best_star": sc["best_star"],
-                "day_score": day_score,
-                "qimen_score": sc["score"],
-                "total_score": total,
-                "ji_ge": sc["ji_ge"],
-                "xiong_ge": sc["xiong_ge"],
-                "summary": (
-                    f"{day.get('date','')} {_SHICHEN_LABEL.get(zhi, zhi)}："
-                    f"{day.get('officer','')}日{'·黄道' if day.get('huangdao') else ''}，"
-                    f"用事吉方在{sc['best_palace']}（{sc['best_dir']}方·{sc['best_door']}{sc['best_star']}）"
-                    + (f"，吉格：{'、'.join(sc['ji_ge'])}" if sc["ji_ge"] else "")
-                    + (f"，须防：{'、'.join(sc['xiong_ge'])}" if sc["xiong_ge"] else "")
-                    + "。"
-                ),
-            })
+            for palace in sc["candidate_palaces"]:
+                position = palace.get("position")
+                relevant = [p for p in lay.get("patterns", [])
+                            if p.get("position") in (None, position)]
+                candidates.append({
+                    "date": day.get("date", f"{year}-{month:02d}-{int(d_num):02d}"),
+                    "day": d_num, "ganzhi": day.get("ganzhi", ""), "officer": day.get("officer", ""),
+                    "huangdao": day.get("huangdao", False),
+                    "shichen": _SHICHEN_LABEL.get(zhi, zhi), "shichen_zhi": zhi,
+                    "best_dir": _PALACE_DIR.get(palace.get("palace_name"), ""),
+                    "best_palace": palace.get("palace_name", ""), "best_door": palace.get("door", ""),
+                    "best_star": palace.get("star", ""), "position": position,
+                    "day_score": day_score, "qimen_score": None, "total_score": None,
+                    "selection_decision": day.get("selection_decision", {}),
+                    "palace_decision": palace["purpose_decision"], "palace_layers": palace.get("layers", {}),
+                    "pattern_conditions": relevant,
+                    "ji_ge": [p["name"] for p in relevant if p.get("severity", "").startswith("auspicious")],
+                    "xiong_ge": [p["name"] for p in relevant if p.get("severity", "").startswith("inauspicious")],
+                    "summary": f"{day.get('date', '')} {_SHICHEN_LABEL.get(zhi, zhi)}：{palace.get('palace_name', '')}"
+                               f"（{palace.get('door', '')}·{palace.get('star', '')}）满足已实现宫层筛选。"
+                               "保留整盘与本宫格局，仍须核本事主客和制化；候选不是已定吉时。",
+                })
 
-    candidates.sort(key=lambda c: c["total_score"], reverse=True)
+    candidates.sort(key=lambda c: (-(c["selection_decision"].get("rank", 0)),
+                                   c["date"], list(_SHICHEN_HOUR).index(c["shichen_zhi"])))
     top = candidates[:top_n]
 
     return {
@@ -146,9 +159,11 @@ def select_qimen_times(purpose: str, year: int, month: int,
         "purpose": purpose,
         "year": year, "month": month,
         "scanned_days": len(aus_days),
-        "scanned_times": len(candidates),
+        "scanned_times": attempted_times,
+        "calculated_times": calculated_times, "candidate_times": len(candidates),
+        "eligible_days": eligible_count, "scan_limit": day_limit, "scan_errors": scan_errors,
+        "partial_scan": eligible_count > day_limit or bool(scan_errors),
         "best_times": top,
-        "note": "总分 = 择日吉分（建除/黄道/宜忌）+ 奇门时盘用事分（吉门吉星吉奇+吉格）。"
-                "择吉时携用事吉方而行，趋生门、避凶格，则时空俱利。",
+        "note": "仅扫描择日规则允许的候选日期；日分与时盘分不相加。按择日候选级别、日期时序列出供合参，不代表跨法择出的唯一吉时。",
         "principle": PURPOSE_LOGIC.get(purpose, {}).get("principle", ""),
     }

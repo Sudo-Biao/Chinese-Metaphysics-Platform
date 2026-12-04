@@ -1,0 +1,171 @@
+{
+  "audit_version": 2,
+  "status_values": [
+    "approximate",
+    "heuristic",
+    "partial",
+    "opaque_dependency",
+    "target_complete"
+  ],
+  "findings": [
+    {
+      "id": "calendar-solar-term-fallback",
+      "module": "calendar",
+      "status": "partial",
+      "severity": "high",
+      "locations": [
+        "core/calendar/solar_terms.py",
+        "core/bazi/reverse_lookup.py",
+        "core/qimen/palace_layers.py"
+      ],
+      "current_model": "月支使用实际交节时刻；八字/紫微附盘的年、月和起运基准采用原始 UTC+8 钟表时刻，日时柱按已选真太阳时口径，避免把太阳时与未校正节气直接相减。择日逐日重算立春年界、冲太岁和年三煞，日课年飞星同口径。反查保留交节/日界有效区间。仍非全历史时制或全历书独立精度认证。",
+      "target_model": "统一使用太阳视黄经过宫时刻，记录历书时区、ΔT、真太阳时和依赖库版本；禁止静默退化到公历月份。"
+    },
+    {
+      "id": "bazi-lunar-month-approximation",
+      "module": "bazi",
+      "status": "target_complete",
+      "severity": "critical",
+      "locations": [
+        "api/bazi.py:get_chenggu",
+        "core/bazi/chenggu.py:calculate_chenggu"
+      ],
+      "current_model": "称骨公历入口使用 lunar-python 实际转换农历，区分节月/农历月；诗诀按骨重精确键匹配，缺项不借相邻重量，不以总重阈值生成原诗不存在的人生等级。target_complete 仅指此公历转农历入口，不指称骨版本已完整校勘。",
+      "target_model": "称骨入口真实转换公历与农历，保留年界、闰月与依赖口径；底本诗诀逐条校勘属于另一项工作。"
+    },
+    {
+      "id": "bazi-hidden-stem-day-ranges",
+      "module": "bazi",
+      "status": "partial",
+      "severity": "high",
+      "locations": [
+        "core/bazi/seasonal.py",
+        "knowledge/corpus/reviewed_sanming_sections.json"
+      ],
+      "current_model": "采用明万历本《三命通会》论人元司事完整篇章中首段分日表，节后累计满24小时；艮土/坤土不冒充明确天干，30日表外不延长。篇内玉井异表与醉醒子批评分开保留，未合算为唯一司令。",
+      "target_model": "实现节后分日用事的多家表，并将月令本气、中气、余气、司令、透干、根气分别计权；流派差异不可混算。"
+    },
+    {
+      "id": "bazi-fortune-quality-score",
+      "module": "bazi",
+      "status": "partial",
+      "severity": "critical",
+      "locations": [
+        "core/bazi/forecaster.py",
+        "core/bazi/current_fortune.py",
+        "core/bazi/yongshen_conditions.py",
+        "core/bazi/geju_conditions.py",
+        "core/bazi/synthesis.py"
+      ],
+      "current_model": "取消总分与季节覆盖；十干十二月120条调候绑定40个完整季章，主辅、所有透藏位置、支会齐缺与明确节分分别核。十类专旺从化按实际条件评估；成破救应非说明非空。未入运/超出已排运不借未来或最后大运，起运以原始钟表时刻对节气。完整古例及精确交运年月日跨流派校勘仍未齐，癸未半月不可由猜测补断。",
+      "target_model": "按格局成败、用忌、调候、刑冲合害、透藏、岁运命三层作用顺序形成可解释规则图，不用单一总分掩盖冲突。"
+    },
+    {
+      "id": "liuyao-strength-coarse-map",
+      "module": "liuyao",
+      "status": "partial",
+      "severity": "critical",
+      "locations": [
+        "core/liuyao/conditional_decision.py",
+        "core/liuyao/yongshen_judgment.py",
+        "core/liuyao/synthesis.py",
+        "frontend/src/pages/LiuYao/LiuYaoPage.jsx"
+      ],
+      "current_model": "用元忌仇、动变、贪合解合、空破墓绝逐项裁决；飞伏按原文六有用五不用，伏神入墓分日墓、有效动爻墓、化墓，飞扶/冲墓不简化成净分。后端选用与前端一致；分类占全部卦例和其他未核用事仍不等于已完成。",
+      "target_model": "依月建日辰、动变、生克冲合、旬空月破、墓绝、进退、三合局、飞伏神及特殊反例逐层裁决，保留《增删卜易》卦例证据。"
+    },
+    {
+      "id": "qimen-ju-and-chief-door",
+      "module": "qimen",
+      "status": "partial",
+      "severity": "critical",
+      "locations": [
+        "core/qimen/intercalation.py",
+        "core/qimen/analyzer.py",
+        "core/qimen/palace_layers.py",
+        "core/qimen/yingqi.py"
+      ],
+      "current_model": "已实现所选《协纪》定气连续超接置闰；宫层取用先于判断。六甲按自身支遁仪，十干时干入墓与三奇落宫墓分开；不能拿五行墓库替代六仪诸说，缺方法或时间不补算。其他置闰流派、六仪墓异说及全部主客应期古盘仍待系统对读。",
+      "target_model": "实现拆补、置闰、茅山等可选定局流派；旬首、值符、值使、九星八门九宫运动均由同一历法状态推演，并用十八局古盘回归。"
+    },
+    {
+      "id": "ziwei-current-fortune-star-color",
+      "module": "ziwei",
+      "status": "partial",
+      "severity": "high",
+      "locations": [
+        "core/ziwei/current_fortune.py",
+        "core/ziwei/star_clause_conditions.py",
+        "core/ziwei/feihua_chain.py",
+        "core/ziwei/birth_sihua.py",
+        "core/ziwei/context_builder.py"
+      ],
+      "current_model": "本宫/三方/对宫、同垣/会照/夹宫、年干例外分别评估；固定三卷电子传本已落地，卷二十二宫完整章与本盘实际主星整条绑定，不只挑一句。古刻七卷不是三卷电子编排的同义物，亦未冒称全书校勘。附盘年/月采用实际立春交节，日时保留所选校时与23点换日口径，起运性别别名及分钟口径已同步；逐星制化和现代飞星专书仍未全齐。",
+      "target_model": "区分三合、飞星、四化等派别；综合宫干四化、三方四正、庙旺落陷、煞曜夹拱、长生十二神、大限流年叠宫与原局承载条件。"
+    },
+    {
+      "id": "date-selection-28-mansions",
+      "module": "date_selection",
+      "status": "partial",
+      "severity": "critical",
+      "locations": [
+        "core/date_selection/selector.py",
+        "core/date_selection/twelve_officers.py",
+        "core/consultation/calculations.py",
+        "api/date_selection.py",
+        "core/date_selection/month_break.py",
+        "core/date_selection/purpose_source.py",
+        "core/date_selection/master_synthesis.py",
+        "frontend/src/pages/DateSelection/DateConditionSummary.jsx"
+      ],
+      "current_model": "实际交节月建和逐日立春年支；十二建除旧吉凶/用途简表已移除，卷十连续宜忌按语与卷十一20项用事合参。独立复算四德、天赦、校正本天愿、六等表十一列及特定月日；朔弦望按实际天文时刻，四离四绝按分至四立。已核从忌实际落到裁决，不只是待核标签；从宜不待德的分支不强加遇德条件。共享引擎、API、奇门联合择时、AI事实包与前端共用同一结果；全书所有神煞、山方及版本异同仍不等于完成。",
+      "target_model": "建立宿值推算、禽星、七政、用事宜忌、曜日与各通书异同；《协纪辨方书》规则须包含制化、从宜、从忌和具体用事。"
+    },
+    {
+      "id": "yangzhai-liushi-adjacency",
+      "module": "yangzhai",
+      "status": "partial",
+      "severity": "high",
+      "locations": [
+        "core/fengshui/yangzhai_liushi.py",
+        "core/fengshui/yangzhai_floors.py",
+        "knowledge/corpus/reviewed_yangzhai_layers.json"
+      ],
+      "current_model": "六事使用坐标、距离、开口、遮挡等实际输入，未知保留未知。动宅2–5、变宅6–10、化宅11–15层按已核原页的穿宫序列与明确首层星计算；化宅沿第9/10层双星交替，不用楼层取模补法。门主灶不加权成整宅等级；64静宅全条及六事所有版本尚未逐项校勘。",
+      "target_model": "采用实测平面坐标、门窗动线、楼层、内外六事距离与角度；理气与形势分别计算后再按流派合参。"
+    },
+    {
+      "id": "xuankong-fragment-judgments",
+      "module": "xuankong",
+      "status": "partial",
+      "severity": "critical",
+      "locations": [
+        "core/fengshui/xuankong.py",
+        "core/fengshui/xuankong_advanced.py",
+        "core/fengshui/double_star_judgments.py",
+        "frontend/src/pages/FengShui/XuankongPanel.jsx"
+      ],
+      "current_model": "九运24山下/替卦结构及所列沈氏古例回归；81双星分实际五行、时令、山向及现场形势，不按静态星组名定结果。七星打劫分两家说法与三般、向旺、反伏吟限制，候选不是成立。城门、水口、收山出煞保留实测输入与未知；已绑定部分紫白原条，不冒称81组全部古断完成。",
+      "target_model": "每条断语绑定原文段落、版本和案例上下文；建立星组×旺衰×宫位×峦头×用事×时间的条件网络与冲突规则。"
+    },
+    {
+      "id": "knowledge-fragment-dictionaries",
+      "module": "knowledge",
+      "status": "partial",
+      "severity": "critical",
+      "locations": [
+        "knowledge/corpus/reviewed_sections.py",
+        "knowledge/corpus/module_books.json",
+        "knowledge/corpus/reading_context.py",
+        "knowledge/graph_evidence.py",
+        "core/consultation/agents.py"
+      ],
+      "current_model": "完整电子卷、固定版本研究文本、影印与逐页转录分别保存。新增阴阳二宅1926年本5文件644页、协纪第7/8册172页及第9册53页的整册OCR文本与可下载文本包，共869页，OCR未校不进正式引文。协纪1741年第9册卷十四年表一独立归档，已目视卷端和末叶，不补签原缺卷电子底本，也不冒称年表列次已校勘。紫微三卷电子编排及十二宫完整上下文可读；模块 Agent 保留方法分支、具体透藏、逐日支持反对及文白绑定。原书编排、逐字校勘及现代专书版权/版本问题仍分别保留，不能把下载或字节校验当成全书校勘。",
+      "target_model": "版本化全文语料＋段落定位＋异文校勘＋概念图谱＋规则证据边；只有经过来源状态验证的段落可进入引文回答。"
+    }
+  ],
+  "updated_at": "2026-11-11",
+  "verification_scope": "工程修复与所列原段/古例的条件核对，不等于全部古法审定或现实预测效力证明。",
+  "baseline": "artifacts/verification/20261110-all-module-simplification/final-audit.json",
+  "repair_manifest": "artifacts/verification/followthrough-closeout-20261111/report.json"
+}

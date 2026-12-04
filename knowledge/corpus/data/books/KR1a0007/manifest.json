@@ -1,0 +1,194 @@
+{
+  "edition_id": "zhouyi-zhengyi-kanripo-kr1a0007",
+  "repository": "https://github.com/kanripo/KR1a0007",
+  "source_revision": "0fa05af11e9229b6cc6febe312d541fc6d4ec3bf",
+  "expected_units": [
+    {
+      "key": "KR1a0007_000.txt",
+      "title": "周易註疏 御製重刻十三經序 / 周易註疏 御製伏日讀易 / 周易註疏 御製讀周易枯楊生稊辨詁"
+    },
+    {
+      "key": "KR1a0007_001.txt",
+      "title": "周易註疏 御製讀易繋辭上傳第五章書義"
+    },
+    {
+      "key": "KR1a0007_002.txt",
+      "title": "周易註疏 進表"
+    },
+    {
+      "key": "KR1a0007_003.txt",
+      "title": "周易註疏 諸臣職名"
+    },
+    {
+      "key": "KR1a0007_004.txt",
+      "title": "周易註疏 提要"
+    },
+    {
+      "key": "KR1a0007_005.txt",
+      "title": "周易註疏 周易經傳原目"
+    },
+    {
+      "key": "KR1a0007_006.txt",
+      "title": "周易註疏 周易經傳原目考證"
+    },
+    {
+      "key": "KR1a0007_007.txt",
+      "title": "周易註疏 周易注解傳述人"
+    },
+    {
+      "key": "KR1a0007_008.txt",
+      "title": "周易註疏 周易注解傳述人考證"
+    },
+    {
+      "key": "KR1a0007_009.txt",
+      "title": "周易註疏 周易正義序"
+    },
+    {
+      "key": "KR1a0007_010.txt",
+      "title": "周易註疏 卷首"
+    },
+    {
+      "key": "KR1a0007_011.txt",
+      "title": "周易註疏 周易正義序考證"
+    },
+    {
+      "key": "KR1a0007_012.txt",
+      "title": "周易註疏 卷一"
+    },
+    {
+      "key": "KR1a0007_013.txt",
+      "title": "周易註疏 卷一考證"
+    },
+    {
+      "key": "KR1a0007_014.txt",
+      "title": "周易註疏 卷二"
+    },
+    {
+      "key": "KR1a0007_015.txt",
+      "title": "周易註疏 卷二考證"
+    },
+    {
+      "key": "KR1a0007_016.txt",
+      "title": "周易註疏 卷三"
+    },
+    {
+      "key": "KR1a0007_017.txt",
+      "title": "周易註疏 卷三考證"
+    },
+    {
+      "key": "KR1a0007_018.txt",
+      "title": "周易註疏 卷四"
+    },
+    {
+      "key": "KR1a0007_019.txt",
+      "title": "周易註疏 卷四考證"
+    },
+    {
+      "key": "KR1a0007_020.txt",
+      "title": "周易註疏 卷五"
+    },
+    {
+      "key": "KR1a0007_021.txt",
+      "title": "周易註疏 卷五考證"
+    },
+    {
+      "key": "KR1a0007_022.txt",
+      "title": "周易註疏 卷六"
+    },
+    {
+      "key": "KR1a0007_023.txt",
+      "title": "周易註疏 卷六考證"
+    },
+    {
+      "key": "KR1a0007_024.txt",
+      "title": "周易註疏 卷七"
+    },
+    {
+      "key": "KR1a0007_025.txt",
+      "title": "周易註疏 卷七考證"
+    },
+    {
+      "key": "KR1a0007_026.txt",
+      "title": "周易註疏 卷八"
+    },
+    {
+      "key": "KR1a0007_027.txt",
+      "title": "周易註疏 卷八考證"
+    },
+    {
+      "key": "KR1a0007_028.txt",
+      "title": "周易註疏 卷九"
+    },
+    {
+      "key": "KR1a0007_029.txt",
+      "title": "周易註疏 卷九考證"
+    },
+    {
+      "key": "KR1a0007_030.txt",
+      "title": "周易註疏 卷十"
+    },
+    {
+      "key": "KR1a0007_031.txt",
+      "title": "周易註疏 卷十考證"
+    },
+    {
+      "key": "KR1a0007_032.txt",
+      "title": "周易註疏 卷十一"
+    },
+    {
+      "key": "KR1a0007_033.txt",
+      "title": "周易註疏 卷十一考證"
+    },
+    {
+      "key": "KR1a0007_034.txt",
+      "title": "周易註疏 卷十二"
+    },
+    {
+      "key": "KR1a0007_035.txt",
+      "title": "周易註疏 卷十二考證"
+    },
+    {
+      "key": "KR1a0007_036.txt",
+      "title": "周易註疏 卷十三"
+    },
+    {
+      "key": "KR1a0007_037.txt",
+      "title": "周易註疏 卷十三考證"
+    },
+    {
+      "key": "KR1a0007_038.txt",
+      "title": "周易註疏 周易略例周易略例序"
+    },
+    {
+      "key": "KR1a0007_039.txt",
+      "title": "周易註疏 周易略例總目"
+    },
+    {
+      "key": "KR1a0007_040.txt",
+      "title": "周易註疏 周易略例周易略例"
+    },
+    {
+      "key": "KR1a0007_041.txt",
+      "title": "周易註疏 周易略例考證"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "已人工查看上游目录并核对预期篇章数；目录快照与固定提交一并归档。",
+  "known_gaps": [],
+  "domains": [
+    "yijing"
+  ],
+  "global_core": true,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://krx.kanripo.org/edition/CBETA/KR6i0560/",
+    "https://www.hcts.uni-heidelberg.de/en/research/heidelberg-research-architecture/digital-humanities-in-east-asian-studies"
+  ],
+  "rights_verified": true,
+  "attribution": "古籍原著属公有领域；电子文本及编排来源 Kanseki Repository / Christian Wittern 与贡献者；依 CC BY-SA 4.0 保留署名与相同方式共享。",
+  "retrieved_at": "2026-10-14T03:56:53.042622+00:00",
+  "collation_status": "not_collated_against_scans",
+  "catalog_sha256": "cd250c6931048d37b98b5d5a92d393e39b904f0650f2a0818dab59d61a772350",
+  "edition_scope": "四库全书·文渊阁《周易注疏》附考证及略例"
+}

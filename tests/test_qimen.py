@@ -46,13 +46,13 @@ def test_wx_relation():
 
 
 def test_jixing():
-    """六仪击刑：戊落震宫、庚落艮宫。"""
+    """遁甲演义：天盘六甲直符戊临震、庚临艮；不是地盘。"""
     r = analyze_palace_layers(
-        {"palace_name": "震宫", "tian_pan": "乙", "di_pan": "戊",
+        {"palace_name": "震宫", "tian_pan": "戊", "di_pan": "乙", "is_zhifu": True,
          "door": "生门", "star": "天冲", "deity": "太阴"}, [], "")
     assert r["ji_xing"] is True
     r2 = analyze_palace_layers(
-        {"palace_name": "艮宫", "tian_pan": "乙", "di_pan": "庚",
+        {"palace_name": "艮宫", "tian_pan": "庚", "di_pan": "乙", "is_zhifu": True,
          "door": "生门", "star": "天任", "deity": "太阴"}, [], "")
     assert r2["ji_xing"] is True
 
@@ -67,19 +67,20 @@ def test_rumu():
 
 
 def test_qiyi_shengke():
-    """奇仪生克：天盘庚(金)地盘乙(木) 金克木=上克下利客。"""
+    """两干相克只能形成生克记录，不能偷换成九星主客胜负。"""
     r = analyze_palace_layers(
         {"palace_name": "离宫", "tian_pan": "庚", "di_pan": "乙",
          "door": "景门", "star": "天英", "deity": "白虎"}, [], "")
-    assert r["sd_tag"] == "吉客"
+    assert r["sd_tag"] == "上克下"
     assert "上克下" in r["sd_rel"]
+    assert "求测人占先机" not in r["sd_rel"]
 
 
 def test_menpo():
-    """门迫：宫克门（坎宫水 克 景门火？水克火，宫克门=门迫）。"""
+    """遁甲演义的门迫例：休门水临离宫火，门克宫。"""
     r = analyze_palace_layers(
-        {"palace_name": "坎宫", "tian_pan": "甲", "di_pan": "己",
-         "door": "景门", "star": "天英", "deity": "值符"}, [], "")
+        {"palace_name": "离宫", "tian_pan": "甲", "di_pan": "己",
+         "door": "休门", "star": "天英", "deity": "值符"}, [], "")
     assert r["men_po"] is True
 
 

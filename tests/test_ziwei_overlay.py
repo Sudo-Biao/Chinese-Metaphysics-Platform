@@ -148,7 +148,8 @@ def test_decade_lu_jie_ji():
     print(f"  ✓ 大限化禄天同入疾厄(本命忌宫) → 禄解忌 ✓")
     
     warnings_str = " | ".join(record["key_warnings"])
-    assert "禄解" in warnings_str or "转机" in warnings_str
+    assert "落生年忌宫" in warnings_str and "救应尚未核定" in warnings_str
+    assert "转机" not in warnings_str
     print(f"  ✓ 关键警示包含转机: ✓")
     print()
 
@@ -258,14 +259,14 @@ def test_format_output():
         print(f"  ✗ 缺失关键词: {missing}")
         print("--- output ---")
         print(output)
-        return False
+        raise AssertionError(f"叠合飞化输出缺失关键词: {missing}")
     print(f"  ✓ 所有 {len(must_have)} 个关键词都出现")
     print(f"  · 输出长度: {len(output)} chars")
     print()
     print("--- 样例 ---")
     print(output)
     print()
-    return True
+    return None
 
 
 # ─────────────────────────────────────────────────────────────
@@ -316,11 +317,11 @@ def test_context_builder_overlay():
         if idx_overlay >= 0:
             print(f"--- overlay 段 ---")
             print(output[idx_overlay:idx_overlay+2000])
-        return False
+        raise AssertionError(f"context builder 输出缺失关键词: {missing}")
     print(f"  ✓ 所有 {len(must_have)} 个关键词都出现")
     print(f"  · 输出总长度: {len(output)} chars (vs 无 overlay 时 ~5200 chars)")
     print()
-    return True
+    return None
 
 
 # ─────────────────────────────────────────────────────────────
@@ -372,7 +373,8 @@ def test_context_builder_no_overlay():
     
     # 应该没有大限/流年段
     assert "大限盘飞化分析" not in output
-    assert "流年" not in output or "流年" not in output.split("【数据范围】")[0]
+    assert "流年盘飞化分析" not in output
+    assert "流年2026盘飞化分析" not in output
     # 应该有"未调用大限/流年"的提示
     assert "前端未调用" in output
     print(f"  ✓ 无 overlay 时未引入大限/流年段，保持向后兼容 ✓")
@@ -385,8 +387,9 @@ if __name__ == "__main__":
     test_decade_lu_jie_ji()
     test_annual_overlay()
     test_three_plate_concentration()
-    ok6 = test_format_output()
-    ok7 = test_context_builder_overlay()
+    test_format_output()
+    test_context_builder_overlay()
+    ok6 = ok7 = True
     test_context_builder_decade_only()
     test_context_builder_no_overlay()
     print()

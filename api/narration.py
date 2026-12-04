@@ -7,14 +7,15 @@
 """
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from core.narration import (narrate, verify_fidelity, llm_anthropic, build_lexicon,
                             STYLES, DEFAULT_STYLE, collect_facts, collect_facts_multi,
                             guard_metrics, build_export_document)
+from models.common import ContractRouter
 
-router = APIRouter(prefix="/narration", tags=["行文层"])
+router = ContractRouter(prefix="/narration", tags=["行文层"])
 
 # 术语表构建一次，复用（避免每请求重扫常量）
 _LEXICON = build_lexicon()
@@ -32,7 +33,7 @@ class NarrationRequest(BaseModel):
     master_synthesis: Dict[str, Any]
     use_ai: bool = True            # False 则强制确定性拼接
     model: Optional[str] = None    # 覆盖默认行文模型
-    style: str = DEFAULT_STYLE     # 白话 / 半文 / 文言
+    style: str = DEFAULT_STYLE     # 文白对照 / 白话 / 半文 / 文言
 
 
 @router.post("/synthesize", summary="转写 master_synthesis 为行文（护栏强制下游）")
@@ -47,6 +48,7 @@ async def synthesize(req: NarrationRequest):
         "data": {
             "prose": result.get("prose", ""),
             "source": result.get("source"),       # ai | fallback_no_llm | fallback_fidelity
+            "pairs": result.get("pairs", []),
             "style": result.get("style"),
             "fidelity": result.get("fidelity", {"clean": True, "violations": []}),
             "ai_enabled": llm is not None,
@@ -74,6 +76,7 @@ async def synthesize_full(req: FullNarrationRequest):
         "data": {
             "prose": result.get("prose", ""),
             "source": result.get("source"),
+            "pairs": result.get("pairs", []),
             "style": result.get("style"),
             "fidelity": result.get("fidelity", {"clean": True, "violations": []}),
             "ai_enabled": llm is not None,
@@ -109,6 +112,7 @@ async def synthesize_multi(req: MultiNarrationRequest):
         "data": {
             "prose": result.get("prose", ""),
             "source": result.get("source"),
+            "pairs": result.get("pairs", []),
             "style": result.get("style"),
             "fidelity": result.get("fidelity", {"clean": True, "violations": []}),
             "ai_enabled": llm is not None,
@@ -132,7 +136,7 @@ class ExportRequest(BaseModel):
     master_synthesis: Optional[Dict[str, Any]] = None   # 直接给事实
     chart_data: Optional[Dict[str, Any]] = None         # 或给整盘 data
     module: Optional[str] = None                        # 与 chart_data 同传则整盘汇聚
-    styles: Optional[List[str]] = None                  # 要导出的风格，默认全部三档
+    styles: Optional[List[str]] = None                  # 默认文白对照及兼容的三档文风
     use_ai: bool = True
     scope_label: str = "本论"
 
@@ -147,7 +151,7 @@ async def export(req: ExportRequest):
         ms = req.master_synthesis
         scope = req.scope_label
     else:
-        return {"success": False, "error": "需提供 master_synthesis 或 chart_data+module"}
+        raise HTTPException(status_code=422, detail="需提供 master_synthesis 或 chart_data+module")
 
     styles = [s for s in (req.styles or list(STYLES.keys())) if s in STYLES] or [DEFAULT_STYLE]
     llm = llm_anthropic() if req.use_ai else None
@@ -161,7 +165,9 @@ async def export(req: ExportRequest):
         parts[st] = {"source": r.get("source"), "fidelity_clean": r.get("fidelity", {}).get("clean", True)}
         all_clean = all_clean and parts[st]["fidelity_clean"]
 
-    note = "全部风格均通过忠实度护栏。" if all_clean else "注意：部分风格因 AI 越界已退回确定性文本（见各风格 source）。"
+    note = "已检查部分术语、干支和年份；不代表解释语义、文白一致性或传统规则适用性已获验证。" if all_clean else "注意：部分风格未通过格式或忠实度检查，已退回引擎文本（见各风格 source）。"
+    if llm is None:
+        note = "未调用模型，当前各文风均为引擎文本，不是 AI 文言或白话翻译；保留原有判断与边界。"
     doc = build_export_document(ms, narrations, scope_label=scope, fidelity_note=note)
     return {"success": True, "data": {
         "document": doc, "parts": parts, "ai_enabled": llm is not None,

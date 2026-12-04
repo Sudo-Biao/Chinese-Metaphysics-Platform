@@ -1,0 +1,3 @@
+# Optional acquisition tooling only; not needed by the running API.
+# Tested against all eight archived PDFs (1,102 pages) on 2026-11-05.
+pypdf==6.10.0

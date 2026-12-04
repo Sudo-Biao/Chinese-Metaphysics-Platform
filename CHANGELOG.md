@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-05 — 典籍原文、逐问解读与证据回查
+
+相对 [v6.0.0 的线上版本](https://github.com/Sudo-Biao/Chinese-Metaphysics-Platform/commit/e1b96e0193a2aec44929df442924e9a4aba45418)，此次将全本阅读、按问题匹配的原段、独立答文复核和前端回链连在一起。原有排盘模块、账号功能和多模型问答不是此次才引入。见[完整更新说明、数据覆盖与升级步骤](docs/updates/2026-12-05.md)。
+
+---
+
 ## v6.0.0 — 中国术数平台（2026）
 
 > 本次发布将项目正式更名为 **中国术数平台 / Chinese Metaphysics Platform**，

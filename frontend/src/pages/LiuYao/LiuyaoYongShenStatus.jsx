@@ -1,179 +1,86 @@
-/**
- * LiuyaoYongShenStatus.jsx — 用神状态综合评估卡
- *
- * 一目了然看出"用神能否成事"：
- *   - 用神在何爻
- *   - 用神旺/相/休/囚/死
- *   - 用神是否空/破/墓/动
- *   - 原神生扶情况
- *   - 忌神冲克情况
- *   - 总体吉凶分（-5 到 +5）
- *   - 古书断语
- */
 import React from 'react'
 
-const QIN_COLOR = {
-  父母: '#8e44ad', 兄弟: '#e67e22', 子孙: '#27ae60',
-  妻财: '#d4a040', 官鬼: '#c0392b',
-}
-
+/** 展示后端选定的用神和条件分支；页面不重新选爻、计分或编造古书断语。 */
 export default function LiuyaoYongShenStatus({ data }) {
-  if (!data) return null
-  
-  const ta = data.topic_analysis || {}
-  const dr = data.deep_relations || {}
-  const yaos = data.yaos || []
-  const yongShenName = ta.yong_shen_name
-  
-  if (!yongShenName || yongShenName === '世爻' || yongShenName === '应爻') return null
-  
-  // 找用神爻
-  const yongYao = yaos.find(y => y.liu_qin === yongShenName)
-  if (!yongYao) return null
-  
-  // 用神状态
-  const strength = yongYao.strength?.label || '中和'
-  const isKong = yongYao.kong_wang
-  const isChanging = yongYao.is_changing
-  const isStrong = ['旺', '相'].includes(strength)
-  const isWeak = ['休', '囚', '死'].includes(strength)
-  
-  // 原神/忌神状态
-  const yuanLines = dr.key_lines?.['原神_lines'] || []
-  const jiLines = dr.key_lines?.['忌神_lines'] || []
-  
-  const yuanCount = yuanLines.length
-  const jiCount = jiLines.length
-  const yuanStrong = yuanLines.filter(l => ['旺','相'].includes(l.strength?.label)).length
-  const jiStrong = jiLines.filter(l => ['旺','相'].includes(l.strength?.label)).length
-  const yuanChanging = yuanLines.filter(l => l.is_changing).length
-  const jiChanging = jiLines.filter(l => l.is_changing).length
-  
-  // 综合吉凶分（-5 到 +5）
-  let score = 0
-  if (isStrong) score += 2
-  else if (strength === '相') score += 1
-  else if (strength === '休') score -= 0.5
-  else if (strength === '囚') score -= 1
-  else if (strength === '死') score -= 2
-  if (isKong) score -= 1.5
-  if (yuanStrong > 0) score += 1
-  if (yuanChanging > 0) score += 0.5
-  if (jiStrong > 0) score -= 1
-  if (jiChanging > 0) score -= 1
-  // 化爻情况
-  const changingRels = (dr.changing_relations || []).filter(r => r.liu_qin === yongShenName)
-  changingRels.forEach(r => {
-    if (r.relation === '回头生') score += 2
-    else if (r.relation === '回头克') score -= 2
-    else if (r.relation === '化进神') score += 1
-    else if (r.relation === '化退神') score -= 1
-    else if (r.relation === '化空' || r.relation === '化破' || r.relation === '化墓' || r.relation === '化绝') score -= 1
-  })
-  score = Math.max(-5, Math.min(5, score))
-  
-  // 总体评价
-  const scoreColor = score >= 3 ? '#27ae60'
-                   : score >= 1 ? '#16a085'
-                   : score >= -1 ? '#f39c12'
-                   : score >= -3 ? '#e67e22'
-                   : '#c0392b'
-  const scoreLabel = score >= 3 ? '大吉'
-                   : score >= 1 ? '吉'
-                   : score >= -1 ? '中平'
-                   : score >= -3 ? '凶'
-                   : '大凶'
-  
-  // 古书断语
-  const verdict = (() => {
-    if (isKong && isWeak) return '《卜筮正宗》：用神衰空，事难应；真空难起'
-    if (isKong && isStrong) return '《卜筮正宗》：旺空不真空，出旬填实可应'
-    if (isStrong && yuanStrong > 0) return '《增删卜易》：用神旺相又得原神生扶 — 大吉，事必成'
-    if (isWeak && jiStrong > 0) return '《增删卜易》：用神死绝又被忌神克 — 大凶，事难成'
-    if (isStrong && jiCount === 0) return '《增删卜易》：用神旺相无忌神冲克 — 吉，所谋顺遂'
-    if (isWeak && yuanCount === 0) return '《增删卜易》：用神衰无原神生扶 — 力有不逮，须待生扶'
-    if (changingRels.some(r => r.relation === '回头生')) return '《增删卜易》：用神动化回头生 — 大利，事必成'
-    if (changingRels.some(r => r.relation === '回头克')) return '《增删卜易》：用神动化回头克 — 大凶，事必败'
-    return '《卜筮正宗》：用神状态中和，须结合三方四正综合参断'
-  })()
-  
+  const analysis = data?.zonghe_duan
+  if (!analysis?.available) return null
+  const roles = analysis.roles || {}
+  const decision = data.yongshen_judgment?.decision_model || analysis.decision_model || {}
+  const candidates = analysis.yong_candidates || []
   return (
-    <div className="card card-glow" style={{ padding: '0.95rem 1.1rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.7rem' }}>
-        <div className="card-title" style={{ marginBottom: 0 }}>用神状态总评</div>
-        <div style={{
-          padding: '4px 12px', borderRadius: '14px',
-          background: `${scoreColor}22`, border: `1px solid ${scoreColor}66`,
-          fontWeight: 700, fontSize:'var(--text-sm)', color: scoreColor,
-          fontFamily: 'var(--font-serif)',
-        }}>
-          {scoreLabel} {score >= 0 ? '+' : ''}{score.toFixed(1)}
+    <section className="card card-glow" style={{ padding: '0.95rem 1.1rem' }} aria-label="用神条件分析">
+      <div className="card-title">用神 · {analysis.yong_shen}</div>
+      <p style={{ color: 'var(--accent)', fontWeight: 700 }}>
+        {decision.status_label || analysis.conclusion}
+      </p>
+      <p style={{ lineHeight: 1.8 }}>{decision.verdict || analysis.verdict}</p>
+      {(decision.use_root_condition || decision.bridge_paths?.length > 0) && <section aria-label="通关与根气" style={{ marginBlock: '1rem', padding: '1rem', background: 'var(--bg-subtle)', borderRadius: '8px' }}>
+        <h3 style={{ margin: '0 0 0.7rem' }}>通关路径与用神根气</h3>
+        <p>分别核对“生克如何传递”和“用神自身是否有扶助依据”，不把一项成立当成全部成立。</p>
+        {decision.bridge_paths?.map((path, index) => <div key={index} style={{ marginBlock: '0.85rem', lineHeight: 1.8, overflowWrap: 'anywhere' }}>
+          <strong>{path.status_label}</strong>
+          <p aria-label="相生路径">第{path.source_position}爻{path.source_branch} 生 第{path.via_position}爻{path.via_branch} → 生{path.target_hidden ? '伏于第' : '第'}{path.target_position}爻{path.target_branch}</p>
+          {path.resolved ? <p>本层不再把这一路径中的忌神重复计为直接克用；其他来源的克制仍分别保留。</p> : <ul>{path.conditions?.map((condition, i) => <li key={i}>{condition}</li>)}</ul>}
+        </div>)}
+        {decision.use_root_condition && <div>
+          <strong>用神根气 · {decision.use_root_condition.status_label}</strong>
+          <ul>{decision.use_root_condition.basis?.map((basis, i) => <li key={i}>{basis}</li>)}</ul>
+          <p>{decision.use_root_condition.scope}</p>
+        </div>}
+      </section>}
+      {!!decision.current_conditions?.length && <details style={{ marginBottom: '1rem' }}>
+        <summary>当前已见的扶救与转接（{decision.current_conditions.length} 项）</summary>
+        <ul>{decision.current_conditions.map((condition, i) => <li key={i}>{condition}</li>)}</ul>
+      </details>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '0.8rem' }}>
+        {Object.entries(roles).map(([role, state]) => (
+          <div key={role} style={{ background: 'var(--bg-raised)', padding: '0.8rem' }}>
+            <strong>{role}</strong>
+            <p>{state.present ? `${state.hidden ? '伏于第' : '第'}${state.position}爻 · ${state.liu_qin}${state.branch} · ${state.wangshuai || '旺衰待核'}` : '本卦未现，仍核飞伏与日月'}</p>
+            <p>{(state.ws_notes || []).join('、')}</p>
+            <p>{[state.hidden ? '伏神，须核飞神与出伏条件' : state.is_dong ? '发动' : state.present ? '静爻' : '', state.void_status, state.day_clash_status, state.hua].filter(Boolean).join(' · ')}</p>
+            {(decision.effects?.[role] || []).map((effect, i) => (
+              <details key={i} style={{ marginTop: '0.6rem' }}>
+                <summary>{effect.hidden ? '伏于第' : '第'}{effect.position}爻：{effect.status_label}</summary>
+                <ul>{effect.reasons?.map((reason, j) => <li key={j}>{reason}</li>)}</ul>
+              </details>
+            ))}
+          </div>
+        ))}
+      </div>
+      {!!data.line_interactions?.length && <details style={{ marginTop: '1rem' }}>
+        <summary>逐爻生克 · 来源与制约</summary>
+        <p>区分已排出的生克关系与实际能否传递；变爻只回头作用本位，不作为其他爻的生克来源。</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '0.8rem' }}>
+          {data.line_interactions.map(target => <div key={`${target.target_position}-${target.target_hidden}`} style={{ background: 'var(--bg-raised)', padding: '0.8rem', minWidth: 0 }}>
+            <strong>{target.target_hidden ? '伏于第' : '第'}{target.target_position}爻 · {target.target_branch}</strong>
+            {!target.relations?.length && <p>本层未见其他作用爻直接生克；仍结合日月与本爻动化。</p>}
+            {target.relations?.map(row => <details key={`${row.source_position}-${row.relation}`} style={{ marginTop: '0.6rem' }}>
+              <summary>第{row.source_position}爻{row.source_branch} → {target.target_branch} · {row.relation} · {row.status_label}</summary>
+              <p>{row.source_mode} · 本卦爻</p>
+              {!!row.conditions?.length && <ul>{row.conditions.map((condition, i) => <li key={i}>{condition}</li>)}</ul>}
+            </details>)}
+            {target.own_change && <div style={{ marginTop: '0.6rem' }}>
+              <p>本位动化：{target.target_branch} → {target.own_change.branch}；{target.own_change.calendar_notes?.join('、')}</p>
+              {!!target.own_change.pending?.length && <ul>{target.own_change.pending.map((item, i) => <li key={i}>{item}</li>)}</ul>}
+            </div>}
+            {target.progression && <div>
+              <p>{target.progression.status_label}</p>
+              <ul>{target.progression.waiting?.map((item, i) => <li key={i}>{item}</li>)}</ul>
+            </div>}
+          </div>)}
         </div>
-      </div>
-      
-      {/* 用神核心信息 */}
-      <div style={{
-        display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0.4rem 0.85rem',
-        padding: '0.6rem 0.85rem', background: 'var(--bg-raised)',
-        borderRadius: 'var(--r-md)', fontSize: 'var(--text-sm)',
-      }}>
-        <span style={{ color: 'var(--text-muted)' }}>用神</span>
-        <span>
-          <span style={{ color: QIN_COLOR[yongShenName], fontWeight: 700, fontSize:'var(--text-md)' }}>
-            {yongShenName}爻
-          </span>
-          <span style={{ marginLeft: '0.5rem', color: 'var(--accent)', fontFamily: 'var(--font-display)' }}>
-            第{yongYao.position}爻 · {yongYao.branch}({yongYao.element})
-          </span>
-        </span>
-        
-        <span style={{ color: 'var(--text-muted)' }}>旺衰</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <span style={{
-            color: isStrong ? '#e74c3c' : isWeak ? '#7f8c8d' : 'var(--text-secondary)',
-            fontWeight: 700,
-          }}>{strength}</span>
-          {isKong && <span className="badge" style={{ fontSize:'var(--text-2xs)', background: '#e74c3c22', color: '#e74c3c', border: '1px solid #e74c3c55' }}>旬空</span>}
-          {isChanging && <span className="badge" style={{ fontSize:'var(--text-2xs)', background: '#d4a04022', color: '#d4a040', border: '1px solid #d4a04055' }}>发动</span>}
-          {yongYao.is_world && <span className="badge" style={{ fontSize:'var(--text-2xs)', background: '#d4a04022', color: '#d4a040' }}>临世</span>}
-          {yongYao.is_application && <span className="badge" style={{ fontSize:'var(--text-2xs)', background: '#3498db22', color: '#3498db' }}>临应</span>}
-        </span>
-        
-        <span style={{ color: 'var(--text-muted)' }}>原神</span>
-        <span style={{ fontSize:'var(--text-xs)' }}>
-          {yuanCount > 0 ? (
-            <>
-              共 <span style={{ color: '#27ae60', fontWeight: 700 }}>{yuanCount}</span> 爻
-              {yuanStrong > 0 && <span style={{ marginLeft: '0.3rem', color: '#27ae60' }}> · {yuanStrong} 爻旺相生扶 ✓</span>}
-              {yuanChanging > 0 && <span style={{ marginLeft: '0.3rem', color: '#27ae60' }}> · {yuanChanging} 爻发动 ✓</span>}
-              {yuanStrong === 0 && yuanChanging === 0 && <span style={{ marginLeft: '0.3rem', color: 'var(--text-muted)' }}> · 衰静无力</span>}
-            </>
-          ) : <span style={{ color: '#e74c3c' }}>原神不上卦，须看伏神</span>}
-        </span>
-        
-        <span style={{ color: 'var(--text-muted)' }}>忌神</span>
-        <span style={{ fontSize:'var(--text-xs)' }}>
-          {jiCount > 0 ? (
-            <>
-              共 <span style={{ color: '#e74c3c', fontWeight: 700 }}>{jiCount}</span> 爻
-              {jiStrong > 0 && <span style={{ marginLeft: '0.3rem', color: '#e74c3c' }}> · {jiStrong} 爻旺相 ⚠</span>}
-              {jiChanging > 0 && <span style={{ marginLeft: '0.3rem', color: '#e74c3c' }}> · {jiChanging} 爻发动 ⚠</span>}
-              {jiStrong === 0 && jiChanging === 0 && <span style={{ marginLeft: '0.3rem', color: '#27ae60' }}> · 衰静无力 ✓</span>}
-            </>
-          ) : <span style={{ color: '#27ae60' }}>忌神不显，无冲克之虞 ✓</span>}
-        </span>
-      </div>
-      
-      {/* 古书断语 */}
-      <div style={{
-        marginTop: '0.7rem', padding: '0.55rem 0.8rem',
-        background: `${scoreColor}0c`, borderLeft: `3px solid ${scoreColor}`,
-        borderRadius: 'var(--r-sm)',
-        fontSize: 'var(--text-sm)', fontFamily: 'var(--font-serif)',
-        color: 'var(--text-secondary)', lineHeight: 1.7,
-      }}>
-        {verdict}
-      </div>
-    </div>
+        <p>以上是传统方法的条件核对，解除一项限制不等于事情已经成功。</p>
+      </details>}
+      {candidates.length > 1 && <details>
+        <summary>全部用神候选（{candidates.length} 爻）</summary>
+        <p>{analysis.selection_policy}</p>
+        {candidates.map((c, i) => <p key={i}>第{c.position}爻 · {c.branch} · {c.wangshuai} · {c.effect?.status_label}</p>)}
+      </details>}
+      {(decision.waiting_conditions?.length > 0 || decision.unresolved_conditions?.length > 0) && <details open>
+        <summary>待满足与待核条件</summary>
+        <ul>{[...(decision.waiting_conditions || []), ...(decision.unresolved_conditions || [])].map((t, i) => <li key={i}>{t}</li>)}</ul>
+      </details>}
+    </section>
   )
 }

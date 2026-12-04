@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "source_id": "yangzhai-sanyao-qianlong",
+  "file_key": "volume-1",
+  "run_id": "rapidocr-v6-20261105",
+  "title": "阳宅三要四卷",
+  "label": "第一册",
+  "edition_label": "诸暨图书馆藏清乾隆刻本，两册",
+  "source_sha256": "7ca91c28ad18862f0a4fe93c644d8af5da28d2e6bcb10376dc19b9d912af1359",
+  "ocr_manifest_sha256": "6b8b72ece35e15646fbd972cbcdbdb9a855e46e57be1dd5fa6ebf978247165bf",
+  "page_count": 176,
+  "characters": 20877,
+  "low_score_blocks": 724,
+  "empty_detection_pages": [],
+  "created_at": "2026-11-05T11:06:53.022396+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "31dc9b8f697d8871eddafe2e8ee202772d86c1c897d9a418f073d25a6855ea4a",
+    "pages.json": "2a4c378509a13fd2403b2353a0e4919ca87019e6ded40cf64c79536cd88e9408"
+  }
+}

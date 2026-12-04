@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "source_id": "yuanhai-ziping-1926",
+  "file_key": "volume-2",
+  "run_id": "rapidocr-v6-20261105",
+  "title": "渊海子平·子平真诠",
+  "label": "合刊第二册（子平真诠，正文从 PDF 第14页起）",
+  "edition_label": "1926 年文明书局，秦慎安校勘，国图藏合刊两册",
+  "source_sha256": "b1ac0a7dd4dc260647b65bd9338ad815fc0855d78e0ea01ed428237b28eb61c8",
+  "ocr_manifest_sha256": "cea176f0d71930bdb7875dcb8321acf0adb6b0cb861501814341d0f4c93c7463",
+  "page_count": 75,
+  "characters": 21285,
+  "low_score_blocks": 180,
+  "empty_detection_pages": [
+    1
+  ],
+  "created_at": "2026-11-05T10:43:30.889233+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "11fb52cb0d036315913c9a2aa096e9edb7be4d7be4c39e0055830146f8201815",
+    "pages.json": "3da70eb7e5e1d09e87e2bf7b5eb37c248b67240ece69bfc36b1ae14fdef3711d"
+  }
+}

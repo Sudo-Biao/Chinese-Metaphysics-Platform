@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-02",
+  "policy": "据天津图书馆藏埽叶山房合刊逐列目视转录；分行用于表示问答或表项，非原刻标点。只核此两处，不是全卷校勘或专家审定。",
+  "sections": [
+    {
+      "id": "bazhai-ming-shan-dialogue", "source_id": "bazhai-mingjing-saoye-nlc", "file_key": "book-8", "work_id": "bazhai-mingjing",
+      "title": "八宅明镜", "chapter": "卷下·从命从山与屋基难更二问（编辑定位名）", "modules": ["fengshui"],
+      "pdf_pages": [38], "printed_leaves": ["卷下三七"], "source_sha256": "f7e47808a12c29a2468f4adfdb86d4fe4a9be09bc4cce1592dd0c102b3228694",
+      "section_complete": false, "bounded_unit": "dialogue", "scope_label": "影印逐列核对的两组连续问答，非完整篇卷",
+      "attribution": "天津图书馆藏；上海埽叶山房刻本，版心乐真堂；合刊第八册。本项目据影印核录。",
+      "boundary": "PDF38右半叶从或人问曰起，前不接上一题结句；连录师答、又问与第二答，至亦可止。下一题通天照水经遥鞭断宅歌另起，不并入。",
+      "topics": [],
+      "variant_notes": [{"location":"第二问及第二答","this_witness":"又問屋基、如艮山坤向大廳星子、其本山廳屋","comparison":"影印中星与同页的屋字字形有别。","decision":"据印字分录；星子一词释义待校，不擅改为屋子，不凭该词立论。"}],
+      "text": "或人問曰棄命從山修造何如。師曰宅可改而命不可改。則當從命爲吉。\n又問屋基難更山向。求何解法。師曰如艮山坤向大廳星子東命宅主不利。可於左廂傍廳小屋居之吉。或添造左廊吉而東命宅主大利。其本山廳屋宜西命子孫居之另添神堂厠磨吉。否則與弟姪合命者居之。或租與人居住各行後門。或空間爲客座而自不安牀亦可。"
+    },
+    {
+      "id": "bazhai-four-star-headwords", "source_id": "bazhai-mingjing-saoye-nlc", "file_key": "book-7", "work_id": "bazhai-mingjing",
+      "title": "八宅明镜", "chapter": "卷上·四吉星方（四项大字题）", "modules": ["fengshui"],
+      "pdf_pages": [44], "printed_leaves": ["卷上三四"], "source_sha256": "347281dba5998391b59138cbf45224e0df30f41d9eda2767f9d54f5ccb3f8315",
+      "section_complete": false, "bounded_unit": "table_headwords", "scope_label": "影印表头及四项大字题，非连续整段；小字另列",
+      "attribution": "天津图书馆藏；上海埽叶山房刻本，版心乐真堂；合刊第七册。本项目据影印核录。",
+      "boundary": "PDF44右半叶，取四吉星方栏题与四项大字题。各项间有小字，分行不代表连续散文。下列四凶星方与作竈求財法均不并入。只可核对此表题名，不作布局、求财或应期证据。",
+      "topics": [],
+      "text": "四吉星方\n生氣貪狼木\n天醫巨門土\n延年武曲金\n伏位輔弼無專主"
+    }
+  ]
+}

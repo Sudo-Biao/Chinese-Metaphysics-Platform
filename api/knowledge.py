@@ -4,12 +4,26 @@ api/knowledge.py
 FastAPI router for the knowledge base API.
 """
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import FileResponse, Response
 from typing import Optional
 from pydantic import BaseModel
-from models.common import ApiResponse
+from models.common import ApiResponse, ContractRouter
 from knowledge.manager import knowledge_manager
+from pathlib import Path
+import json
 
-router = APIRouter(prefix="/knowledge", tags=["知识库"])
+router = ContractRouter(prefix="/knowledge", tags=["知识库"])
+
+_CORPUS_DATABASE = (
+    Path(__file__).resolve().parents[1] / "knowledge" / "corpus" / "data" / "classics.sqlite3"
+)
+
+
+def _corpus_db():
+    from knowledge.corpus.database import CorpusDatabase
+    if not _CORPUS_DATABASE.exists():
+        raise HTTPException(status_code=503, detail="版本化古籍语料库尚未构建")
+    return CorpusDatabase(_CORPUS_DATABASE)
 
 
 class SearchRequest(BaseModel):
@@ -190,6 +204,298 @@ async def classical_24mountains():
         return ApiResponse(success=True, data=TWENTY_FOUR_MOUNTAINS)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ═══════════════════════════════════════════════════════════
+# 版本化古籍语料库与规则证据图谱
+# ═══════════════════════════════════════════════════════════
+
+@router.get("/corpus/stats", summary="古籍语料库统计")
+async def corpus_stats():
+    db = _corpus_db()
+    return ApiResponse(success=True, data=db.stats(), message="版本化语料库统计")
+
+
+@router.get("/corpus/catalog", summary="古籍书目、版本与收录状态")
+async def corpus_catalog(domain: Optional[str] = Query(None, description="模块领域")):
+    db = _corpus_db()
+    return ApiResponse(success=True, data=db.catalog(domain=domain))
+
+
+@router.get("/corpus/books", summary="完整典籍目录与缺卷状态")
+async def corpus_books(domain: Optional[str] = Query(None)):
+    from knowledge.corpus.book_library import BookLibrary
+    return ApiResponse(success=True, data=BookLibrary(_CORPUS_DATABASE).books(domain))
+
+
+@router.get("/corpus/book-coverage", summary="各模块完整典籍支撑核验")
+async def corpus_book_coverage():
+    from knowledge.corpus.book_library import BookLibrary
+    return ApiResponse(success=True, data=BookLibrary(_CORPUS_DATABASE).coverage())
+
+
+@router.get("/corpus/scans", summary="公开影印底本与归档、转录状态")
+def corpus_scans(domain: Optional[str] = Query(None)):
+    from knowledge.corpus.scan_library import ScanLibrary
+    return ApiResponse(success=True, data=ScanLibrary().catalog(domain))
+
+
+@router.get("/corpus/reviewed-sections", summary="影印逐列复核篇章；不计为全书校勘")
+def corpus_reviewed_sections():
+    from knowledge.corpus.reviewed_sections import catalog
+    value = catalog()
+    return ApiResponse(success=True, data={"policy": value["policy"], "items": [
+        {k: section[k] for k in ("id", "title", "chapter", "pdf_pages", "work_id")}
+        for section in value["sections"]]})
+
+
+@router.get("/corpus/reviewed-sections/{section_id}", summary="完整校录篇章及影印页定位")
+def corpus_reviewed_section(section_id: str):
+    from knowledge.corpus.reviewed_sections import checked_section
+    try:
+        return ApiResponse(success=True, data=checked_section(section_id))
+    except KeyError:
+        raise HTTPException(status_code=404, detail="未登记此篇章") from None
+    except (OSError, ValueError):
+        raise HTTPException(status_code=409, detail="篇章或底本校验未通过，暂停引用") from None
+
+
+@router.get("/corpus/scans/{source_id}/files/{file_key}", response_model=None, response_class=FileResponse,
+            responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}},
+            summary="下载已校验归档的完整影印文件")
+async def corpus_scan_file(source_id: str, file_key: str):
+    from knowledge.corpus.scan_library import ScanLibrary
+    library = ScanLibrary()
+    source = next((s for s in library.catalog(include_ocr=False) if s["id"] == source_id), None)
+    file = next((f for f in source["files"] if f["key"] == file_key), None) if source else None
+    if not file or not file["local_verified"]:
+        raise HTTPException(status_code=404, detail="此影印文件尚未归档或校验未通过")
+    return FileResponse(library.file_path(source_id, file_key), media_type="application/pdf",
+                        filename=f"{source_id}-{file_key}.pdf", headers={"X-Content-Type-Options": "nosniff"})
+
+
+def _ocr_file(source_id, file_key):
+    from knowledge.corpus.scan_library import ScanLibrary
+    source = next((s for s in ScanLibrary().catalog(include_ocr=False) if s["id"] == source_id), None)
+    file = next((f for f in source["files"] if f["key"] == file_key), None) if source else None
+    if not file or not file["local_verified"]:
+        raise HTTPException(status_code=404, detail="对应的影印原件未归档或已变更")
+    return file
+
+
+@router.get("/corpus/scans/{source_id}/files/{file_key}/ocr/{run_id}/pages/{page}",
+            summary="逐页读取待校 OCR 初稿，不用于原典证据检索")
+async def corpus_ocr_page(source_id: str, file_key: str, run_id: str, page: int):
+    from knowledge.corpus.ocr_drafts import OCRDraftLibrary
+    file = _ocr_file(source_id, file_key)
+    try:
+        return ApiResponse(success=True, data=OCRDraftLibrary().page(source_id, file, run_id, page))
+    except (OSError, ValueError, TypeError):
+        raise HTTPException(status_code=404, detail="该转录页未完成或完整性校验失败")
+
+
+@router.get("/corpus/scans/{source_id}/files/{file_key}/ocr/{run_id}/pages/{page}/image",
+            responses={200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}},
+            response_model=None, response_class=FileResponse, summary="读取待校转录页对应的影印对照图")
+async def corpus_ocr_image(source_id: str, file_key: str, run_id: str, page: int):
+    from knowledge.corpus.ocr_drafts import OCRDraftLibrary
+    file = _ocr_file(source_id, file_key)
+    try:
+        path = OCRDraftLibrary().image_path(source_id, file, run_id, page)
+        return FileResponse(path, media_type="image/png", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+    except (OSError, ValueError, TypeError):
+        raise HTTPException(status_code=404, detail="对应影印图未完成或完整性校验失败")
+
+
+@router.get("/corpus/module-support/{module_id}", summary="模块全书依据及未补齐的实际引用专书")
+async def corpus_module_support(module_id: str):
+    from knowledge.corpus.book_library import BookLibrary
+    result = BookLibrary(_CORPUS_DATABASE).module_support(module_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="未知功能模块")
+    return ApiResponse(success=True, data=result)
+
+
+@router.get("/corpus/scans/{source_id}/files/{file_key}/ocr/{run_id}/text",
+            summary="逐页阅读整册转录文本（未校勘，不混入原典证据）")
+def corpus_transcription_text(source_id: str, file_key: str, run_id: str, page: int = Query(1, ge=1)):
+    from knowledge.corpus.transcription_text import TranscriptionTextLibrary
+    file = _ocr_file(source_id, file_key)
+    try:
+        return ApiResponse(success=True, data=TranscriptionTextLibrary().page(source_id, file, run_id, page))
+    except (OSError, ValueError, TypeError, KeyError):
+        raise HTTPException(status_code=404, detail="整册文本未导出或文件校验失败")
+
+
+@router.get("/corpus/scans/{source_id}/files/{file_key}/ocr/{run_id}/text/search",
+            summary="独立检索未校勘的整册转录文本")
+def corpus_transcription_search(source_id: str, file_key: str, run_id: str,
+                               keyword: str = Query(..., min_length=1, max_length=100),
+                               offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=50)):
+    from knowledge.corpus.transcription_text import TranscriptionTextLibrary
+    file = _ocr_file(source_id, file_key)
+    if not keyword.strip():
+        raise HTTPException(status_code=422, detail="请输入要查找的原字词")
+    try:
+        return ApiResponse(success=True, data=TranscriptionTextLibrary().search(source_id, file, run_id, keyword, offset, limit))
+    except (OSError, ValueError, TypeError, KeyError):
+        raise HTTPException(status_code=404, detail="整册文本未导出或文件校验失败")
+
+
+@router.get("/corpus/scans/{source_id}/files/{file_key}/ocr/{run_id}/text/download",
+            responses={200: {"content": {"text/plain": {"schema": {"type": "string"}}}}},
+            response_model=None, response_class=FileResponse, summary="下载已生成的 UTF-8 整册 TXT")
+def corpus_transcription_download(source_id: str, file_key: str, run_id: str):
+    from knowledge.corpus.transcription_text import TranscriptionTextLibrary
+    file = _ocr_file(source_id, file_key)
+    try:
+        path = TranscriptionTextLibrary().download_path(source_id, file, run_id)
+        return FileResponse(path, media_type="text/plain; charset=utf-8", filename=f"{source_id}-{file_key}-draft.txt",
+                            headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+    except (OSError, ValueError, TypeError, KeyError):
+        raise HTTPException(status_code=404, detail="整册文本未导出或文件校验失败")
+
+
+def _research_call(method, *args):
+    from knowledge.corpus.research_library import ResearchTextLibrary
+    try:
+        return getattr(ResearchTextLibrary(), method)(*args)
+    except (KeyError, FileNotFoundError):
+        raise HTTPException(status_code=404, detail="补证文本尚未归档或编号不存在") from None
+    except (OSError, ValueError):
+        raise HTTPException(status_code=409, detail="待校文本的完整性或阅读范围检查未通过，请重新载入；未用其他版本替代") from None
+
+
+@router.get("/corpus/portable-texts", summary="发行包内的纯文字待校目录")
+def portable_text_catalog():
+    from knowledge.corpus.portable_texts import catalog
+    return ApiResponse(data=[{k: item[k] for k in ("id", "kind", "title", "label")} for item in catalog()])
+
+
+@router.get("/corpus/portable-texts/{item_id}", summary="阅读或下载纯文字待校本，不参与推理")
+def portable_text_read(item_id: str, download: bool = False):
+    from knowledge.corpus.portable_texts import read
+    try:
+        result = read(item_id, download)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="未登记的文本") from None
+    except (OSError, ValueError):
+        raise HTTPException(status_code=409, detail="文字完整性检查未通过") from None
+    if download:
+        return Response(content=result, media_type="text/plain; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="{item_id}.txt"',
+                                 "X-Content-Type-Options": "nosniff"})
+    return ApiResponse(data=result)
+
+
+@router.get("/corpus/research-texts", summary="补证待校文本目录，与正式书库隔离")
+def research_text_catalog():
+    return ApiResponse(data=_research_call("catalog"))
+
+
+@router.get("/corpus/research-texts/{source_id}", summary="待校文本固定版本、目录与阅读边界")
+def research_text_metadata(source_id: str):
+    return ApiResponse(data=_research_call("metadata", source_id))
+
+
+@router.get("/corpus/research-texts/{source_id}/text", summary="连续阅读待校文本，不改原字")
+def research_text_page(source_id: str, offset: int = Query(0, ge=0), limit: int = Query(6000, ge=1, le=12000)):
+    return ApiResponse(data=_research_call("page", source_id, offset, limit))
+
+
+@router.get("/corpus/research-texts/{source_id}/search", summary="逐字检索待校文本，不作为 AI 证据")
+def research_text_search(source_id: str, keyword: str = Query(..., min_length=1, max_length=80), offset: int = Query(0, ge=0)):
+    return ApiResponse(data=_research_call("search", source_id, keyword, offset))
+
+
+@router.get("/corpus/research-texts/{source_id}/download", response_model=None, response_class=Response,
+            responses={200: {"content": {"text/plain": {"schema": {"type": "string"}}}}}, summary="下载经摘要核对的待校 TXT")
+def research_text_download(source_id: str):
+    info, data = _research_call("download", source_id)
+    return Response(data, media_type="text/plain; charset=utf-8", headers={
+        "Content-Disposition": f'attachment; filename="{info["id"]}-awaiting-collation.txt"',
+        "X-Text-SHA256": info["text_sha256"], "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/corpus/book-search", summary="检索整本典籍并提供整卷阅读位置")
+async def corpus_book_search(keyword: str = Query(..., min_length=1, max_length=500),
+                            domain: Optional[str] = Query(None), limit: int = Query(10, ge=1, le=30)):
+    from knowledge.corpus.book_library import BookLibrary
+    from knowledge.corpus.retrieval import _query_terms
+    return ApiResponse(success=True, data=BookLibrary(_CORPUS_DATABASE).search(
+        _query_terms(keyword), domain=domain or None, limit=limit))
+
+
+@router.get("/corpus/books/{edition_id}/units/{unit_key}", summary="按原书顺序阅读整卷，分页不丢字")
+async def corpus_book_unit(edition_id: str, unit_key: str,
+                           offset: int = Query(0, ge=0), limit: int = Query(12000, ge=1, le=30000)):
+    from knowledge.corpus.book_library import BookLibrary
+    try:
+        result = BookLibrary(_CORPUS_DATABASE).unit(edition_id, unit_key, offset, limit)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=409, detail="正文完整性检查未通过，已停止展示；请核对登记底本后重试") from None
+    if result is None:
+        raise HTTPException(status_code=404, detail="此篇正文尚未入库")
+    return ApiResponse(success=True, data=result)
+
+
+@router.get("/corpus/search", summary="检索带版本与来源状态的古籍原文")
+async def corpus_search(
+    keyword: str = Query(..., min_length=1, description="原文关键词或问题"),
+    domain: Optional[str] = Query(None, description="qimen/bazi/liuyao/ziwei/fengshui/date"),
+    limit: int = Query(10, ge=1, le=50),
+):
+    from knowledge.corpus.retrieval import CorpusEvidenceRetriever
+    rows = CorpusEvidenceRetriever(_CORPUS_DATABASE).search(
+        keyword, domain=domain, top_k=limit
+    )
+    return ApiResponse(success=True, data=rows, message=f"找到 {len(rows)} 段可追溯原文")
+
+
+@router.get("/corpus/passages/{passage_id}", summary="原文段落与相邻上下文")
+async def corpus_passage(
+    passage_id: int, window: int = Query(1, ge=0, le=5)
+):
+    result = _corpus_db().passage_context(passage_id, window=window)
+    if result is None:
+        raise HTTPException(status_code=404, detail="未找到原文段落")
+    return ApiResponse(success=True, data=result)
+
+
+@router.get("/corpus/rules", summary="条件化规则及实现状态")
+async def corpus_rules(
+    domain: Optional[str] = Query(None),
+    implementation_status: Optional[str] = Query(None),
+):
+    return ApiResponse(
+        success=True,
+        data=_corpus_db().list_rules(
+            domain=domain, implementation_status=implementation_status
+        ),
+    )
+
+
+@router.get("/corpus/rules/{rule_id}", summary="规则前提、例外与逐条原文证据")
+async def corpus_rule(rule_id: str):
+    result = _corpus_db().rule_evidence(rule_id)
+    if result:
+        from knowledge.corpus.book_library import BookLibrary
+        from knowledge.corpus.rule_locator import RuleBookLocator
+        locator = RuleBookLocator(BookLibrary(_CORPUS_DATABASE))
+        for witness in result["evidence"]:
+            witness["whole_book_comparison"] = locator.locate(witness)
+    if result is None:
+        raise HTTPException(status_code=404, detail="未找到规则")
+    return ApiResponse(success=True, data=result)
+
+
+@router.get("/corpus/model-audit", summary="各功能模块简化模型审计")
+async def corpus_model_audit():
+    audit_path = _CORPUS_DATABASE.parent.parent / "model_audit.json"
+    return ApiResponse(
+        success=True,
+        data=json.loads(audit_path.read_text(encoding="utf-8")),
+    )
 
 
 # ═══════════════════════════════════════════════════════════
@@ -654,7 +960,7 @@ async def foundations_ganzhi_calendar():
     from knowledge.foundations import GANZHI_JINIAN
     return ApiResponse(success=True, data=GANZHI_JINIAN)
 
-@router.get("/classical/bazi-gejv", summary="八字格局完整体系（《子平真诠》）")
+@router.get("/classical/bazi-gejv-full", summary="八字格局与调候完整体系（《子平真诠》《穷通宝鉴》整理）")
 async def classical_bazi_gejv():
     from knowledge.bazi_classical import BAZI_GEJV_COMPLETE, QIONGTONG_TIAHOU
     return ApiResponse(success=True, data={"gejv": BAZI_GEJV_COMPLETE, "tiahou": QIONGTONG_TIAHOU})

@@ -5,7 +5,7 @@ from core.ziwei.synthesis import synthesize_mingge
 
 
 def _chart(p=None):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     body = {"year": 1985, "month": 10, "day": 1, "hour": 14, "gender": "female", "is_lunar": False}
@@ -31,8 +31,12 @@ def test_factors_attributed():
 def test_composite():
     s = synthesize_mingge(_chart())
     assert s["composite_label"] in (
-        "命格上乘", "命格中上", "命格中平", "命格偏弱", "命格受损")
+        "命格条件相参", "现有条件偏利（待完备）",
+        "现有条件偏阻（待救应）", "证据不足")
     assert "→" in s["chain_text"] and "⟹" in s["chain_text"]
+    assert s["classical_grade_status"] == "undetermined"
+    assert s["diagnostic_score"] == s["composite_score"]
+    assert "ziwei-quanshu-sanfang-grade" in s["decision_model"]["rule_ids"]
 
 
 def test_in_api():

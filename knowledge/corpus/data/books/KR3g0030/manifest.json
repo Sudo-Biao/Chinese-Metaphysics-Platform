@@ -1,0 +1,43 @@
+{
+  "edition_id": "jingshi-yizhuan-kanripo-kr3g0030",
+  "repository": "https://github.com/kanripo/KR3g0030",
+  "source_revision": "42da545025dbfb453cc7503a5e9793d3a3a09377",
+  "expected_units": [
+    {
+      "key": "KR3g0030_000.txt",
+      "title": "京氏易傳 0"
+    },
+    {
+      "key": "KR3g0030_001.txt",
+      "title": "京氏易傳 1"
+    },
+    {
+      "key": "KR3g0030_002.txt",
+      "title": "京氏易傳 2"
+    },
+    {
+      "key": "KR3g0030_003.txt",
+      "title": "京氏易傳 3"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "已人工查看上游目录并核对预期篇章数；目录快照与固定提交一并归档。",
+  "known_gaps": [],
+  "domains": [
+    "liuyao",
+    "yijing"
+  ],
+  "global_core": false,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://krx.kanripo.org/edition/CBETA/KR6i0560/",
+    "https://www.hcts.uni-heidelberg.de/en/research/heidelberg-research-architecture/digital-humanities-in-east-asian-studies"
+  ],
+  "rights_verified": true,
+  "attribution": "古籍原著属公有领域；电子文本及编排来源 Kanseki Repository / Christian Wittern 与贡献者；依 CC BY-SA 4.0 保留署名与相同方式共享。",
+  "retrieved_at": "2026-10-14T03:56:54.228987+00:00",
+  "collation_status": "not_collated_against_scans",
+  "catalog_sha256": "a4be8284a87fcac189b6fb265ad0f116bd2c2543b8261efc929ea459f24720e2",
+  "edition_scope": "四部丛刊，卷首及三卷"
+}

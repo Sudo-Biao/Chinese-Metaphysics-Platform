@@ -15,9 +15,12 @@ from core.bazi.forecaster import calculate_dayun, calculate_liunian
 
 
 def build_current_fortune(chart: Dict[str, Any], gender: str,
-                          birth_year: int, current_year: int = 2026) -> Dict[str, Any]:
+                          birth_year: int, current_year: Optional[int] = None) -> Dict[str, Any]:
     if not birth_year:
         return {"available": False}
+    if current_year is None:
+        from datetime import datetime
+        current_year = datetime.now().year
 
     try:
         dayun = calculate_dayun(chart, gender, birth_year) or []
@@ -36,14 +39,14 @@ def build_current_fortune(chart: Dict[str, Any], gender: str,
             cur_dy = d
             break
     if cur_dy is None:
-        # 未交运（幼年）或超出排运：取第一/末运
-        cur_dy = dayun[0] if current_year < dayun[0].get("start_year", 0) else dayun[-1]
         pre_yun = current_year < dayun[0].get("start_year", 0)
+        time_status = 'before_first_period' if pre_yun else 'outside_calculated_periods'
     else:
         pre_yun = False
+        time_status = 'within_year_window'
 
     # 当年流年
-    cur_ln = next((l for l in liunian if l.get("year") == current_year), liunian[0] if liunian else None)
+    cur_ln = next((l for l in liunian if l.get("year") == current_year), None)
 
     # 岁运组合（当前大运 × 当年流年）
     suiyun = None
@@ -57,7 +60,8 @@ def build_current_fortune(chart: Dict[str, Any], gender: str,
 
     # 近年运势（今年起 5 年）
     recent = [{"year": l.get("year"), "ganzhi": f"{l.get('tiangan','')}{l.get('dizhi','')}",
-               "quality": l.get("quality", ""), "shishen": l.get("shishen_gan", "")}
+               "quality": l.get("quality", ""), "shishen": l.get("shishen_gan", ""),
+               "transit_decision": l.get("transit_decision", {})}
               for l in liunian[:5]]
 
     # 当前大运十神吉凶（与命局用神比对）
@@ -65,13 +69,13 @@ def build_current_fortune(chart: Dict[str, Any], gender: str,
                "己": "土", "庚": "金", "辛": "金", "壬": "水", "癸": "水"}
     yong_wx = (chart.get("yong_shen", {}) or {}).get("yong_shen_wx", "")
     ji_wx = (chart.get("yong_shen", {}) or {}).get("ji_shen_wx", "")
-    dy_wx = _GAN_WX.get(cur_dy.get("tiangan", ""), "")
+    dy_wx = _GAN_WX.get((cur_dy or {}).get("tiangan", ""), "")
     dy_help = None
     if yong_wx and dy_wx:
         if dy_wx == yong_wx:
-            dy_help = "扶用"
+            dy_help = "运干与所列用神同五行，须合成败救应"
         elif dy_wx == ji_wx:
-            dy_help = "助忌"
+            dy_help = "运干与所列忌神同五行，须合制化救应"
         else:
             dy_help = "中性"
 
@@ -85,19 +89,31 @@ def build_current_fortune(chart: Dict[str, Any], gender: str,
         "available": True,
         "current_year": current_year,
         "pre_yun": pre_yun,
+        "time_status": time_status,
+        "time_status_label": {'before_first_period':'尚未进入首步大运', 'outside_calculated_periods':'超出已排大运范围',
+                              'within_year_window':'按交运年份窗口定位，交运当年须核具体交运时刻'}[time_status],
+        "next_dayun": dayun[0] if pre_yun else None,
+        # Only the fields needed for the natal result's timeline. Do not copy
+        # ten full interaction graphs into every AI / chart payload.
+        "periods": [{k: d[k] for k in ("tiangan","dizhi","start_year","end_year","start_age","dm_shishen") if k in d}
+                    for d in dayun],
         "current_dayun": {
             "ganzhi": f"{cur_dy.get('tiangan','')}{cur_dy.get('dizhi','')}",
             "tiangan": cur_dy.get("tiangan", ""), "dizhi": cur_dy.get("dizhi", ""),
             "start_age": cur_dy.get("start_age", ""), "end_age": cur_dy.get("end_age", ""),
             "start_year": cur_dy.get("start_year", ""), "end_year": cur_dy.get("end_year", ""),
             "shishen": cur_dy.get("dm_shishen", ""), "quality": cur_dy.get("quality", ""),
+            "transit_decision": cur_dy.get("transit_decision", {}),
+            "interactions": cur_dy.get('interactions', {}),
             "help": dy_help, "warning": cur_dy.get("warning", ""),
-        },
+        } if cur_dy else None,
         "current_liunian": {
             "year": cur_ln.get("year") if cur_ln else current_year,
             "ganzhi": f"{cur_ln.get('tiangan','')}{cur_ln.get('dizhi','')}" if cur_ln else "",
             "shishen": cur_ln.get("shishen_gan", "") if cur_ln else "",
             "quality": cur_ln.get("quality", "") if cur_ln else "",
+            "transit_decision": cur_ln.get("transit_decision", {}) if cur_ln else {},
+            "interactions": cur_ln.get('interactions', {}) if cur_ln else {},
             "summary": cur_ln.get("summary", "") if cur_ln else "",
         } if cur_ln else None,
         "suiyun": suiyun,

@@ -24,104 +24,40 @@ from core.constants import DIZHI_INDEX, TIANGAN_INDEX, TIANGAN_WUXING, DIZHI_WUX
 
 TWELVE_OFFICERS = ["建", "除", "满", "平", "定", "执", "破", "危", "成", "收", "开", "闭"]
 
-OFFICER_DATA: Dict[str, Dict[str, Any]] = {
-    "建": {
-        "nature": "吉凶互见",
-        "color": "#f39c12",
-        "general": "建日主大事开始，有领导力和开拓精神，但也有争讼之象",
-        "suitable": ["祭祀", "出行（短途）", "开业（需配吉星）", "求职", "动土（不宜挖掘）"],
-        "avoid": ["婚嫁", "入宅", "开仓", "手术"],
-        "detail": "建日如建国奠基，主新开端。利启动新事业，但忌婚嫁入宅，有争竞之象。配吉神则诸事顺遂。",
-    },
-    "除": {
-        "nature": "大吉",
-        "color": "#27ae60",
-        "general": "除日主扫除旧秽，万事更新，大利诸事",
-        "suitable": ["婚嫁", "入宅", "动土", "签约", "求医", "沐浴", "修造", "开业"],
-        "avoid": ["祭祀（不利鬼神）"],
-        "detail": "除日如扫除污秽，主洁净更新。为十二建除中大吉之日，百事皆可为，尤利婚嫁入宅。",
-    },
-    "满": {
-        "nature": "小吉",
-        "color": "#3498db",
-        "general": "满日主丰盈满足，利收获储藏，但忌轻举妄动",
-        "suitable": ["收获", "入库", "储藏", "婚嫁（部分）", "开仓"],
-        "avoid": ["出行（易受阻）", "官司（满而溢则破）", "动土"],
-        "detail": "满日如杯满盈溢，利守成收藏。婚嫁可用，但宜静不宜动。出行、争讼皆不宜。",
-    },
-    "平": {
-        "nature": "中平",
-        "color": "#95a5a6",
-        "general": "平日主平稳中庸，无大吉凶，百事平顺",
-        "suitable": ["日常事务", "出行", "祭祀", "修缮（小项目）"],
-        "avoid": ["大事决策", "婚嫁（平淡）", "投资"],
-        "detail": "平日不偏不倚，主平稳。适合处理日常事务，但不宜谋划重大事项，吉凶都不明显。",
-    },
-    "定": {
-        "nature": "大吉",
-        "color": "#27ae60",
-        "general": "定日主坚定稳固，万事有决断，大利婚嫁签约",
-        "suitable": ["婚嫁", "签约", "开业", "入宅", "立约定盟", "祭祀"],
-        "avoid": ["官司诉讼（定则难变）", "出行（动中有定）"],
-        "detail": "定日如山岳稳固，百事皆有定局。最宜婚嫁签约，有一锤定音之效。官司忌用，因难以变动。",
-    },
-    "执": {
-        "nature": "凶",
-        "color": "#e67e22",
-        "general": "执日主执行、抓捕，有强制性，利捕猎防盗，不利一般事务",
-        "suitable": ["收债", "捕猎", "防盗", "执行法律事务"],
-        "avoid": ["婚嫁", "开业", "入宅", "出行（易受阻）", "签约"],
-        "detail": "执日有强制执行之象，主抓捕束缚。一般吉事皆忌，利执法、收债之事。商旅婚嫁皆不宜。",
-    },
-    "破": {
-        "nature": "大凶",
-        "color": "#e74c3c",
-        "general": "破日诸事皆凶，万事破败，为十二建除中最凶之日",
-        "suitable": ["拆除旧屋（破而后立）", "治病（破除病气）"],
-        "avoid": ["婚嫁", "开业", "入宅", "签约", "动土", "出行（重大行程）"],
-        "detail": "破日为十二建除中最凶，主破败毁损。只有拆除破坏性的事情才可用，其他一切吉事皆应回避。",
-    },
-    "危": {
-        "nature": "凶",
-        "color": "#c0392b",
-        "general": "危日主危险不安，登高远行皆凶",
-        "suitable": ["祭祀", "沐浴祈福"],
-        "avoid": ["登高（危险）", "出行（远途）", "婚嫁", "动土", "开业"],
-        "detail": "危日有高处险阻之象，诸事宜低调谨慎。忌登高、远行、冒险之事。宜在家祈福养身。",
-    },
-    "成": {
-        "nature": "大吉",
-        "color": "#27ae60",
-        "general": "成日主成就收获，万事皆成，为吉日",
-        "suitable": ["婚嫁", "开业", "签约", "入宅", "出行", "求职", "动土", "开仓"],
-        "avoid": ["官司诉讼（对方也成）"],
-        "detail": "成日万事皆成，是十二建除中最利于办大事的吉日之一。百业皆宜，唯官司诉讼需慎，因双方皆有成就之象。",
-    },
-    "收": {
-        "nature": "小吉",
-        "color": "#3498db",
-        "general": "收日主收纳聚集，利储蓄收藏，但忌散发外出",
-        "suitable": ["收藏", "储蓄", "婚嫁（纳聘礼）", "入仓", "收账"],
-        "avoid": ["出行（收而不发）", "开业（收而不展）", "求医（收煞气）"],
-        "detail": "收日主聚敛收纳，利守成内敛之事。婚嫁收礼金、收藏珍品皆宜。外出开展新事业不利。",
-    },
-    "开": {
-        "nature": "大吉",
-        "color": "#27ae60",
-        "general": "开日主开展通达，万事开门，大吉大利",
-        "suitable": ["婚嫁", "开业", "出行", "入宅", "签约", "动土", "求财", "求职", "手术"],
-        "avoid": ["埋葬（开而不藏）"],
-        "detail": "开日诸事皆开，是与成日并列最吉的日子。百事皆宜，门门大开，利一切进取开拓之事。",
-    },
-    "闭": {
-        "nature": "凶",
-        "color": "#7f8c8d",
-        "general": "闭日主关闭封存，不利开展新事，宜结束旧事",
-        "suitable": ["埋葬", "藏物", "封存", "结束项目"],
-        "avoid": ["婚嫁", "开业", "出行", "入宅", "签约", "求医（闭而不通）"],
-        "detail": "闭日如关门闭户，主封闭终结。只宜做结束性的事情，一切开展性的吉事皆不宜。",
-    },
+# 展示文案是对连续条文的白话说明；不再另造“大吉/大凶×所有事项”矩阵。
+_OFFICER_EXPLANATIONS = {
+    "建": "建日条列官用、行幸、赴任等宜事；月建条另列所忌，并按德合、天赦、月恩四相及刑厌分支取舍。须结合本事，不能一概忌出行或断婚嫁。",
+    "除": "除日宜解除、沐浴、整容、求医疗病、扫舍；吉期同日另有官用与出行。按语明确删去旧说宜结婚姻，不能再将除日当作婚嫁通用吉日。",
+    "满": "满日列进人口、裁制、经络、开市、交易、纳财等；天巫、福德另有宜事。满日忌项须结合月令与德合，申月天狗忌祭祀不可混同其他月份。",
+    "平": "平日宜修饰垣墙、平治道涂；其余所忌按月令、同临刑煞与德神分六等。不能因名为平便解释为百事平顺，也不能忽略亥月等分支。",
+    "定": "定日原条宜冠带，时阴取计策之义；另依三合同日条支持婚嫁、交易等。不能按“稳定”二字增设开市皆宜，仍须核完整专条及同临。",
+    "执": "执日原条宜捕捉；畋猎、取鱼各有节令范围。不能由“执”字推断婚嫁、开市、出行一律忌，仍须核本事及实际同临。",
+    "破": "破日宜求医疗病、破屋坏垣；月破条分一般忌事、止不忌事项、灾煞月刑与特定月日。不能将“破”解释成所有事务同一结论。",
+    "危": "危日原条宜安抚边境、选将训兵、安床，伐木与渔猎另限季节。不能由“危险”字义扩展为出行婚嫁一律不宜。",
+    "成": "成日列入学、安抚、般移、筑堤、开市；同日天喜列婚姻等，天医列求医疗病。仍须合参本事专忌，不能写成万事皆成。",
+    "收": "收日宜进人口、纳财、捕捉、纳畜；修仓库与渔猎另有条件。所忌须结合月令、劫煞、大时、月刑及相应德合，不能简单按收藏字义判断。",
+    "开": "开日列祭祀、祈福、解除、修造、开市等；按语明确说婚事无合义，不能补成普遍宜婚。伐木、渔猎及破土安葬另须核专条和铺注例。",
+    "闭": "闭日原条宜筑堤防、补垣塞穴，并说本不为凶；其余所忌按德合赦愿、天吏或月煞处理。不能由封闭字义推断宜安葬或所有新事皆凶。",
 }
+
+
+def _officer_display_data():
+    from .officer_source import officer_condition
+    from .purpose_source import HEADINGS
+    data = {}
+    for officer, detail in _OFFICER_EXPLANATIONS.items():
+        conditions = {purpose: officer_condition(officer, purpose) for purpose in HEADINGS}
+        data[officer] = {
+            "nature": "依用事合参", "general": detail, "detail": detail,
+            "suitable": [p for p, c in conditions.items() if c["support_names"]],
+            "avoid": [p for p, c in conditions.items() if c["against_names"]],
+            "purpose_list_scope": "当前支持用事的专条命中，宜/忌均不是整日最终结论",
+            "source_status": "electronic_full_volume_not_scan_collated",
+        }
+    return data
+
+
+OFFICER_DATA: Dict[str, Dict[str, Any]] = _officer_display_data()
 
 # ─────────────────────────────────────────────────────────────
 # 2. Calculate Day Officer (十二建除神 计算)
@@ -133,23 +69,9 @@ def get_day_officer(day_dizhi: str, month_dizhi: str) -> str:
     Month DiZhi = 建, day DiZhi offset from that gives the officer.
     Month sequence: 寅卯辰巳午未申酉戌亥子丑
     """
-    month_order = ["寅","卯","辰","巳","午","未","申","酉","戌","亥","子","丑"]
-    if month_dizhi not in month_order:
-        month_idx = DIZHI_INDEX.get(month_dizhi, 0)
-        day_idx = DIZHI_INDEX.get(day_dizhi, 0)
-    else:
-        month_idx = month_order.index(month_dizhi)
-        try:
-            day_month_idx = month_order.index(day_dizhi)
-        except ValueError:
-            day_month_idx = DIZHI_INDEX.get(day_dizhi, 0)
-            month_idx = month_order.index(month_dizhi) if month_dizhi in month_order else 0
-            return TWELVE_OFFICERS[(day_month_idx - month_idx + 12) % 12]
-
-        offset = (day_month_idx - month_idx + 12) % 12
-        return TWELVE_OFFICERS[offset]
-
-    offset = (day_idx - month_idx + 12) % 12
+    if day_dizhi not in DIZHI_INDEX or month_dizhi not in DIZHI_INDEX:
+        raise ValueError('建除须有效日支和实际月建，不能默认成平日或子月')
+    offset = (DIZHI_INDEX[day_dizhi] - DIZHI_INDEX[month_dizhi] + 12) % 12
     return TWELVE_OFFICERS[offset]
 
 # ─────────────────────────────────────────────────────────────
@@ -204,8 +126,7 @@ def get_three_killings(year: int) -> Dict[str, Any]:
 # 5. 二十八宿 Simplified (Lucky/Unlucky Classification)
 # ─────────────────────────────────────────────────────────────
 
-# 二十八宿值日吉凶（《钦定协纪辨方书·二十八宿》正法分类）
-# 吉宿 14 / 凶宿 14，平均分布
+# 兼容用宿名/标签表；不是《协纪》的逐段规则或独立裁决依据。
 TWENTY_EIGHT_XIUS = [
     "角", "亢", "氐", "房", "心", "尾", "箕",   # 东方青龙
     "斗", "牛", "女", "虚", "危", "室", "壁",   # 北方玄武
@@ -221,52 +142,22 @@ XIU_NATURE: Dict[str, str] = {
 }
 
 def get_day_xiu(target_date: date) -> str:
+    """与当前择日 API 使用相同的 lunar-python 日支×星期表。
+
+    移除无底本依据的 2000-01-07 虚宿锚点；依赖库不是古籍校勘证明。
+    https://github.com/6tail/lunar-python/blob/master/lunar_python/Lunar.py
     """
-    返回某日的值日二十八宿（《历法·宿值日》）。
-    
-    传统算法：以历法上确定的某日为基准，按 28 日循环顺数。
-    本实现以 2000-01-07 = 虚宿 为基准日（《钦定协纪辨方书》等权威历法所载）。
-    """
-    ref = date(2000, 1, 7)
-    delta = (target_date - ref).days
-    idx = (10 + delta) % 28
-    return TWENTY_EIGHT_XIUS[idx]
+    from lunar_python import Solar
+    return Solar.fromYmd(target_date.year, target_date.month, target_date.day).getLunar().getXiu()
 
 # ─────────────────────────────────────────────────────────────
 # 6. Purpose × Officer Suitability Matrix
 # ─────────────────────────────────────────────────────────────
 
-PURPOSE_OFFICER_SUITABILITY: Dict[str, List[str]] = {
-    "婚嫁": ["除", "定", "成", "开"],
-    "开业": ["除", "定", "成", "开"],
-    "动土": ["除", "成", "开", "定"],
-    "搬家": ["除", "成", "开"],
-    "出行": ["除", "定", "成", "开"],
-    "求医": ["除", "开", "成"],
-    "祭祀": ["建", "除", "平", "定", "危"],
-    "签约": ["定", "成", "开"],
-}
-
-PURPOSE_OFFICER_AVOID: Dict[str, List[str]] = {
-    "婚嫁": ["破", "执", "危", "闭"],
-    "开业": ["破", "执", "闭", "建"],
-    "动土": ["破", "闭"],
-    "搬家": ["破", "闭", "建"],
-    "出行": ["破", "危", "建", "收", "闭"],
-    "求医": ["破", "死", "闭"],
-    "祭祀": ["执", "破"],
-    "签约": ["破", "闭", "执"],
-}
-
 def get_officer_suitability(officer: str, purpose: str) -> str:
-    """Return '宜用', '可用', '忌用' for officer × purpose."""
-    if purpose in PURPOSE_OFFICER_SUITABILITY:
-        if officer in PURPOSE_OFFICER_SUITABILITY[purpose]:
-            return "宜用"
-    if purpose in PURPOSE_OFFICER_AVOID:
-        if officer in PURPOSE_OFFICER_AVOID[purpose]:
-            return "忌用"
-    return "可用"
+    """兼容显示值；忌用表示专条列忌，须经同临制化，不是无条件否决。"""
+    from .officer_source import officer_condition
+    return officer_condition(officer, purpose)["suitability"]
 
 # ─────────────────────────────────────────────────────────────
 # 7. Annotate a Day with Full Officer Analysis
@@ -284,6 +175,7 @@ def annotate_day(
     officer = get_day_officer(day_zhi, month_zhi)
     officer_data = OFFICER_DATA.get(officer, {})
     officer_suit = get_officer_suitability(officer, purpose)
+    from .officer_source import officer_condition
 
     xiu = get_day_xiu(d)
     xiu_nature = XIU_NATURE.get(xiu, "平")
@@ -326,6 +218,9 @@ def annotate_day(
         "officer_avoid": officer_data.get("avoid", []),
         "officer_detail": officer_data.get("detail", ""),
         "officer_suitability_for_purpose": officer_suit,
+        "officer_condition": officer_condition(officer, purpose),
+        "diagnostic_only": True,
+        "scope": "建除注释不是完整择日结果；正式判断统一调用 select_dates 的专条与制化流程",
         "xiu": xiu,
         "xiu_nature": xiu_nature,
         "is_year_breaker": is_yb,

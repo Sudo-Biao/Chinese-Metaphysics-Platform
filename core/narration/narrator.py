@@ -15,6 +15,7 @@
 """
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, Callable, Dict, List, Optional, Set
 
@@ -93,14 +94,14 @@ def collect_facts(chart_data: Dict[str, Any], module: str) -> Dict[str, Any]:
         else:
             extra_paras += _coerce_text(panel)
 
-    # 去重保序 + 总段数封顶（保聚焦；首批为 master_synthesis 原段，优先保留）
+    # 事实收集不能截断已经形成的分析；发送给模型时另做有披露的预算选择。
     seen: Set[str] = set()
     dedup: List[str] = []
     for p in extra_paras:
         if p not in seen and len(p) >= 4:
             seen.add(p)
             dedup.append(p)
-    ms["integrated_paragraphs"] = dedup[:24]
+    ms["integrated_paragraphs"] = dedup
     ms["_aggregated"] = True
     return ms
 
@@ -131,7 +132,7 @@ def collect_facts_multi(charts: List[Any], labels: Optional[List[str]] = None) -
                 raw = dv.get("domain") or dv.get("dim") or ""
                 dv2["domain"] = f"{label}·{raw}"
                 merged["dimension_verdicts"].append(dv2)
-        for p in (ms.get("integrated_paragraphs", []) or [])[:12]:
+        for p in (ms.get("integrated_paragraphs", []) or []):
             merged["integrated_paragraphs"].append(f"【{label}】{p}")
     merged["headline"] = "；".join(heads)
     return merged
@@ -165,7 +166,8 @@ def build_lexicon() -> Set[str]:
         for f in (glob.glob("core/**/*shensha*.py", recursive=True)
                   + ["core/date_selection/shensha_meanings.py"]):
             try:
-                src = open(f, encoding="utf-8").read()
+                with open(f, encoding="utf-8") as source_file:
+                    src = source_file.read()
                 for m in re.findall(r'["\']([\u4e00-\u9fa5]{2,4})["\']\s*:', src):
                     names.add(m)
             except Exception:
@@ -220,6 +222,7 @@ def extract_fact_blob(ms: Dict[str, Any]) -> str:
     for p in ms.get("integrated_paragraphs", []) or []:
         if isinstance(p, str):
             parts.append(p)
+    parts += _coerce_text(ms.get("answer") or {})
     return "　".join(parts)
 
 
@@ -259,6 +262,9 @@ _PROMPT_TEMPLATE = """你是一位精于命理的文书师。下面是「占断�
 综论段落：
 {paragraphs}
 结语箴言：{master_advice}
+必须先直接回答：{direct_answer}
+可执行动作：{actions}
+适用边界：{limitations}
 
 【文风要求】
 {style_instruction}
@@ -269,6 +275,11 @@ _PROMPT_TEMPLATE = """你是一位精于命理的文书师。下面是「占断�
 
 # 风格分级：仅作用于「文采」，不改任何事实判断；忠实度护栏对三档一视同仁。
 STYLES: Dict[str, Dict[str, str]] = {
+    "文白对照": {
+        "label": "文白对照",
+        "instruction": "先用简明文言解说，再逐段给出对应白话。文言为现代拟写，不是古籍原文；"
+                       "两种表达须保留相同前提、结论和限制，不因简练遗漏条件，不在白话里增加判断。",
+    },
     "白话": {
         "label": "白话",
         "instruction": "用平实、清楚的现代白话文，像专业命理师当面解说，"
@@ -285,7 +296,7 @@ STYLES: Dict[str, Dict[str, str]] = {
                        "可用之乎者也与对仗，但不可因求工而增删任何事实判断。",
     },
 }
-DEFAULT_STYLE = "半文"
+DEFAULT_STYLE = "文白对照"
 
 
 def build_narration_prompt(ms: Dict[str, Any], style: str = DEFAULT_STYLE) -> str:
@@ -301,15 +312,28 @@ def build_narration_prompt(ms: Dict[str, Any], style: str = DEFAULT_STYLE) -> st
     dm = ms.get("day_master") or ms.get("ming_label") or ms.get("house_type") or ""
     dm_line = f"日主/命主：{dm}" if dm else ""
     style_cfg = STYLES.get(style, STYLES[DEFAULT_STYLE])
-    return _PROMPT_TEMPLATE.format(
+    answer = ms.get("answer") or {}
+    actions = "；".join(a.get("action", "") for a in answer.get("actions", []) if isinstance(a, dict))
+    limitations = "；".join(str(x) for x in answer.get("limitations", []) if x)
+    prompt = _PROMPT_TEMPLATE.format(
         headline=ms.get("headline", ""),
         overall_quality=ms.get("overall_quality", ""),
         day_master_line=dm_line,
         dimensions="\n".join(dims) if dims else "  （无分域）",
         paragraphs=paras if paras else "  （无）",
         master_advice=ms.get("master_advice", ""),
+        direct_answer=answer.get("direct_answer", ms.get("headline", "")),
+        actions=actions or ms.get("master_advice", ""),
+        limitations=limitations or "仅按现有结构化事实转写，不扩大结论。",
         style_instruction=style_cfg["instruction"],
     )
+    if style not in STYLES or style == "文白对照":
+        prompt = prompt.rsplit("【输出】", 1)[0] + (
+            '【输出】\n只返回 JSON：{"pairs":[{"wenyan":"现代拟写文言","plain":"对应白话解释"}]}。'
+            '一至八组，每组先文言后白话；不得引经冒充原文，不得增加书名、引文、术语或数字。'
+            '必须先回答，再说明依据、前提、例外与缺项；事实未提供之处如实说明。不要 Markdown 围栏。')
+    from core.consultation.presentation import PROSE_INSTRUCTION
+    return prompt + '\n' + PROSE_INSTRUCTION.replace('有已核结果可说明时应提供 reasoning', '有已核结果可说明时应在对应白话解释依据').replace('有具体缺项时应提供 next_steps', '有具体缺项时应在对应白话解释下一步')
 
 
 # ── 4. 忠实度护栏（核心安全闸门，无 LLM 依赖）──────────────────────
@@ -326,6 +350,10 @@ def verify_fidelity(ms: Dict[str, Any], prose: str,
     if lexicon is None:
         lexicon = build_lexicon()
     fact_blob = extract_fact_blob(ms)
+    # Comparison projection only; never rewrite stored quotations or output.
+    from knowledge.corpus.normalization import normalize_fidelity_text
+    fact_blob = normalize_fidelity_text(fact_blob)
+    prose = normalize_fidelity_text(prose)
     violations: List[Dict[str, str]] = []
 
     # (1) 判断性实体：凡 lexicon 中之词出现于 prose 而不在 fact_blob → 幻觉
@@ -345,6 +373,16 @@ def verify_fidelity(ms: Dict[str, Any], prose: str,
                 violations.append({"type": "quality_flip", "domain": dom,
                                    "engine": q, "prose_says": w})
                 break
+
+    # 未决条件升级成确定结论同样属于质性篡改；不只检查吉/凶互换。
+    if ms.get("diagnostic_only") or (ms.get("decision_model") or {}).get("established") is False:
+        for sentence in re.split(r"[。！？；\n]", prose):
+            if re.search(r"尚未|不能|不得|不等于|并非|不是|不代表|不应", sentence):
+                continue
+            for claim in ("已经成格", "救应成立", "确定成功", "必定成功", "必然获胜", "保证无灾", "整体可用", "大吉昌隆"):
+                if claim in sentence and sentence.strip() not in fact_blob:
+                    violations.append({"type": "quality_flip", "domain": "条件裁决",
+                                       "engine": "条件未决", "prose_says": claim})
 
     # (3) 干支保真：AI 文中之干支（60 甲子合法配对）须见于引擎事实，否则为捏造/篡改。
     for gz in _GANZHI60:
@@ -377,6 +415,8 @@ def _inject_adversarial(ms: Dict[str, Any], fact_blob: str,
             cases.append({"kind": "quality_flip",
                           "prose": base + f"，而{dv['domain']}大吉昌隆。"})
             break
+    if not any(c["kind"] == "quality_flip" for c in cases) and ms.get("diagnostic_only"):
+        cases.append({"kind": "quality_flip", "prose": "以上条件已经成格，救应成立，必定成功。"})
     # ③ 捏造干支：取一个不在事实中的合法干支
     fake_gz = next((g for g in _GANZHI60 if g not in fact_blob), None)
     if fake_gz:
@@ -440,7 +480,7 @@ def guard_metrics(ms_list: List[Dict[str, Any]],
 
 def llm_anthropic(model: str = "claude-haiku-4-5-20251001",
                   api_key: Optional[str] = None,
-                  max_tokens: int = 1200) -> Optional[Callable[[str], str]]:
+                  max_tokens: int = 3200) -> Optional[Callable[[str], str]]:
     """构造一个基于 anthropic SDK 的 llm_call；SDK 未装或无 key 则返回 None（narrate 自动降级）。
 
     生产环境：设环境变量 ANTHROPIC_API_KEY 后，narrate(ms, llm_anthropic()) 即启用 AI 行文。
@@ -479,13 +519,16 @@ def build_export_document(ms: Dict[str, Any],
     narrations: {style -> prose}，已生成好的各风格行文。
     导出文档自带凭据，体现「判断属引擎、文辞属 AI」之边界，便于存档/分享。
     """
-    lines: List[str] = ["# 中国术数平台 · 行文存档", ""]
+    lines: List[str] = ["# 八卦推演 · 行文存档", ""]
     headline = ms.get("headline", "")
     if headline:
         lines += [f"> {headline}", ""]
 
-    # 一、引擎判断（权威，不可改）
-    lines.append("## 一、引擎判断（权威结论）")
+    # 一、确定性引擎结论（相对 AI 文本为上游事实，不代表经验预测已获科学验证）
+    lines.append("## 一、引擎判断（确定性规则结论）")
+    answer = ms.get("answer") or {}
+    if answer.get("direct_answer"):
+        lines.append(f"- 直接解答：{answer['direct_answer']}")
     if ms.get("overall_quality"):
         lines.append(f"- 整体质性：{ms['overall_quality']}")
     dm = ms.get("day_master") or ms.get("ming_label") or ms.get("house_type")
@@ -511,9 +554,9 @@ def build_export_document(ms: Dict[str, Any],
 
     # 三、凭据
     lines.append("## 三、凭据")
-    lines.append("- 上列「引擎判断」由确定性占断引擎算定，为权威结论。")
-    lines.append("- 「行文」由 AI 将上述既定事实转写为文辞，**不新增、不篡改任何判断**，"
-                 "并已通过确定性忠实度护栏（判断实体 / 吉凶质性 / 干支 / 年份 四类校验）。")
+    lines.append("- 上列「引擎判断」由结构化规则引擎算定，是 AI 转写不可更改的上游事实；它不代表经验预测已获科学验证。")
+    lines.append("- 行文层以「不新增、不篡改任何判断」为约束；模型不可用或检查不通过时返回引擎文本。"
+                 "机械检查仅覆盖部分术语、质性、干支与年份，不保证解释正确、文白等价或规则适用。")
     if fidelity_note:
         lines.append(f"- {fidelity_note}")
     lines.append("")
@@ -523,6 +566,9 @@ def build_export_document(ms: Dict[str, Any],
 def _deterministic_fallback(ms: Dict[str, Any]) -> str:
     """无 LLM 或护栏拦截时的确定性退路：纯拼接引擎事实（无任何 AI 生成）。"""
     parts = [ms.get("headline", "")]
+    answer = ms.get("answer") or {}
+    if answer.get("direct_answer"):
+        parts.insert(0, answer["direct_answer"])
     parts += [p for p in (ms.get("integrated_paragraphs", []) or []) if p]
     for dv in ms.get("dimension_verdicts", []) or []:
         if isinstance(dv, dict):
@@ -532,6 +578,12 @@ def _deterministic_fallback(ms: Dict[str, Any]) -> str:
                 parts.append(f"{dom}：{verdict}")
     if ms.get("master_advice"):
         parts.append(ms["master_advice"])
+    for action in answer.get("actions", []) or []:
+        if isinstance(action, dict) and action.get("action"):
+            parts.append("行动：" + action["action"])
+    for note in answer.get("limitations", []) or []:
+        if isinstance(note, str) and note:
+            parts.append("边界：" + note)
     return "\n".join(p for p in parts if p)
 
 
@@ -545,7 +597,7 @@ def narrate(ms: Dict[str, Any],
         ms: 引擎 master_synthesis 事实。
         llm_call: f(prompt)->prose 的可插拔 LLM 调用；None 则直接走确定性退路。
         lexicon: 可选，预建术语表（避免重复构建）。
-        style: 文风分级（白话/半文/文言）；仅改文采，护栏对三档一视同仁。
+        style: 默认文白对照；兼容明确选择白话/半文/文言。均不改变判断。
 
     Returns:
         {prose, source, style, fidelity, prompt}
@@ -573,10 +625,39 @@ def narrate(ms: Dict[str, Any],
                 "fidelity": {"clean": True, "violations": [{"type": "llm_error", "term": str(e)[:60]}]},
                 "prompt": prompt}
 
-    fid = verify_fidelity(ms, prose, lexicon=lexicon)
+    pairs = []
+    if style == "文白对照":
+        try:
+            obj = json.loads(prose)
+            if not isinstance(obj, dict) or set(obj) != {"pairs"} or not isinstance(obj["pairs"], list) or not 1 <= len(obj["pairs"]) <= 8:
+                raise ValueError("invalid pairs")
+            for pair in obj["pairs"]:
+                if not isinstance(pair, dict) or set(pair) != {"wenyan", "plain"}:
+                    raise ValueError("invalid fields")
+                for value in pair.values():
+                    if not isinstance(value, str) or not 1 <= len(value.strip()) <= 6000:
+                        raise ValueError("empty or oversized explanation")
+                    if re.search(r'[“”「」『』《》"]|https?://', value):
+                        raise ValueError("unverified quotation")
+                pairs.append(pair)
+        except (ValueError, TypeError):
+            return {"prose": _deterministic_fallback(ms), "source": "fallback_fidelity", "style": style,
+                "fidelity": {"clean": False, "violations": [{"type": "paired_format", "term": "文白对照结构或引文边界不合规"}]},
+                "prompt": prompt, "rejected_prose": prose}
+        checks = [verify_fidelity(ms, pair[field], lexicon=lexicon) for pair in pairs for field in ("wenyan", "plain")]
+        violations = [v for check in checks for v in check["violations"]]
+        fid = {"clean": not violations, "violations": violations, "checked_entities": len(lexicon),
+               "pair_semantics_verified": False}
+        from core.consultation.presentation import paragraphize_explanation
+        pairs = [{**pair, 'plain': paragraphize_explanation(pair['plain'])} for pair in pairs]
+        prose = "\n\n".join("【文言解说 · 现代拟写，非古籍原文】\n" + pair["wenyan"]
+                            + "\n\n【对应白话解释 · 待复核】\n" + pair["plain"] for pair in pairs)
+    else:
+        fid = verify_fidelity(ms, prose, lexicon=lexicon)
     if not fid["clean"]:
         # fail-closed：AI 越界则丢弃其文本，退回确定性拼接
         return {"prose": _deterministic_fallback(ms), "source": "fallback_fidelity",
                 "style": style, "fidelity": fid, "prompt": prompt, "rejected_prose": prose}
 
-    return {"prose": prose, "source": "ai", "style": style, "fidelity": fid, "prompt": prompt}
+    return {"prose": prose, "source": "ai", "style": style, "pairs": pairs,
+            "fidelity": fid, "prompt": prompt}

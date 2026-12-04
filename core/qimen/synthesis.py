@@ -51,121 +51,19 @@ def _nature_pol(nature):
     return "中", 0
 
 
-def synthesize_yongshen_force(chart: Dict[str, Any]) -> Dict[str, Any]:
-    palaces = chart.get("palaces", []) or []
-    ys = chart.get("yong_shen", {}) or {}
-    if not palaces or not ys:
+def synthesize_yongshen_force(chart):
+    from .yongshen_judgment import synthesize_yongshen_judgment
+    ys = chart.get("yong_shen") or {}
+    if not ys:
         return {"available": False}
-
-    yp = next((p for p in palaces if p.get("palace_name") == ys.get("palace")), None)
-    if not yp:
+    palace = next((p for p in chart.get("palaces", []) if p.get("palace_name") == ys.get("palace")), None)
+    if not palace:
         return {"available": False}
-
-    factors: List[Dict[str, Any]] = []
-    score = 0
-
-    door = yp.get("door", "")
-    star = yp.get("star", "")
-    deity = yp.get("deity", "")
-    gong_wx = yp.get("gong_wx", "")
-
-    # ① 用神门落宫（立基）
-    factors.append({
-        "module": "用神落宫", "factor": f"{ys.get('topic','')}用{door}落{ys.get('palace','')}",
-        "polarity": "中", "weight": 0,
-        "note": f"宫位本评「{yp.get('quality','平')}」（score {yp.get('score','?')}），用神之根基在此",
-    })
-
-    # ② 用神门旺衰（门宫生克）
-    label, pol, w = _men_wangshuai(_DOOR_WX.get(door, ""), gong_wx)
-    score += w
-    factors.append({
-        "module": "门宫旺衰", "factor": f"{door}（{_DOOR_WX.get(door,'')}）于{gong_wx}宫·{label}",
-        "polarity": pol, "weight": w,
-        "note": "门得宫生比和则用神有力，受宫克或泄则用神乏力",
-    })
-
-    # ③ 星之吉凶
-    pol, w = _nature_pol(yp.get("star_nature", ""))
-    score += w
-    factors.append({"module": "九星", "factor": f"{star}（{yp.get('star_nature','')}）",
-                    "polarity": pol, "weight": w, "note": "用神宫所临之九星，主事之吉凶底色"})
-
-    # ④ 神之吉凶
-    deity_nat = yp.get("deity_nature", "")
-    pol, w = _nature_pol(deity_nat)
-    score += w
-    factors.append({"module": "八神", "factor": f"{deity}（{deity_nat or '中性'}）",
-                    "polarity": pol, "weight": w, "note": "用神宫所临之八神，主辅佐之力与隐显"})
-
-    # ⑤ 干仪关系（利主利客 / 迫墓击）
-    sd_tag = yp.get("sd_tag", "")
-    sd_rel = yp.get("sd_rel", "")
-    if sd_tag or sd_rel:
-        if "迫" in sd_rel or "墓" in sd_rel or "击" in sd_rel:
-            pol, w = "害", -1
-        elif "利主" in sd_tag:
-            pol, w = "利", 1
-        elif "利客" in sd_tag:
-            pol, w = "中", 0
-        else:
-            pol, w = "中", 0
-        score += w
-        factors.append({"module": "干仪关系", "factor": f"{sd_tag or '干仪'}",
-                        "polarity": pol, "weight": w, "note": (sd_rel or "")[:48]})
-
-    # ⑥ 值符值使关系
-    zf = chart.get("zhifu_analysis", {}) or {}
-    rel = zf.get("relationship", {}) or {}
-    if rel.get("name"):
-        lvl = rel.get("level", "")
-        if "吉" in lvl:
-            pol, w = "利", 1
-        elif "凶" in lvl:
-            pol, w = "害", -1
-        else:
-            pol, w = "中", 0
-        score += w
-        factors.append({"module": "值符值使", "factor": f"{rel['name']}（{lvl}）",
-                        "polarity": pol, "weight": w, "note": (rel.get("detail", "") or "")[:48]})
-
-    # ⑦ 格局（落于用神宫者）
-    for pat in chart.get("patterns", []) or []:
-        if pat.get("direction") and pat["direction"] == ys.get("palace"):
-            if pat.get("severity") == "auspicious":
-                score += 1
-                factors.append({"module": "格局", "factor": f"吉格·{pat.get('name','')}",
-                                "polarity": "利", "weight": 1, "note": (pat.get("desc", "") or "")[:40]})
-            elif pat.get("severity") == "inauspicious":
-                score -= 1
-                factors.append({"module": "格局", "factor": f"凶格·{pat.get('name','')}",
-                                "polarity": "害", "weight": -1, "note": (pat.get("desc", "") or "")[:40]})
-
-    # ⑧ 用神力量评定
-    if score >= 4:
-        label2, desc = "用神大有力", "用神门旺、星神俱吉、关系顺生，所问气数极顺，事多速成。"
-    elif score >= 2:
-        label2, desc = "用神有力", "用神得地、吉多于凶，所问可成，宜把握吉方吉时。"
-    elif score >= -1:
-        label2, desc = "用神中平", "用神力量参半、吉凶互见，须趋避格局、择吉而动方成。"
-    elif score >= -3:
-        label2, desc = "用神乏力", "用神休囚或逢凶神凶门，所问阻力较重，宜缓图改方。"
-    else:
-        label2, desc = "用神受制", "用神受克入墓、凶格交加，所问难成，宜另谋他途。"
-
-    seg = []
-    for f in factors:
-        pol = {"利": "＋", "害": "－", "中": "·"}.get(f["polarity"], "·")
-        seg.append(f"〔{f['module']}〕{pol}{f['factor']}")
-    chain_text = "　→　".join(seg) + f"　⟹　{label2}（综合力{score:+d}）"
-
-    return {
-        "available": True,
-        "topic": ys.get("topic", ""),
-        "yongshen_palace": ys.get("palace", ""),
-        "factors": factors,
-        "composite_score": score,
-        "composite_label": label2,
-        "composite_desc": desc,
-        "chain_text": chain_text,
-    }
+    judgment = synthesize_yongshen_judgment(ys, palace, ys.get("topic", ""))
+    decision = judgment["decision_model"]
+    factors = [{"module": d["dim"], "factor": d["dim"], "polarity": "中", "weight": 0, "note": d["text"]}
+               for d in judgment["dimensions"]]
+    return {"available": True, "topic": ys.get("topic", ""), "yongshen_palace": ys.get("palace", ""),
+            "factors": factors, "composite_score": None, "composite_label": decision["status_label"],
+            "composite_desc": decision["reason"], "chain_text": judgment["paragraph"],
+            "diagnostic_only": True, "decision_model": decision}

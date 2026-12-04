@@ -49,87 +49,69 @@ def _wx_relation(a: str, b: str) -> str:
     return ""
 
 
-def synthesize_yongshen_judgment(yong_shen: Dict[str, Any],
-                                 yong_palace: Optional[Dict[str, Any]],
-                                 topic: str) -> Dict[str, Any]:
-    """合成用神落宫多维断语。返回 {dimensions:[{dim,text}], paragraph}。"""
+def synthesize_yongshen_judgment(yong_shen, yong_palace, topic):
+    """用神身份先于五行；宫内各层保留相反条件，不平均为事件结果。"""
+    from .purpose_analysis import PURPOSE_LOGIC
+    from core.constants import TIANGAN_WUXING
     if not yong_palace:
-        return {"dimensions": [], "paragraph": ""}
-
-    door = yong_palace.get("door", "") or ""
-    star = yong_palace.get("star", "") or ""
-    deity = yong_palace.get("deity", "") or ""
-    # 宫五行：优先取字段；为空则由宫位序稳健推定（避「艮宫」vs「艮八宫」键不匹配致空）
-    _POS_WX = {1: "水", 2: "土", 3: "木", 4: "木", 5: "土", 6: "金", 7: "金", 8: "土", 9: "火"}
-    gong_wx = yong_palace.get("gong_wx", "") or _POS_WX.get(yong_palace.get("position"), "")
-    pname = yong_palace.get("palace_name", "")
-    door_yi = yong_palace.get("door_yi", []) or []
-    door_ji = yong_palace.get("door_ji", []) or []
-    door_detail = yong_palace.get("door_detail", "") or ""
-    deity_detail = yong_palace.get("deity_detail", "") or ""
-    door_nature = yong_palace.get("door_nature", "") or ""
-    star_nature = yong_palace.get("star_nature", "") or ""
-    sd_rel = yong_palace.get("sd_rel", "") or ""
-
-    dims: List[Dict[str, str]] = []
-
-    # ① 得地（旺衰）：用神门五行 vs 宫五行
-    men_wx = _MEN_WX.get(door, "")
-    star_wx = _XING_WX.get(star, "")
-    use_wx = men_wx or star_wx
-    rel = _wx_relation(use_wx, gong_wx)
-    if rel:
-        _map = {
-            "比和": f"用神（{use_wx}）与{pname}（{gong_wx}）比和，得地有气，用神得力。",
-            "宫生用神": f"{pname}（{gong_wx}）生用神（{use_wx}），用神得生而旺，气势充盈、主有助力。",
-            "用神克宫": f"用神（{use_wx}）克{pname}（{gong_wx}），用神当令制宫，主动可成、得掌主动。",
-            "宫克用神": f"{pname}（{gong_wx}）克用神（{use_wx}），用神受制失地，力弱多阻，宜慎。",
-            "用神生宫": f"用神（{use_wx}）生{pname}（{gong_wx}），用神泄气，徒耗其力、事倍功半。",
-        }
-        dims.append({"dim": "得地旺衰", "text": _map.get(rel, "")})
-
-    # ② 门应：用神门是否对口所测之事
-    fit = _TOPIC_FIT_DOOR.get(topic, ())
-    bad = _TOPIC_BAD_DOOR.get(topic, ())
-    if door:
-        if any(d in door for d in fit):
-            txt = f"用神临{door}（{door_nature or '吉'}），正应所测之{topic}，门户得宜、其事顺遂。"
-        elif any(d in door for d in bad):
-            txt = f"用神临{door}，于{topic}为忌门，门户相左、其事多阻，强求不利。"
-        else:
-            _yi = ('、'.join(door_yi[:3])) if door_yi else ""
-            txt = f"用神临{door}，主{_yi or door_detail[:18]}，于{topic}非正用，吉凶参半、须察他象。"
-        dims.append({"dim": "门户对口", "text": txt})
-
-    # ③ 星助
-    if star:
-        s_good = "吉" in str(star_nature)
-        txt = f"九星得{star}（{star_nature or ''}），" + (
-            f"{star}主助，益其事之成。" if s_good else f"{star}非旺助，力有未逮、须借他吉。")
-        # 借宫层既有星详
-        sdetail = yong_palace.get("star_meaning", "")
-        if sdetail:
-            txt = f"九星得{star}，主「{sdetail}」，" + ("为吉助。" if s_good else "吉凶相参。")
-        dims.append({"dim": "星辰助应", "text": txt})
-
-    # ④ 神应
-    if deity:
-        dtxt = deity_detail or yong_palace.get("deity_meaning", "")
-        dims.append({"dim": "八神临应", "text": f"八神临{deity}，{dtxt[:40] if dtxt else '主其事之机变'}。"})
-
-    # ⑤ 神煞/天地盘关系（击刑·入墓·受制·主客）
-    if sd_rel:
-        dims.append({"dim": "奇仪神煞", "text": f"奇仪相临——{sd_rel[:60]}"})
-
-    # ⑥ 综合断
-    q = yong_shen.get("quality", "平")
-    bad_door_hit = any(d in door for d in bad) if door else False
-    if q in ("大吉", "吉") and not bad_door_hit:
-        head = f"综断：用神落{pname}，门星神三盘相济、用神得力，所测之{topic}吉，宜趋此方此时进取。"
-    elif q in ("大凶", "凶") or bad_door_hit:
-        head = f"综断：用神落{pname}，门星神有制有阻、用神失地，所测之{topic}多舛，宜守、宜化解或另择吉时方。"
-    else:
-        head = f"综断：用神落{pname}，吉凶相参、成败在乎人事，所测之{topic}宜谋定后动、趋吉避凶。"
-
-    paragraph = head + "　" + "；".join(d["text"] for d in dims if d.get("text"))
-    return {"dimensions": dims, "paragraph": paragraph}
+        return {"dimensions": [], "paragraph": "", "decision_model": {
+            "type": "conditional_rule_graph", "status": "not_located", "status_label": "取用对象尚未定位",
+            "established": False, "unresolved_conditions": ["核取用对象是否入盘，不能自动改取吉门"]}}
+    spec = PURPOSE_LOGIC.get(topic, {}).get("yong_shen") or {}
+    typ = yong_shen.get("type") or spec.get("type") or "door"
+    marker = yong_shen.get("marker") or spec.get("marker") or yong_palace.get("door", "")
+    field = {"star": "star", "door": "door", "deity": "deity", "stem": "di_pan"}.get(typ)
+    matched = bool(field and marker and marker in str(yong_palace.get(field, "")))
+    tables = {"door": _MEN_WX, "star": _XING_WX, "stem": TIANGAN_WUXING}
+    use_wx = tables.get(typ, {}).get(marker, "") if matched else ""
+    if typ == "stem" and matched and yong_shen.get("element_stem"):
+        use_wx = TIANGAN_WUXING.get(yong_shen["element_stem"], "")
+    # 八神五行归属有异法：未指定版本的神不借同宫门/星的五行顶替。
+    gong_wx = yong_palace.get("gong_wx") or {1:"水", 2:"土", 3:"木", 4:"木", 5:"土", 6:"金", 7:"金", 8:"土", 9:"火"}.get(yong_palace.get("position"), "")
+    relation = _wx_relation(use_wx, gong_wx)
+    palace = yong_palace.get("palace_name", "")
+    door, star, deity = (yong_palace.get(k, "") for k in ("door", "star", "deity"))
+    layers = yong_palace.get("layers") or {}
+    dims = []
+    if relation:
+        dims.append({"dim": "得地旺衰", "text": f"取用{marker}（{use_wx}）落{palace}（{gong_wx}）：{relation}。此为宫用生克，未代替月令旺衰或断成败。"})
+    fit = door in _TOPIC_FIT_DOOR.get(topic, ())
+    bad = door in _TOPIC_BAD_DOOR.get(topic, ())
+    dims.append({"dim": "门户对口", "text": f"同宫{door}：" + ("在本事支持门类中" if fit else "在本事制约门类中" if bad else "须按所问事项辨其作用") + "；不是取用星神本身。"})
+    dims.append({"dim": "星辰助应", "text": f"同宫九星{star}；星宫关系{layers.get('star_vs_gong', '未核')}。九星得时另核，不因本性吉凶推定旺衰。"})
+    season = layers.get("star_season") or {}
+    if season.get("available"):
+        comparison = "；".join(f"{r['source']}为{r['state']}" for r in season["variants"])
+        dims.append({"dim": "九星得时分法", "text": f"{star}属{season['star_wuxing']}，实际节气月支{season['month_branch']}属{season['month_wuxing']}：{comparison}。{season['note']}"})
+    dims.append({"dim": "八神临应", "text": f"同宫八神{deity}，与取用对象及主客位置合参，不按标签累计成败分。"})
+    opposing = []
+    missing = []
+    for key, label in (("men_po", "门迫"), ("gong_ke_men", "宫克门"), ("ru_mu", "入墓"),
+                       ("ji_xing", "击刑"), ("kong", "旬空")):
+        if key not in layers:
+            missing.append(label + "尚无宫层数据")
+        elif layers[key] is None:
+            missing.append(label + "本法尚未核定：" + (layers.get('tomb_scope', '') if key == 'ru_mu' else '须补足所用时柱或版本条件，不以未知当作未发生'))
+        elif layers[key]:
+            opposing.append(label)
+    for flag in layers.get("flags", []):
+        dims.append({"dim": "奇仪神煞", "text": str(flag.get("type", "")) + "：" + str(flag.get("desc", ""))})
+    if bad:
+        opposing.append("门户与本事相左")
+    if not matched:
+        missing.insert(0, "指定取用对象与所给宫位不符")
+    if typ == "deity" and not use_wx:
+        missing.append("八神五行所属版本未指定，不借门五行代替")
+    status = "identity_mismatch" if not matched else "constrained" if opposing else "conditions_pending"
+    label = "取用对象须重核" if not matched else "取用受制·逐项核制化" if opposing else "取用已定位·合参时位条件"
+    verdict = label + "。" + (f"牵制为{'、'.join(opposing)}；" if opposing else "") + f"用{marker}落{palace}，不以同宫吉门吉星抵消未解条件。"
+    if topic in ("健康", "疾病"):
+        verdict += "此为传统取象记录，不能据盘面确定病情、诊疗方案或就医方向。"
+    decision = {"type": "conditional_rule_graph", "status": status, "status_label": label,
+                "reason": verdict, "established": False, "score_decides": False,
+                "identity": {"type": typ, "marker": marker, "matched": matched, "wuxing": use_wx},
+                "supporting_conditions": [f"{marker}落{palace}", relation] if relation else [f"{marker}落{palace}"],
+                "opposing_conditions": opposing, "unresolved_conditions": missing,
+                "limitations": ["宫用五行不等于当令；主客、用事与全局动静仍分别核验"]}
+    return {"dimensions": dims, "paragraph": "综断：" + verdict + " " + "；".join(d["text"] for d in dims),
+            "decision_model": decision}

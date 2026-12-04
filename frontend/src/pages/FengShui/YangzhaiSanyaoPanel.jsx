@@ -1,17 +1,23 @@
+import SectionInterpretation from '../../components/UI/SectionInterpretation'
 /**
  * YangzhaiSanyaoPanel.jsx — 《阳宅三要》门主灶断
  *
  * 用户选择 大门 / 主房 / 灶位 三者卦位，调后端大游年断吉凶。
  */
 import React, { useState } from 'react'
+import ResultWorkspace from '../../components/UI/ResultWorkspace'
 import { fengshuiApi } from '../../api/client'
 import ShareImage from '../../components/UI/ShareImage'
 import YangzhaiChainPlate from './YangzhaiChainPlate'
 import YangzhaiOverview from './YangzhaiOverview'
+import TemporalStars from './TemporalStars'
 import YangzhaiSynthesis from './YangzhaiSynthesis'
 import YangzhaiPerspectives from './YangzhaiPerspectives'
 import YangzhaiConsistencyAudit from './YangzhaiConsistencyAudit'
-import NarrationPanel from '../../components/NarrationPanel'
+import EngineReading from '../../components/EngineReading'
+import AiInterpretPanel from '../../components/UI/AiInterpretPanel'
+import CompletenessNotice from '../../components/UI/CompletenessNotice'
+import BirthBoundaryFields, { BirthBoundaryResult } from './BirthBoundaryFields'
 
 // 八卦方位（后天八卦 / 八方）
 const GUA8 = [
@@ -61,9 +67,9 @@ function GuaPicker({ label, value, onChange, hint }) {
         <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{label}</span>
         <span style={{ fontSize: '0.62rem', color: 'var(--text-faint)' }}>{hint}</span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px' }}>
+      <div role="group" aria-label={label} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px' }}>
         {GUA8.map(g => (
-          <button key={g.gua} onClick={() => onChange(g.gua)}
+          <button type="button" key={g.gua} onClick={() => onChange(g.gua)} aria-pressed={value === g.gua}
             style={{
               padding: '6px 2px', borderRadius: 'var(--r-sm)', cursor: 'pointer',
               border: value === g.gua ? '1.5px solid var(--accent)' : '1px solid var(--border)',
@@ -73,7 +79,7 @@ function GuaPicker({ label, value, onChange, hint }) {
               fontWeight: value === g.gua ? 700 : 400,
             }}>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.9rem' }}>{g.gua}</div>
-            <div style={{ fontSize: '0.56rem', color: g.group === '东四' ? '#27ae60' : '#c0392b' }}>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
               {g.dir}·{g.group}
             </div>
           </button>
@@ -85,19 +91,23 @@ function GuaPicker({ label, value, onChange, hint }) {
 
 
 
-export default function YangzhaiSanyaoPanel() {
+export default function YangzhaiSanyaoPanel({ standalone = false }) {
   const [men, setMen] = useState('坎')
   const [zhu, setZhu] = useState('巽')
   const [zao, setZao] = useState('震')
   const [zaoFacing, setZaoFacing] = useState('')
   const [floor, setFloor] = useState('')
   const [jin, setJin] = useState('')
+  const [firstStar, setFirstStar] = useState('')
   const [birthYear, setBirthYear] = useState('')
   const [gender, setGender] = useState('male')
+  const [birthDetails, setBirthDetails] = useState({})
   const [analysisYear, setAnalysisYear] = useState(new Date().getFullYear())  // 流年方位辅参
   const [analysisMonth, setAnalysisMonth] = useState(new Date().getMonth() + 1)  // 流月方位辅参
   const [liushi, setLiushi] = useState({})   // { 井:'巽', 厕:'艮', ... }
+  const [liushiSpatial, setLiushiSpatial] = useState({}) // 可选：统一坐标、楼层、当门可见性
   const [result, setResult] = useState(null)
+  const [resultInput, setResultInput] = useState(null)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
   const [showShare, setShowShare] = useState(false)
@@ -111,15 +121,32 @@ export default function YangzhaiSanyaoPanel() {
       if (zaoFacing) body.zao_facing = zaoFacing
       if (floor) body.floor = parseInt(floor)
       if (jin) body.jin = parseInt(jin)
-      if (birthYear && parseInt(birthYear) > 1900) {
+      if (firstStar) body.first_star = firstStar
+      Object.assign(body, birthDetails)
+      if (birthYear) {
         body.birth_year = parseInt(birthYear)
         body.gender = gender
       }
-      const ls = Object.fromEntries(Object.entries(liushi).filter(([, v]) => v))
+      const ls = Object.fromEntries(Object.entries(liushi).filter(([, v]) => v).map(([key, direction]) => {
+        const spatial = liushiSpatial[key] || {}
+        const hasSpatial = spatial.x !== '' && spatial.x != null
+          || spatial.y !== '' && spatial.y != null
+          || spatial.floor !== '' && spatial.floor != null
+          || spatial.visible_from_door === true
+        if (!hasSpatial) return [key, direction]
+        return [key, {
+          direction,
+          ...(spatial.x !== '' && spatial.x != null ? { x:Number(spatial.x) } : {}),
+          ...(spatial.y !== '' && spatial.y != null ? { y:Number(spatial.y) } : {}),
+          ...(spatial.floor !== '' && spatial.floor != null ? { floor:Number(spatial.floor) } : {}),
+          ...(spatial.visible_from_door === true ? { visible_from_door:true } : {}),
+        }]
+      }))
       if (Object.keys(ls).length) body.liushi = ls
       const r = await fengshuiApi.yangzhaiSanyao(body)
       setResult(r.data || r)
-    } catch (e) {
+      setResultInput(body)
+    } catch {
       setErr('排盘失败，请稍后重试')
     } finally {
       setLoading(false)
@@ -128,12 +155,14 @@ export default function YangzhaiSanyaoPanel() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <ResultWorkspace result={result?.success ? result : null} loading={loading} error={err} title="门主灶关系盘" settingsLabel="修改门主灶与时间" module="yangzhai" parameters={resultInput}
+        folioHeading={standalone ? '阳宅三要' : undefined} folioSubtitle="门、主、灶三者方位分别核定，再读它们的关系。">
       <div className="card">
         <div className="card-title">《阳宅三要》· 门主灶</div>
         <div style={{ fontSize: '0.66rem', color: 'var(--text-faint)',
           fontFamily: 'var(--font-serif)', marginBottom: '0.8rem', lineHeight: 1.5 }}>
           清·赵九峰：「看阳宅之法，先看大门，次看主房，后看灶。」
-          以大门定东西四宅，大游年翻卦推门→主、主→灶之吉凶。
+          以门、主、灶三处实际卦位对读游年与五行；有对应专条时，再看书中如何合论这组配合。
         </div>
         <GuaPicker label="① 大门" value={men} onChange={(g)=>{setMen(g)}} hint="纳气之口·定宅" />
         {/* 精确门向（二十四山，可选，覆盖上方八卦门） */}
@@ -146,7 +175,7 @@ export default function YangzhaiSanyaoPanel() {
             {SHAN24.map(s => <option key={s} value={s}>{s}山（{SHAN_GUA[s]}·{SHAN_YUAN[s]}元）</option>)}
           </select>
         </div>
-        <GuaPicker label="② 主房" value={zhu} onChange={setZhu} hint="一家之主所居" />
+        <GuaPicker label="② 主房" value={zhu} onChange={setZhu} hint="以宅内高大主体为主，不默认等于主卧" />
         <GuaPicker label="③ 灶位" value={zao} onChange={setZao} hint="火门·养命之源" />
         {/* 灶口向（可选） */}
         <div style={{ marginBottom: '0.7rem' }}>
@@ -174,18 +203,27 @@ export default function YangzhaiSanyaoPanel() {
         {/* 楼层 / 进数（可选） */}
         <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.6rem' }}>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: '0.66rem', color: 'var(--text-faint)', marginBottom: '0.2rem' }}>楼层（论层数五行）</div>
+            <div style={{ fontSize: '0.66rem', color: 'var(--text-faint)', marginBottom: '0.2rem' }}>现代楼层（仅数字对应）</div>
             <input type="number" min="1" value={floor} onChange={e => setFloor(e.target.value)}
               placeholder="如 6" style={{ width: '100%', padding: '5px 8px', fontSize: '0.74rem',
                 borderRadius: 'var(--r-sm)', border: '1px solid var(--border)', background: 'var(--bg-subtle)' }} />
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: '0.66rem', color: 'var(--text-faint)', marginBottom: '0.2rem' }}>进数（穿宫九星）</div>
-            <input type="number" min="1" max="9" value={jin} onChange={e => setJin(e.target.value)}
+            <div style={{ fontSize: '0.66rem', color: 'var(--text-faint)', marginBottom: '0.2rem' }}>院落进数（非现代楼层）</div>
+            <input type="number" min="1" max="15" value={jin} onChange={e => setJin(e.target.value)}
               placeholder="如 3" style={{ width: '100%', padding: '5px 8px', fontSize: '0.74rem',
                 borderRadius: 'var(--r-sm)', border: '1px solid var(--border)', background: 'var(--bg-subtle)' }} />
           </div>
         </div>
+        {Number(jin) > 1 && <label style={{ display:'grid', gap:6, marginBottom:12 }}>
+          <span>贯井首层星（按实测三盘确定）</span>
+          <select value={firstStar} onChange={e => setFirstStar(e.target.value)}>
+            <option value="">尚未确定，不自动代算</option>
+            {['生气','伏位','五鬼','祸害','天医','延年','绝命','六煞'].map(s => <option key={s}>{s}</option>)}
+          </select>
+          <small>动宅、变宅采用不同排法；化宅须另核河洛条件。</small>
+        </label>}
+        <BirthBoundaryFields value={birthDetails} onChange={setBirthDetails} />
         {/* 主人命卦（人宅相配 — 八宅明镜命根，可选） */}
         <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.6rem', alignItems: 'flex-end' }}>
           <div style={{ flex: 1 }}>
@@ -205,17 +243,17 @@ export default function YangzhaiSanyaoPanel() {
           </div>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: '0.66rem', color: 'var(--text-faint)', marginBottom: '0.2rem' }}>分析流年（方位辅参）</div>
-            <input type="number" min="1864" max="2100" value={analysisYear}
+            <input type="number" min="1900" max="2100" value={analysisYear}
               onChange={e => setAnalysisYear(Number(e.target.value))}
               title="门主灶为静、不随年变；此年决定流年文昌/财位/五黄/病符/太岁等方位（宅静时动）"
               style={{ width: '100%', padding: '5px 8px', fontSize: '0.74rem',
                 borderRadius: 'var(--r-sm)', border: '1px solid var(--border)', background: 'var(--bg-subtle)' }} />
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: '0.66rem', color: 'var(--text-faint)', marginBottom: '0.2rem' }}>分析流月</div>
+            <div style={{ fontSize: '0.66rem', color: 'var(--text-faint)', marginBottom: '0.2rem' }}>分析公历月</div>
             <input type="number" min="1" max="12" value={analysisMonth}
               onChange={e => setAnalysisMonth(Number(e.target.value))}
-              title="流月紫白叠流年，精确到该月之文昌/财位/五黄/病符方"
+              title="公历月份按交节分段；独立时间层不替代门主灶判断"
               style={{ width: '100%', padding: '5px 8px', fontSize: '0.74rem',
                 borderRadius: 'var(--r-sm)', border: '1px solid var(--border)', background: 'var(--bg-subtle)' }} />
           </div>
@@ -230,8 +268,7 @@ export default function YangzhaiSanyaoPanel() {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
             {LIUSHI_ITEMS.map(it => (
-              <div key={it.key} style={{ display: 'grid', gridTemplateColumns: '72px 1fr',
-                gap: '0.45rem', alignItems: 'center' }}>
+              <div key={it.key} className="liushi-input-row">
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)',
                   fontFamily: 'var(--font-serif)' }}>
                   {it.key}
@@ -247,21 +284,56 @@ export default function YangzhaiSanyaoPanel() {
                   {GUA8.map(g => <option key={g.gua} value={g.gua}>{g.gua}（{g.dir}）</option>)}
                   <option value="中宫">中宫（忌）</option>
                 </select>
+                {liushi[it.key] && (
+                  <div className="liushi-spatial-fields">
+                    <input aria-label={`${it.key} X坐标`} type="number" step="0.1" placeholder="X 米"
+                      value={liushiSpatial[it.key]?.x ?? ''}
+                      onChange={e => setLiushiSpatial(prev => ({ ...prev, [it.key]:{ ...prev[it.key], x:e.target.value } }))} />
+                    <input aria-label={`${it.key} Y坐标`} type="number" step="0.1" placeholder="Y 米"
+                      value={liushiSpatial[it.key]?.y ?? ''}
+                      onChange={e => setLiushiSpatial(prev => ({ ...prev, [it.key]:{ ...prev[it.key], y:e.target.value } }))} />
+                    <input aria-label={`${it.key} 楼层`} type="number" min="1" placeholder="楼层"
+                      value={liushiSpatial[it.key]?.floor ?? ''}
+                      onChange={e => setLiushiSpatial(prev => ({ ...prev, [it.key]:{ ...prev[it.key], floor:e.target.value } }))} />
+                    <label className="liushi-visible-check">
+                      <input type="checkbox" checked={liushiSpatial[it.key]?.visible_from_door === true}
+                        onChange={e => setLiushiSpatial(prev => ({ ...prev, [it.key]:{ ...prev[it.key], visible_from_door:e.target.checked } }))} />
+                      门口可见
+                    </label>
+                  </div>
+                )}
               </div>
             ))}
           </div>
+          <p style={{ margin:'0.45rem 0 0', fontSize:'var(--text-xs)', color:'var(--text-muted)' }}>
+            坐标必须使用同一平面与米制单位；未填写坐标、楼层或可见性时，系统只判方位，不推断相邻或当门关系。
+          </p>
         </div>
-        <button className="btn-primary" onClick={run} disabled={loading}
+        <button className="btn-primary" aria-label="分析门主灶" onClick={run} disabled={loading}
           style={{ width: '100%', marginTop: '0.4rem' }}>
           {loading ? '排盘中…' : '断 三 要'}
         </button>
         {err && <div style={{ color: '#c0392b', fontSize: '0.72rem', marginTop: '0.4rem' }}>{err}</div>}
+        <SectionInterpretation title={<> 《阳宅三要》· 门主灶 </>} />
       </div>
 
+      <div className="result-section">
+      {!result && standalone && <aside className="cp-setup"><span className="cp-kicker">三要次序</span><h2>由门入宅，分看主灶。</h2>
+        <ol><li>确认门、主房与灶位各自所在的方位；灶口朝向与灶位不是同一项。</li>
+          <li>先读门主、门灶与主灶三组关系；楼层、形势和时间层只在资料足够时补核。</li>
+          <li>不需要先排八宅或填写出生年份；主人信息只用于另看人盘。</li></ol></aside>}
+      {!result && !standalone && <div className="card result-placeholder">
+        <div className="result-placeholder-icon">门 · 主 · 灶</div>
+        <p className="result-placeholder-text">先确认三要方位，再查看关系盘与适用条件。</p>
+        <p className="placeholder-boundary">方位关系与空间形势分开核查；未提供的信息不视为已经检查。</p>
+      </div>}
       {result && result.success && (
         <>
+          <div className="card"><YangzhaiChainPlate result={result} /></div>
+          <CompletenessNotice data={result} />
+          <BirthBoundaryResult data={result} />
           <div style={{ display:'flex', justifyContent:'flex-end' }}>
-            <button className="btn btn-sm" onClick={() => setShowShare(true)} title="生成分享图">🖼 分享图</button>
+            <button className="btn btn-sm" onClick={() => setShowShare(true)} title="生成分享图">分享图</button>
           </div>
           {/* 总断 */}
           {result?.master_synthesis?.available && (() => {
@@ -269,23 +341,22 @@ export default function YangzhaiSanyaoPanel() {
             const ms = result.master_synthesis
             const pc = QC[ms.overall_quality] || 'var(--accent)'
             return (
-              <div className="card card-glow" style={{ borderTop:`4px solid ${pc}`, marginBottom:'1rem' }}>
-                <div className="card-title">综合宅论 · 总汇合参</div>
+              <EngineReading title="综合宅论" ms={ms} fullData={result} module="yangzhai">
                 <div style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-md)', fontWeight:600,
                   color:pc, marginBottom:'0.5rem' }}>
                   {ms.house_type} · {ms.grade} · 综评<span style={{ color:pc }}>{ms.overall_quality}</span>
                 </div>
                 <div style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-base)', lineHeight:1.7,
                   color:'var(--text-secondary)', padding:'0.5rem 0.7rem', background:`${pc}10`,
-                  borderLeft:`4px solid ${pc}`, marginBottom:'0.7rem' }}>
+                   marginBottom:'0.7rem' }}>
                   {ms.headline}
                 </div>
-                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))', gap:'6px', marginBottom:'0.7rem' }}>
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,170px),1fr))', gap:'6px', marginBottom:'0.7rem' }}>
                   {(ms.dimension_verdicts || []).map((dv, i) => {
                     const c = QC[dv.quality] || '#888'
                     return (
                       <div key={i} style={{ padding:'0.4rem 0.6rem', background:'var(--bg-subtle)',
-                        borderRadius:'var(--r-sm)', borderLeft:`3px solid ${c}` }}>
+                        borderRadius:'var(--r-sm)' }}>
                         <span style={{ fontWeight:700, fontSize:'var(--text-sm)' }}>{dv.dim}</span>
                         <span style={{ color:c, fontSize:'var(--text-xs)', marginLeft:6 }}>{dv.quality}</span>
                         <div style={{ fontSize:'var(--text-xs)', color:'var(--text-faint)', marginTop:2,
@@ -305,16 +376,16 @@ export default function YangzhaiSanyaoPanel() {
                     <b style={{ color:pc }}>总建议 · </b>{ms.master_advice}
                   </div>
                 )}
-                <NarrationPanel ms={ms} fullData={result} module="yangzhai" />
-              </div>
+              </EngineReading>
             )
           })()}
           <YangzhaiOverview data={result} />
           <YangzhaiSynthesis data={result} />
+          <TemporalStars calendar={result.monthly_calendar} />
           <YangzhaiPerspectives data={result} />
           <YangzhaiConsistencyAudit data={result} />
           <div className="card" style={{
-            borderLeft: `4px solid ${GRADE_COLOR[result.grade] || 'var(--accent)'}`,
+
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               marginBottom: '0.5rem' }}>
@@ -326,8 +397,9 @@ export default function YangzhaiSanyaoPanel() {
               </div>
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontSize: '1.6rem', fontWeight: 800, lineHeight: 1,
-                  color: GRADE_COLOR[result.grade] || 'var(--accent)' }}>{result.score}</div>
-                <div style={{ fontSize: '0.58rem', color: 'var(--text-faint)' }}>综合评分</div>
+                  color: GRADE_COLOR[result.grade] || 'var(--accent)' }}>{result.score ?? '逐项核验'}</div>
+                <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)' }}>门主灶三关系</div>
+                <div style={{ fontSize: '0.56rem', color: 'var(--text-faint)' }}>不含完整空间形势</div>
               </div>
             </div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)',
@@ -365,13 +437,12 @@ export default function YangzhaiSanyaoPanel() {
                     border: '1px solid #27ae6033', borderRadius: '3px' }}>{b}</span>
                 ))}
               </div>
+              <SectionInterpretation title={<> 
+                  {result.house_overview.name}·总论
+                 </>} />
             </div>
           )}
 
-          {/* 门→主→灶 生成链（三宫卦象 + 三要关系 + 纯杂判定 合一） */}
-          <div className="card">
-            <YangzhaiChainPlate result={result} />
-          </div>
 
           {/* 门主局详断 —— 《阳宅三要》64局断语库 */}
           {result.menzhu_ju && result.menzhu_ju.ming && (
@@ -401,6 +472,7 @@ export default function YangzhaiSanyaoPanel() {
                     fontFamily: 'var(--font-serif)', lineHeight: 1.6 }}>{v}</span>
                 </div>
               ))}
+              <SectionInterpretation title={<> 门主局详断 </>} />
             </div>
           )}
 
@@ -419,12 +491,13 @@ export default function YangzhaiSanyaoPanel() {
                 fontFamily: 'var(--font-serif)', lineHeight: 1.65 }}>
                 {result.zao_ju.desc}
               </div>
+              <SectionInterpretation title={<> 灶位详断 </>} />
             </div>
           )}
 
           {/* 整局成文断（512局） */}
           {result.full_ju && result.full_ju.full_text && (
-            <div className="card" style={{ borderLeft: '4px solid var(--accent)' }}>
+            <div className="card" style={{  }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
                 marginBottom: '0.5rem' }}>
                 <div className="card-title" style={{ marginBottom: 0 }}>{result.full_ju.ju_name}</div>
@@ -435,6 +508,7 @@ export default function YangzhaiSanyaoPanel() {
                 fontFamily: 'var(--font-serif)', lineHeight: 1.75, textAlign: 'justify' }}>
                 {result.full_ju.full_text}
               </div>
+              <SectionInterpretation title={<> {result.full_ju.ju_name} </>} />
             </div>
           )}
 
@@ -458,6 +532,7 @@ export default function YangzhaiSanyaoPanel() {
                   {result.floor_guide.desc}
                 </div>
               )}
+              <SectionInterpretation title={<> 论层数 · 楼层五行 </>} />
             </div>
           )}
 
@@ -470,18 +545,26 @@ export default function YangzhaiSanyaoPanel() {
                   <div key={i} style={{ display: 'grid', gridTemplateColumns: '44px 56px 1fr',
                     gap: '0.5rem', alignItems: 'center', padding: '0.3rem 0.5rem',
                     background: r.is_auspicious ? 'rgba(39,174,96,0.07)' : 'rgba(192,57,43,0.07)',
-                    borderLeft: `2px solid ${r.is_auspicious ? '#27ae60' : '#c0392b'}`,
+
                     borderRadius: 'var(--r-sm)', fontSize: '0.72rem' }}>
                     <span style={{ color: 'var(--text-muted)' }}>第{r.jin}进</span>
                     <span style={{ fontWeight: 700, color: r.is_auspicious ? '#27ae60' : '#c0392b' }}>{r.star}</span>
                     <span style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-serif)' }}>
-                      {r.is_auspicious ? '宜高大宽敞·受旺气' : '宜低矮窄小·压凶气'}
+                      {r.advice || r.quality}
                     </span>
                   </div>
                 ))}
               </div>
               <div style={{ marginTop: '0.4rem', fontSize: '0.62rem', color: 'var(--text-faint)',
-                fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>{result.chuangong.note}</div>
+                fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>{result.chuangong.status}。{result.chuangong.note}</div>
+              {result.chuangong.method_basis && <details style={{ marginTop: '0.75rem' }}>
+                <summary>所据原文与排法</summary>
+                <blockquote>{result.chuangong.method_basis.original}</blockquote>
+                <p>{result.chuangong.method_basis.interpretation}</p>
+                <p>{result.chuangong.method_basis.boundary}</p>
+                <small>《阳宅三要》影印本 PDF 第 {result.chuangong.method_basis.pdf_pages.join('、')} 页</small>
+              </details>}
+              <SectionInterpretation title={<> 穿宫九星 · 进深高低 </>} />
             </div>
           )}
 
@@ -492,7 +575,7 @@ export default function YangzhaiSanyaoPanel() {
                 marginBottom: '0.5rem' }}>
                 <div className="card-title" style={{ marginBottom: 0 }}>六事安置断</div>
                 <span style={{ fontSize: '0.7rem', fontWeight: 700,
-                  color: result.liushi.bad_count > result.liushi.good_count ? '#c0392b' : '#27ae60',
+                  color: 'var(--text-secondary)',
                   fontFamily: 'var(--font-display)' }}>{result.liushi.grade}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
@@ -502,7 +585,7 @@ export default function YangzhaiSanyaoPanel() {
                   return (
                     <div key={i} style={{ display: 'grid', gridTemplateColumns: '88px 1fr',
                       gap: '0.5rem', alignItems: 'start', padding: '0.35rem 0.5rem',
-                      background: `${col}0d`, borderLeft: `2px solid ${col}`, borderRadius: 'var(--r-sm)' }}>
+                      background: `${col}0d`,  borderRadius: 'var(--r-sm)' }}>
                       <div>
                         <span style={{ fontSize: '0.74rem', fontWeight: 700,
                           color: 'var(--text-secondary)', fontFamily: 'var(--font-serif)' }}>{it.item}</span>
@@ -528,16 +611,31 @@ export default function YangzhaiSanyaoPanel() {
                   ))}
                 </div>
               )}
+              {result.liushi.unresolved_interactions?.length > 0 && (
+                <div className="decision-list is-unresolved" style={{ marginTop:'0.55rem' }}>
+                  <b>空间关系尚未裁决 · {result.liushi.unresolved_interactions.length}</b>
+                  <ul>{result.liushi.unresolved_interactions.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                </div>
+              )}
               <div style={{ marginTop: '0.5rem', fontSize: '0.72rem', color: 'var(--text-muted)',
                 fontFamily: 'var(--font-serif)', lineHeight: 1.55 }}>{result.liushi.summary}</div>
+              {result.liushi.spatial_model && (
+                <details className="decision-details">
+                  <summary>空间模型与来源状态</summary>
+                  <p>坐标：{result.liushi.spatial_model.coordinates_supplied ? '已提供' : '未提供'}；距离单位：{result.liushi.spatial_model.distance_unit || '待定'}；邻近阈值：{result.liushi.spatial_model.proximity_threshold ?? '待定'}</p>
+                  {(result.liushi.spatial_model.limitations || []).map((item, index) => <p key={index}>· {item}</p>)}
+                  <p>来源状态：{result.liushi.source_status || '待校勘'}</p>
+                </details>
+              )}
               {result.liushi.general && (
                 <div style={{ marginTop: '0.4rem', padding: '0.4rem 0.6rem',
                   background: 'rgba(212,160,64,0.05)', borderRadius: 'var(--r-sm)',
                   fontSize: '0.62rem', color: 'var(--text-faint)',
                   fontFamily: 'var(--font-serif)', fontStyle: 'italic', lineHeight: 1.5 }}>
-                  《阳宅十书·论六事》：{result.liushi.general.principle}
+                  传本规则候选（底本影像待校勘）：{result.liushi.general.principle}
                 </div>
               )}
+              <SectionInterpretation title={<> 六事安置断 </>} />
             </div>
           )}
 
@@ -558,12 +656,16 @@ export default function YangzhaiSanyaoPanel() {
               background: 'rgba(212,160,64,0.05)', borderRadius: 'var(--r-sm)',
               fontSize: '0.62rem', color: 'var(--text-faint)',
               fontFamily: 'var(--font-serif)', fontStyle: 'italic', lineHeight: 1.5 }}>
-              《阳宅三要》：门主灶三者，门为君、主为臣、灶为佐。东四宅门主灶俱要落东四卦位，
+              《阳宅三要》相关规则摘要（非逐字引文）：门、主、灶分层取用，并区分东西四宅；
               西四宅俱要落西四卦位；纯则吉，杂则凶。灶乃养命之源，尤忌坐绝命、五鬼。
             </div>
+            <SectionInterpretation title={<> 调整建议 </>} />
           </div>
         </>
       )}
+      </div>
+      </ResultWorkspace>
+      {result?.success && <AiInterpretPanel module="yangzhai" data={result} extraContext="本次门、主、灶与宅形的全部结果；不同堪舆方法不混作同一条规则" />}
       {showShare && <ShareImage data={result} module="yangzhai" onClose={() => setShowShare(false)} />}
     </div>
   )

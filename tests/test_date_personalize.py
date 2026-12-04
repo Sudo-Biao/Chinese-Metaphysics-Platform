@@ -5,21 +5,25 @@ from core.date_selection.personalize import personalize_days
 
 
 def _days():
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     return c.post("/api/v1/date-selection/select",
                   json={"purpose": "结婚", "year": 2026, "month": 7}).json()["data"]["all_days"]
 
 
-def test_personalize_uses_yongshen():
-    pz = personalize_days([dict(x) for x in _days()], 1990, 5, 22, 8)
-    assert pz["available"]
-    assert pz["profile"]["yong"] and pz["profile"]["day_zhi"]
-    assert pz["personal_best"]
-    # 个人分由通用分+个人分构成
+def test_personalize_keeps_routes_and_cannot_reinstate_excluded_days():
+    days = [dict(x) for x in _days()]
+    pz = personalize_days(days, 1990, 5, 22, 8)
+    assert pz["available"] and pz["profile"]["day_zhi"]
+    assert len(pz["profile"]["yongshen_routes"]) == 3
     for b in pz["personal_best"]:
-        assert b["combined_score"] == b["base_score"] + b["personal_score"]
+        assert b["combined_score"] is None
+        assert b["personal_decision"]["eligible"]
+        assert b["selection_decision"]["eligibility"] in ("candidate", "preferred")
+    # 不能用个人分把一个空的授权候选池重新填满。
+    empty = personalize_days([dict(x) for x in _days()], 1990, 5, 22, 0, eligible_dates=set())
+    assert empty["personal_best"] == [] and empty["profile"]["time"]["hour"] == 0
 
 
 def test_different_people_different_ranking():
@@ -35,7 +39,7 @@ def test_different_people_different_ranking():
 
 
 def test_in_api_with_birth():
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     d = c.post("/api/v1/date-selection/select",

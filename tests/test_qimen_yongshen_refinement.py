@@ -6,7 +6,7 @@ _POS_WX = {"坎宫": "水", "坤宫": "土", "震宫": "木", "巽宫": "木", "
 
 
 def _layout(purpose, y=2026, m=1, d=15, h=14):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app).post("/api/v1/qimen/layout",
         json={"year": y, "month": m, "day": d, "hour": h, "minute": 0, "purpose": purpose}).json()["data"]
@@ -29,24 +29,16 @@ def test_door_yongshen_unaffected():
     assert "生门" in _layout("出行")["yong_shen"]["name"]
 
 
-def test_adverse_yongshen_wuxing_control():
-    """逆向用神(病符天芮·土)五行受制反判：木宫克/金宫泄→吉，火宫生/土宫比和→凶。"""
-    KE = {"木": "土", "土": "水", "水": "火", "火": "金", "金": "木"}
-    SHENG = {"木": "火", "火": "土", "土": "金", "金": "水", "水": "木"}
+def test_adverse_marker_keeps_conditions_not_disease_prediction():
     seen = set()
-    for m, d in [(1, 15), (3, 20), (5, 10), (7, 7), (9, 12), (11, 3), (2, 8), (6, 18)]:
-        r = _layout("疾病", m=m, d=d)
+    for month, day in ((1, 15), (3, 20), (5, 10), (7, 7), (9, 12), (11, 3)):
+        r = _layout("疾病", m=month, d=day)
         ys = r["yong_shen"]
-        gw = _POS_WX.get(ys["palace"])
-        q = ys["quality"]
-        seen.add(q)
-        # 校验五行关系与品质一致（土=天芮）
-        if gw == "木" or SHENG.get("土") == gw:          # 木克土 / 土生金(泄)
-            assert q == "吉", f"{m}-{d} {gw}→{q}"
-        elif SHENG.get(gw) == "土" or gw == "土":         # 火生土 / 土比和
-            assert q == "凶", f"{m}-{d} {gw}→{q}"
-    # 跨日期应有吉有凶（非恒定，证明真正区分病符受制）
-    assert "吉" in seen and "凶" in seen, seen
+        seen.add(ys["palace"])
+        assert "天芮" in ys["name"] and ys["quality"] == "条件合参"
+        assert "病重" not in ys.get("advice", "") and "病轻" not in ys.get("advice", "")
+        assert ys["decision_model"]["score_decides"] is False
+    assert len(seen) >= 2
 
 
 if __name__ == "__main__":
@@ -64,13 +56,12 @@ def test_deity_star_yongshen_refined():
         assert marker in str(pal.get(field, "")), f"{purpose} 落宫{field}"
 
 
-def test_xunren_uses_hour_stem():
-    """寻人=时干(所寻之人)，观落宫门星断远近归否；临生门吉、死门凶。"""
+def test_xunren_keeps_hour_marker_without_return_date_guarantees():
     seen = set()
-    for m, d in [(1, 15), (3, 20), (5, 10), (7, 7), (9, 12), (11, 3)]:
-        r = _layout("寻人", m=m, d=d)
-        ys = r["yong_shen"]
-        assert ys["topic"] == "寻人"
-        assert "时干" in ys["name"] and "门" not in ys["name"].split("临")[0]
-        seen.add(ys["quality"])
-    assert len(seen) >= 2, seen      # 随落宫门星有别
+    for month, day in ((1, 15), (3, 20), (5, 10), (7, 7), (9, 12), (11, 3)):
+        ys = _layout("寻人", m=month, d=day)["yong_shen"]
+        assert ys["topic"] == "寻人" and "时干" in ys["name"]
+        seen.add(ys.get("palace"))
+        assert ys["quality"] == "条件合参"
+        assert "安好近归" not in str(ys)
+    assert len(seen) >= 2

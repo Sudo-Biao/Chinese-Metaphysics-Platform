@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _div(yv):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app).post("/api/v1/liuyao/divine",
         json={"method": "manual", "yao_values": yv, "gender": "male",
@@ -14,10 +14,11 @@ def _div(yv):
 
 def test_hua_he_chong_fires():
     """化合/化冲能触发（独立核对：子丑六合化合、巳亥六冲化冲）。"""
-    import itertools
     seen = set()
-    for yv in itertools.product([6, 7, 8, 9], repeat=2):
-        d = _div(list(yv) + [7, 8, 7, 8])
+    # 影印全图：震内子寅辰变巽内丑亥酉为合；巽变坤二爻亥化巳为冲。
+    # 旧例把第三爻固定为阳，靠错误反向纳支表才出现化冲。
+    for yv in ([9, 6, 6, 8, 7, 8], [8, 9, 9, 8, 7, 8]):
+        d = _div(yv)
         for h in d.get("hua_he_chong", []):
             seen.add(h["type"])
             if h["type"] == "化合":

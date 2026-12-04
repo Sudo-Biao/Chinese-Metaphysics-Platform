@@ -10,65 +10,61 @@
  *   - 现代价值
  */
 import React, { useState, useEffect } from 'react'
-
-const getApiBase = () => {
-  try {
-    return JSON.parse(localStorage.getItem('bagua-settings') || '{}')?.state?.apiBaseUrl ?? ''
-  } catch {
-    return ''
-  }
-}
+import { knowledgeApi } from '../../api/client'
 
 export default function ClassicalCompendiumPanel() {
   const [list, setList] = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [detail, setDetail] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [listLoading, setListLoading] = useState(true)
+  const [listError, setListError] = useState('')
+  const [detailError, setDetailError] = useState('')
+  const [reload, setReload] = useState(0)
   
   useEffect(() => {
-    fetch(getApiBase() + '/api/v1/knowledge/compendium/list')
-      .then(r => r.json())
-      .then(j => setList(j.data || []))
-      .catch(e => console.error(e))
-  }, [])
+    let active = true
+    knowledgeApi.compendiumList()
+      .then(data => { if(active)setList(data || []) })
+      .catch(e => { if(active)setListError(e.message) })
+      .finally(() => { if(active)setListLoading(false) })
+    return () => { active = false }
+  }, [reload])
   
-  const openBook = async (id) => {
-    setSelectedId(id)
-    setLoading(true)
-    try {
-      const r = await fetch(getApiBase() + '/api/v1/knowledge/compendium/' + id)
-      const j = await r.json()
-      setDetail(j.data)
-    } catch (e) {
-      console.error(e)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const openBook = id => { if(id === selectedId)return; setSelectedId(id); setDetail(null); setDetailError(''); setLoading(true) }
+  const retry = () => { setListLoading(true); setListError(''); setDetail(null); setDetailError(''); if(selectedId)setLoading(true); setReload(n => n + 1) }
+  useEffect(() => {
+    let active = true
+    if (!selectedId) return
+    knowledgeApi.compendiumDetail(selectedId)
+      .then(data => { if(active)setDetail(data) })
+      .catch(e => { if(active)setDetailError(e.message) })
+      .finally(() => { if(active)setLoading(false) })
+    return () => { active = false }
+  }, [selectedId, reload])
   
   return (
-    <div style={{ padding: '1rem 0' }}>
+    <div className="compendium-panel" style={{ padding: '1rem 0' }}>
       <div style={{ marginBottom: '1.2rem' }}>
-        <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--accent)',
-          fontFamily: 'var(--font-serif)', marginBottom: '0.3rem' }}>
-          📚 典籍精读
-        </div>
-        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontFamily: 'var(--font-serif)', lineHeight: 1.65 }}>
-          十大命理学典籍的深度精读，每本含历史背景、核心思想、章节原文释义、经典名句、学习路径。
-          点击任一典籍卡片进入详细内容。
+        <h2 style={{ color: 'var(--accent)', marginBottom: '0.3rem' }}>
+          专题导读 · 项目整理
+        </h2>
+        <div data-type-role="lead" style={{ color: 'var(--text-muted)' }}>
+          按书整理历史背景、核心思想、章节节录与学习路径。本区为项目编写的导读，不等同全书正文或校勘定本；完整篇卷请到“全本书库”阅读。
         </div>
       </div>
       
       {/* 典籍卡片列表 */}
       <div style={{
-        display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '0.85rem',
+        display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))', gap: '0.85rem',
         marginBottom: '1.5rem',
       }}>
         {list.map(b => (
-          <div key={b.id}
+          <button type="button" key={b.id} aria-pressed={selectedId === b.id}
             onClick={() => openBook(b.id)}
             style={{
               padding: '0.85rem 1rem',
+              textAlign:'left', minWidth:0, font:'inherit',
               background: selectedId === b.id ? `${b.color}22` : 'var(--bg-raised)',
               border: `1.5px solid ${selectedId === b.id ? b.color : 'var(--border)'}`,
               borderRadius: 'var(--r-md)',
@@ -84,15 +80,15 @@ export default function ClassicalCompendiumPanel() {
                 flexShrink: 0,
               }}>{b.icon}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: b.color, fontFamily: 'var(--font-serif)' }}>
+                <div data-type-role="card" style={{ color: b.color }}>
                   《{b.title}》
                 </div>
-                <div style={{ fontSize: '0.62rem', color: 'var(--text-faint)', marginTop: '1px' }}>
+                <div data-type-role="caption" style={{ color: 'var(--text-muted)', marginTop: '1px' }}>
                   {b.dynasty.split('（')[0]}
                 </div>
               </div>
             </div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+            <div data-type-role="caption" style={{ color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
               {b.author}
             </div>
             <div style={{
@@ -103,14 +99,18 @@ export default function ClassicalCompendiumPanel() {
             }}>
               {b.category}
             </div>
-            <div style={{ fontSize: '0.65rem', color: 'var(--text-faint)', lineHeight: 1.5, fontFamily: 'var(--font-serif)' }}>
+            <div data-type-role="caption" style={{ color: 'var(--text-muted)' }}>
               {b.summary}
             </div>
-          </div>
+          </button>
         ))}
       </div>
       
       {/* 详细内容 */}
+      {listLoading && <p role="status">正在读取导读目录…</p>}
+      {listError && <p role="alert">目录加载失败：{listError} <button className="btn" onClick={retry}>重新加载</button></p>}
+      {!listLoading && !listError && !list.length && <p role="status">暂无专题导读，可返回全本书库按原书篇卷阅读。</p>}
+      {detailError && <p role="alert">导读未载入：{detailError} <button className="btn" onClick={retry}>重试当前导读</button></p>}
       {loading && (
         <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
           <div className="spinner" /><p style={{ marginTop: '0.5rem' }}>加载典籍内容…</p>
@@ -143,16 +143,15 @@ function CompendiumDetail({ data }) {
           flexShrink: 0,
         }}>{data.icon}</div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color, fontFamily: 'var(--font-serif)' }}>
+          <h3 data-type-role="page" style={{ color }}>
             《{data.title}》
-          </div>
+          </h3>
           {data.alt_title && data.alt_title !== data.title && (
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+            <div data-type-role="caption" style={{ color: 'var(--text-muted)', marginTop: '2px' }}>
               又名《{data.alt_title}》
             </div>
           )}
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.45rem',
-            fontFamily: 'var(--font-serif)', lineHeight: 1.7 }}>
+          <div data-type-role="caption" style={{ color: 'var(--text-secondary)', marginTop: '0.45rem' }}>
             <span style={{ color: 'var(--text-muted)' }}>作者：</span>{data.author}<br/>
             <span style={{ color: 'var(--text-muted)' }}>朝代：</span>{data.dynasty}<br/>
             <span style={{ color: 'var(--text-muted)' }}>规模：</span>{data.volume}<br/>
@@ -177,7 +176,7 @@ function CompendiumDetail({ data }) {
             {data.core_philosophy.map((p, i) => (
               <div key={i} style={{
                 padding: '0.55rem 0.75rem', background: `${color}0a`,
-                borderLeft: `3px solid ${color}`,
+
                 borderRadius: 'var(--r-sm)',
                 fontSize: '0.82rem', fontFamily: 'var(--font-serif)',
                 color: 'var(--text-secondary)', lineHeight: 1.75,
@@ -198,15 +197,14 @@ function CompendiumDetail({ data }) {
                 padding: '0.85rem 1rem', background: 'var(--bg-subtle)',
                 border: `1px solid ${color}33`, borderRadius: 'var(--r-md)',
               }}>
-                <div style={{ fontSize: '0.9rem', fontWeight: 700, color,
-                  fontFamily: 'var(--font-serif)', marginBottom: '0.5rem' }}>
+                <h5 data-type-role="card" style={{ color, marginBottom: '0.5rem' }}>
                   {ch.name}
-                </div>
+                </h5>
                 {ch.text && (
                   <div style={{
                     padding: '0.55rem 0.85rem', marginBottom: '0.55rem',
                     background: `${color}15`,
-                    borderLeft: `3px solid ${color}`,
+
                     fontFamily: 'var(--font-serif)', fontSize: '0.88rem',
                     color: 'var(--accent)', fontStyle: 'italic', lineHeight: 1.85,
                   }}>
@@ -233,7 +231,7 @@ function CompendiumDetail({ data }) {
               <div key={i} style={{
                 padding: '0.65rem 0.85rem',
                 background: `linear-gradient(90deg, ${color}0f, transparent)`,
-                borderLeft: `2px solid ${color}`,
+
                 borderRadius: 'var(--r-sm)',
               }}>
                 <div style={{
@@ -243,8 +241,7 @@ function CompendiumDetail({ data }) {
                 }}>
                   「{a.text}」
                 </div>
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)',
-                  fontFamily: 'var(--font-serif)', marginBottom: '0.25rem' }}>
+                <div data-type-role="caption" style={{ color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
                   ── {a.source}
                 </div>
                 <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)',
@@ -305,13 +302,13 @@ function CompendiumDetail({ data }) {
 function Section({ title, color, children }) {
   return (
     <div style={{ marginBottom: '1.4rem' }}>
-      <div style={{
-        fontSize: '0.95rem', fontWeight: 700, color, fontFamily: 'var(--font-serif)',
+      <h4 data-type-role="section" style={{
+        color,
         marginBottom: '0.6rem', paddingBottom: '0.3rem',
         borderBottom: `1px dashed ${color}55`,
       }}>
         {title}
-      </div>
+      </h4>
       {children}
     </div>
   )

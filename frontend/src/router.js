@@ -8,7 +8,7 @@
 // 可路由的模块 slug（与 App.jsx 的 PAGE_MAP 键一致）
 export const ROUTE_SLUGS = [
   'agent', 'bazi', 'ziwei', 'dayun', 'qimen', 'liuyao',
-  'fengshui', 'knowledge', 'yijing', 'guardian',
+  'fengshui', 'knowledge', 'yijing', 'guardian', 'sanqing', 'account',
 ];
 
 /** 路径 → 状态。返回 null 表示「用默认」（如 '/' 或未知路径）。 */

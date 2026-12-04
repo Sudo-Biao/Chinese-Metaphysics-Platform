@@ -7,21 +7,21 @@ from core.qimen.consistency_audit import audit_consistency
 
 
 def _layout(purpose="事业"):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     return c.post("/api/v1/qimen/layout", json={
         "year": 2026, "month": 6, "day": 24, "hour": 14, "minute": 0, "purpose": purpose}).json()["data"]
 
 
-def test_synthesis_integrates_and_varies():
-    shi = synthesize_yongshen_force(_layout("事业"))
-    hun = synthesize_yongshen_force(_layout("婚姻"))
+def test_synthesis_integrates_actual_marker_conditions():
+    a, b = _layout("事业"), _layout("婚姻")
+    shi, hun = synthesize_yongshen_force(a), synthesize_yongshen_force(b)
     assert shi["available"] and hun["available"]
-    mods = {f["module"] for f in shi["factors"]}
-    assert "门宫旺衰" in mods and "九星" in mods
-    # 事业(吉宫)与婚姻(凶宫)综合力应不同
-    assert shi["composite_score"] != hun["composite_score"]
+    assert {"得地旺衰", "星辰助应", "奇仪神煞"} <= {f["module"] for f in shi["factors"]}
+    assert shi["composite_score"] is hun["composite_score"] is None
+    assert a["yong_shen"]["name"] != b["yong_shen"]["name"]
+    assert shi["factors"] != hun["factors"]
 
 
 def test_perspectives_no_orphans():

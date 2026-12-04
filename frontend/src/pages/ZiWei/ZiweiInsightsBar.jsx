@@ -2,7 +2,7 @@
  * ZiweiInsightsBar.jsx
  * ========================
  * 紫微命盘洞察栏 — 把后端 /chart 返回的 insights 字段渲染为 4 个卡片：
- *   1. 整体命格评级徽章（上格/中格等 + 分数）
+ *   1. 亮度诊断带（保留旧接口名，但不作为古籍命格品级）
  *   2. 经典格局徽章组（吉格绿 / 凶格红，可点击展开）
  *   3. 飞化关键警示卡（双忌叠加 / 化忌冲命 等）
  *   4. 命宫三方四正亮度评级简表
@@ -17,22 +17,13 @@ import React, { useState } from 'react'
 import '../../styles/plates.css'
 import { clickable } from '../../utils/a11y'
 
-// 评级 → 朱印底色（保留原有语义色，仅用于印章底色而非大片背景）
-const RATING_SEAL = {
-  '上格':   '#cf3b2c',
-  '中上格': '#cf3b2c',
-  '中格':   '#8a8475',
-  '中下格': '#c1953a',
-  '下格':   '#8a8475',
-}
+// 旧接口中的“上格/中格”等只代表主星亮度聚合带，统一用中性色呈现。
+const RATING_SEAL = { '上格':'#6f675b','中上格':'#6f675b','中格':'#6f675b','中下格':'#6f675b','下格':'#6f675b' }
 
-// 评级 → 颜色（与命理传统色调一致：上格金色，下格红）
+// 旧接口评级只用于亮度聚合诊断，避免使用吉凶色制造古籍品级错觉。
 const RATING_COLOR = {
-  '上格':   '#c8a04a',  // 金
-  '中上格': '#7fb069',  // 浅绿
-  '中格':   '#7f8c8d',  // 灰
-  '中下格': '#e67e22',  // 橙
-  '下格':   '#e74c3c',  // 红
+  '上格': '#6f675b', '中上格': '#6f675b', '中格': '#6f675b',
+  '中下格': '#6f675b', '下格': '#6f675b',
 }
 
 // 亮度 → 颜色（与 ZiWeiPage.BRIGHT_COLOR 一致）
@@ -53,26 +44,33 @@ function RatingBadge({ rating }) {
       <div className="gv-zw-hero">
         <div className="gv-grade-seal" style={{ background: sealColor }}>
           <span className="gg">{rating.overall}</span>
-          <span className="gs">命格</span>
+          <span className="gs">亮度带</span>
         </div>
         <div className="txt">
           <div className="sc">
-            亮度评分 {scoreStr}
+            工程诊断分 {scoreStr}
             {rating.soul_rating && rating.soul_stars?.length > 0 && (
               <span> · 命宫 {rating.soul_stars.join('/')} → {rating.soul_rating}</span>
             )}
           </div>
           <div className="sm">{rating.summary}</div>
-          {((rating.bright_in_sfsz?.length || 0) > 0 || (rating.fallen_in_sfsz?.length || 0) > 0) && (
+          <div style={{ marginTop: 5, color: 'var(--text-muted)', fontSize: 11, lineHeight: 1.55 }}>
+            “{rating.overall}”为旧接口亮度聚合名，不等同古籍命格品级；分数也不是概率。
+          </div>
+          {((rating.bright_in_sfsz?.length || 0) > 0 || (rating.fallen_in_sfsz?.length || 0) > 0 || (rating.detriment_in_sfsz?.length || 0) > 0) && (
             <div className="tags">
               {(rating.bright_in_sfsz?.length || 0) > 0 && (
-                <span className="good">庙旺 · {rating.bright_in_sfsz.join('、')}</span>
+                <span className="good">庙旺得地 · {rating.bright_in_sfsz.join('、')}</span>
               )}
               {(rating.fallen_in_sfsz?.length || 0) > 0 && (
                 <span className="bad">失陷 · {rating.fallen_in_sfsz.join('、')}</span>
               )}
+              {(rating.detriment_in_sfsz?.length || 0) > 0 && (
+                <span>不得地 · {rating.detriment_in_sfsz.join('、')}</span>
+              )}
             </div>
           )}
+          {rating.brightness_scope && <p>{rating.brightness_scope}</p>}
         </div>
       </div>
     </div>
@@ -138,7 +136,7 @@ function PatternsCard({ patterns }) {
           </div>
           {expandedPattern.evidence?.length > 0 && (
             <div style={{ color: 'var(--text-secondary)', marginBottom: '0.3rem' }}>
-              <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>成格条件：</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>候选命中依据：</span>
               {expandedPattern.evidence.join('；')}
             </div>
           )}
@@ -147,7 +145,7 @@ function PatternsCard({ patterns }) {
           </div>
           {expandedPattern.break_conditions?.length > 0 && (
             <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-              {expandedPattern._isBad ? '化解：' : '破格风险：'}
+              制约或救应待核项：
               {expandedPattern.break_conditions.join('；')}
             </div>
           )}
@@ -155,7 +153,7 @@ function PatternsCard({ patterns }) {
       )}
       {expanded === null && (
         <div style={{ fontSize:'var(--text-2xs)', color: 'var(--text-faint)', marginTop: '0.4rem' }}>
-          点击徽章查看详情；* 表示部分成格/破格风险
+          点击徽章查看候选条件；* 表示条件未齐，并非已经成格
         </div>
       )}
     </div>
@@ -170,13 +168,13 @@ function FeihuaWarningsCard({ feihua }) {
   if (!feihua) return null
   const items = []
 
-  // 双忌叠加（极凶，先列）
+  // 宫干忌入本命忌宫：保留链路，不由数量直接宣布极凶。
   for (const d of feihua.double_ji || []) {
     items.push({
       type: 'danger',
       icon: '⚠⚠',
       text: `${d.from} 化忌${d.star} → ${d.to}（双忌叠加）`,
-      desc: '本命化忌宫再被忌入，此宫主题极凶',
+      desc: '宫干化忌进入本命忌宫；须核对所化星曜、起落宫与制化，不能只凭叠加次数定凶',
     })
   }
   // 化忌冲命宫
@@ -185,7 +183,7 @@ function FeihuaWarningsCard({ feihua }) {
       type: 'danger',
       icon: '⚠',
       text: `${c.from} 化忌${c.star} 冲命宫`,
-      desc: '一生有此宫的干扰',
+      desc: '记录忌入命宫对宫的链路；须分别核对本命与行限条件',
     })
   }
   // 禄忌交战
@@ -194,7 +192,7 @@ function FeihuaWarningsCard({ feihua }) {
       type: 'warn',
       icon: '⚠',
       text: `${w.from} 化忌${w.star} → ${w.to}（禄忌交战）`,
-      desc: '化忌入本命化禄宫，主虚禄财损',
+      desc: '化忌入本命化禄宫；禄忌所属层次与前提须分开核对',
     })
   }
   // 禄解忌（转机）
@@ -202,8 +200,8 @@ function FeihuaWarningsCard({ feihua }) {
     items.push({
       type: 'good',
       icon: '✦',
-      text: `${r.from} 化禄${r.star} → ${r.to}（禄解忌）`,
-      desc: '化禄入本命化忌宫，主转机',
+      text: `${r.from} 化禄${r.star} → ${r.to}（禄入生年忌宫·救应待核）`,
+      desc: '化禄入本命化忌宫；只能作为救应核对入口，不能据此宣布忌已化解',
     })
   }
   // 命宫飞入
@@ -212,7 +210,7 @@ function FeihuaWarningsCard({ feihua }) {
       type: 'good',
       icon: '⊕',
       text: `${i.from} ${i.hua}${i.star} → 命宫`,
-      desc: '影响一生格局',
+      desc: '宫干四化落入命宫的记录，非单条人生结论',
     })
   }
   // 质能变（极强语象 — 可展开）
@@ -223,7 +221,7 @@ function FeihuaWarningsCard({ feihua }) {
       type: 'warn',
       icon: '◆',
       text: `${q.palace}：${q.star}${q.hua}（${q.fh_type}）质能变`,
-      desc: '生年四化+自化，事必发生',
+      desc: '生年四化与宫干四化的位置重叠；须核对应层、化星和制化，不等于事件已经成立',
     })
   }
 
@@ -256,7 +254,7 @@ function FeihuaWarningsCard({ feihua }) {
             <div key={i} style={{
               display: 'flex', alignItems: 'flex-start', gap: '6px',
               fontSize: 'var(--text-sm)', lineHeight: 1.45,
-              paddingLeft: '3px', borderLeft: `2px solid ${color}`,
+              paddingLeft: '3px', 
               paddingTop: '2px', paddingBottom: '2px',
             }}>
               <span style={{ color, fontWeight: 700, minWidth: '20px' }}>{it.icon}</span>
@@ -283,7 +281,7 @@ function SfszRatingTable({ rating }) {
   return (
     <div className="gv-plate">
       <div className="gv-sec-bar" style={{ marginBottom: '18px' }}>
-        <span className="t" style={{ fontSize: '13px' }}>三方四正 · 亮度评级</span>
+        <span className="t" style={{ fontSize: '13px' }}>三方四正 · 亮度诊断</span>
       </div>
       <div className="gv-sfsz-grid">
         {rating.sfsz_brief.map((s, i) => {
@@ -352,7 +350,7 @@ function ChongChainsCard({ chains }) {
   return (
     <div className="card" style={{
       padding: '0.75rem 1rem',
-      borderLeft: '3px solid #e74c3c',
+
     }}>
       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: '0.45rem' }}>
         冲宫连锁警示 · 共 {chains.total} 个化忌冲事件
@@ -365,7 +363,7 @@ function ChongChainsCard({ chains }) {
               fontSize: 'var(--text-sm)', color: 'var(--text-primary)',
               padding: '4px 7px',
               background: 'rgba(231,76,60,0.06)',
-              borderLeft: '2px solid #e74c3c',
+
               lineHeight: 1.4,
             }}>{w}</div>
           ))}
@@ -460,7 +458,7 @@ function HighlightWrapper({ children, active }) {
   )
 }
 
-export default function ZiweiInsightsBar({ insights, chongChains, highlightedSection, school = 'feixing' }) {
+export default function ZiweiInsightsBar({ insights, chongChains, highlightedSection }) {
   if (!insights && !chongChains) return null
   const target = highlightedSection ? SECTION_TO_CARD[highlightedSection] : null
   return (

@@ -1,6 +1,7 @@
+import SectionInterpretation from '../../components/UI/SectionInterpretation'
 import React, { useState } from 'react'
 import { SYM, QIN_COLOR, SHEN_COLOR, STR_COLOR } from './liuyaoConstants'
-import { VerdictCard, RoleGrid, polarityColor, polarityBg } from '../../components/UI/Primitives'
+import { VerdictCard, RoleGrid } from '../../components/UI/Primitives'
 import { LiuyaoVis } from '../../components/particles/Visualizations'
 import LiuyaoDeepRelations from './LiuyaoDeepRelations'
 import LiuyaoSanheCard from './LiuyaoSanheCard'
@@ -13,7 +14,9 @@ import LiuyaoPerspectives from './LiuyaoPerspectives'
 import LiuyaoYingqiCalendar from './LiuyaoYingqiCalendar'
 import LiuyaoAdvancedPanel from './LiuyaoAdvancedPanel'
 import LiuyaoLadderPlate from './LiuyaoLadderPlate'
-import NarrationPanel from '../../components/NarrationPanel'
+import EngineReading from '../../components/EngineReading'
+import LiuyaoFullReading from './LiuyaoFullReading'
+import LiuyaoMethodSources from './LiuyaoMethodSources'
 
 export default function HexagramResult({ data }) {
   const [tab, setTab] = useState('hexagram')
@@ -36,6 +39,15 @@ export default function HexagramResult({ data }) {
 
   return (
     <div className="result-section">
+      <LiuyaoLadderPlate data={data} />
+      {data.casting && <section className="card" aria-label="起卦方法与输入">
+        <h3 className="card-title">{data.casting.label}</h3>
+        {data.casting.numbers && <p>原始数字：{data.casting.numbers.join('、')}</p>}
+        {data.casting.input_time && <p>起卦时刻：{data.casting.input_time.replace('T', ' ')}（UTC+8）</p>}
+        <p>上卦数 {data.casting.upper_number} · 下卦数 {data.casting.lower_number} · 第 {data.casting.changing_position} 爻动</p>
+        <p className="text-muted">{data.casting.note}</p>
+        <SectionInterpretation title={<> {data.casting.label} </>} />
+      </section>}
       {/* ── Hexagram header ── */}
       <div className="card card-glow" style={{ textAlign:'center' }}>
         <div style={{ display:'flex', justifyContent:'center', alignItems:'center', gap:'1.75rem', marginBottom:'0.85rem' }}>
@@ -135,15 +147,14 @@ export default function HexagramResult({ data }) {
         const ms = data.master_synthesis
         const pc = QC[ms.overall_quality] || 'var(--accent)'
         return (
-          <div className="card card-glow" style={{ borderTop:`4px solid ${pc}`, marginBottom:'1rem' }}>
-            <div className="card-title">综合总断 · 总汇合参</div>
+          <EngineReading title="本卦解读" ms={ms} fullData={data} module="liuyao">
             <div style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-md)', fontWeight:600,
               color:pc, marginBottom:'0.5rem' }}>
               所占「{ms.question}」· 用神{ms.yong_shen || '—'} · 综断<span style={{ color:pc }}>{ms.overall_quality}</span>
             </div>
             <div style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-base)', lineHeight:1.7,
               color:'var(--text-secondary)', padding:'0.5rem 0.7rem', background:`${pc}10`,
-              borderLeft:`4px solid ${pc}`, marginBottom:'0.7rem' }}>
+               marginBottom:'0.7rem' }}>
               {ms.headline}
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))', gap:'6px', marginBottom:'0.7rem' }}>
@@ -151,7 +162,7 @@ export default function HexagramResult({ data }) {
                 const c = QC[dv.quality] || '#888'
                 return (
                   <div key={i} style={{ padding:'0.4rem 0.6rem', background:'var(--bg-subtle)',
-                    borderRadius:'var(--r-sm)', borderLeft:`3px solid ${c}` }}>
+                    borderRadius:'var(--r-sm)' }}>
                     <span style={{ fontWeight:700, fontSize:'var(--text-sm)' }}>{dv.dim}</span>
                     <span style={{ color:c, fontSize:'var(--text-xs)', marginLeft:6 }}>{dv.quality}</span>
                     <div style={{ fontSize:'var(--text-xs)', color:'var(--text-faint)', marginTop:2,
@@ -171,61 +182,11 @@ export default function HexagramResult({ data }) {
                 <b style={{ color:pc }}>总提示 · </b>{ms.master_advice}
               </div>
             )}
-            <NarrationPanel ms={ms} fullData={data} module="liuyao" />
-          </div>
+          </EngineReading>
         )
       })()}
 
-      {/* ── 断卦总论（以所问为纲，串全卦信号成篇·扣题作答）── */}
-      {data.full_reading?.available && (
-        <div className="card card-glow" style={{ borderTop:`3px solid ${polarityColor(data.full_reading.polarity)}` }}>
-          <div className="card-title">断卦总论 · 答所问</div>
-
-          {/* 吉凶答案·第一眼即见 */}
-          {(() => {
-            const pc = polarityColor(data.full_reading.polarity)
-            const concl = (data.full_reading.paragraphs || []).find(p => p.title === '结论')
-            return (
-              <div style={{ display:'flex', alignItems:'center', gap:'0.9rem',
-                padding:'0.7rem 0.9rem', marginBottom:'0.75rem',
-                background:polarityBg(data.full_reading.polarity), borderLeft:`4px solid ${pc}` }}>
-                <div style={{ fontFamily:'var(--font-display)', fontSize:'var(--text-display)',
-                  fontWeight:700, color:pc, lineHeight:1, flexShrink:0,
-                  textShadow:`0 0 20px ${pc}55` }}>
-                  {data.full_reading.polarity || '—'}
-                </div>
-                <div style={{ minWidth:0 }}>
-                  <div style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-md)',
-                    color:'var(--text-primary)', fontWeight:600 }}>
-                    所问：{data.full_reading.question || question || '综合'}
-                  </div>
-                  <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)',
-                    fontFamily:'var(--font-serif)', marginTop:'0.15rem' }}>
-                    {data.full_reading.headline}
-                  </div>
-                  {concl && (
-                    <div style={{ fontSize:'var(--text-sm)', color:'var(--text-secondary)',
-                      fontFamily:'var(--font-serif)', lineHeight:1.6, marginTop:'0.3rem' }}>
-                      {concl.text}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )
-          })()}
-
-          {/* 逐节详断 */}
-          <div style={{ display:'flex', flexDirection:'column', gap:'0.5rem' }}>
-            {data.full_reading.paragraphs.filter(p => p.title !== '结论').map((p,i) => (
-              <p key={i} style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-base)',
-                lineHeight:1.95, color:'var(--text-secondary)', margin:0 }}>
-                <span style={{ color:'var(--accent)', fontWeight:700 }}>{p.title}　</span>
-                {p.text}
-              </p>
-            ))}
-          </div>
-        </div>
-      )}
+      <LiuyaoFullReading reading={data.full_reading} />
 
       {/* ── 综合断卦（用神四位生克总断） ── */}
       {data.zonghe_duan?.available && (
@@ -278,13 +239,15 @@ export default function HexagramResult({ data }) {
       {/* ══ TAB: 卦象 ══ */}
       {tab === 'hexagram' && (
         <div style={{ display:'flex', flexDirection:'column', gap:'0.9rem' }}>
-          {/* ── 六爻全息图 ── */}
-          <LiuyaoHologram data={data} />
+          <details className="result-workspace-visual">
+            <summary>六爻关系辅助图</summary>
+            <LiuyaoHologram data={data} />
+            {yaos?.length > 0 && <LiuyaoVis yaos={yaos}/>}
+          </details>
           
           {/* Six yao ladder plate */}
           <div className="card">
-            {yaos?.length > 0 && <LiuyaoVis yaos={yaos}/>}
-            <LiuyaoLadderPlate data={data} />
+
 
             {/* Kong wang note */}
             {kong.length > 0 && (
@@ -312,6 +275,7 @@ export default function HexagramResult({ data }) {
                   </p>
                 </div>
               </div>
+              <SectionInterpretation title={<> 变卦 · 第{changed.number}卦 {changed.name} </>} />
             </div>
           )}
 
@@ -323,6 +287,7 @@ export default function HexagramResult({ data }) {
                 color:'var(--text-secondary)', lineHeight:1.8 }}>
                 {data.world_summary}
               </p>
+              <SectionInterpretation title={<> 世应概况 </>} />
             </div>
           )}
 
@@ -341,7 +306,7 @@ export default function HexagramResult({ data }) {
               <div style={{ display:'flex', flexDirection:'column', gap:'0.5rem' }}>
                 {fuList.map((f, i) => (
                   <div key={i} style={{ display:'flex', alignItems:'center', gap:'0.5rem', flexWrap:'wrap',
-                    padding:'0.4rem 0.6rem', borderLeft:'2px solid var(--accent)', fontSize:'var(--text-sm)' }}>
+                    padding:'0.4rem 0.6rem',  fontSize:'var(--text-sm)' }}>
                     <span className="badge badge-gold" style={{ fontSize:'var(--text-xs)' }}>
                       {f.fu_liuqin || '伏'}
                     </span>
@@ -359,9 +324,10 @@ export default function HexagramResult({ data }) {
                 ))}
                 <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', marginTop:'0.25rem',
                   fontStyle:'italic', lineHeight:1.6 }}>
-                  《增删卜易》：用神不上卦，须在本宫寻伏神。飞来生伏为吉，伏去克飞名曰出暴亦吉。
+                  据《增删卜易》伏神章法的规则摘要（非逐字引文）：用神不上卦时查伏神，并分辨飞伏生克与旺衰。
                 </div>
               </div>
+              <SectionInterpretation title={<> 伏神 </>} />
             </div>
             )
           })()}
@@ -394,6 +360,7 @@ export default function HexagramResult({ data }) {
                 color:'var(--text-secondary)', lineHeight:1.7 }}>
                 {data.chi_shi.jie_xi}　{data.chi_shi.pos_note}
               </div>
+              <SectionInterpretation title={<> 世爻持世断 · {data.chi_shi.world_liu_qin}持世 </>} />
             </div>
           )}
 
@@ -407,7 +374,7 @@ export default function HexagramResult({ data }) {
                   const col = xiong ? '#c0392b' : (m.score > 0 ? '#27ae60' : 'var(--accent-dim)')
                   return (
                     <div key={i} style={{ padding:'0.5rem 0.7rem', borderRadius:'var(--r-sm)',
-                      background:'var(--bg-raised)', borderLeft:`3px solid ${col}` }}>
+                      background:'var(--bg-raised)' }}>
                       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline',
                         marginBottom:'0.3rem' }}>
                         <span style={{ fontSize:'var(--text-sm)', fontWeight:700, color:'var(--text-secondary)',
@@ -432,6 +399,7 @@ export default function HexagramResult({ data }) {
               </div>
               <div style={{ marginTop:'0.4rem', fontSize:'var(--text-xs)', color:'var(--text-faint)',
                 fontFamily:'var(--font-serif)', fontStyle:'italic' }}>{data.hua_bian.summary}</div>
+              <SectionInterpretation title={<> 动爻化变断（{data.hua_bian.count}爻发动） </>} />
             </div>
           )}
 
@@ -459,7 +427,7 @@ export default function HexagramResult({ data }) {
                 return (
                   <div style={{ display:'grid', gridTemplateColumns:'auto 1fr auto', gap:'0.5rem',
                     padding:'0.55rem 0.85rem', background:'var(--bg-raised)',
-                    borderLeft:`3px solid ${isStrong ? '#27ae60' : isWeak ? '#e74c3c' : 'var(--accent-dim)'}`,
+
                     borderRadius:'var(--r-sm)', fontSize:'var(--text-sm)' }}>
                     <span style={{ color:'var(--text-muted)' }}>用神</span>
                     <span>
@@ -485,12 +453,13 @@ export default function HexagramResult({ data }) {
               {/* 三合三会摘要 */}
               {data.sanhe_sanhui?.summary && data.sanhe_sanhui.summary !== '无三合三会' && (
                 <div style={{ marginTop:'0.5rem', padding:'0.45rem 0.85rem',
-                  background:'rgba(46,204,113,0.06)', borderLeft:'3px solid #27ae60',
+                  background:'rgba(46,204,113,0.06)', 
                   borderRadius:'var(--r-sm)', fontSize:'var(--text-sm)',
                   fontFamily:'var(--font-serif)', color:'var(--text-secondary)' }}>
                   ◆ 卦中聚气：{data.sanhe_sanhui.summary}
                 </div>
               )}
+              <SectionInterpretation title={<> 综合判断 · {topic} </>} />
             </div>
           )}
 
@@ -502,7 +471,7 @@ export default function HexagramResult({ data }) {
                 {cp.map((point, i) => (
                   <div key={i} style={{ display:'flex', gap:'0.65rem', alignItems:'flex-start',
                     padding:'0.55rem 0.75rem', background:'var(--bg-raised)',
-                    borderRadius:'var(--r-sm)', borderLeft:'2px solid var(--accent-dim)' }}>
+                    borderRadius:'var(--r-sm)' }}>
                     <span style={{ color:'var(--accent)', fontSize:'var(--text-xs)',
                       flexShrink:0, marginTop:'0.22em', fontWeight:700 }}>{i+1}</span>
                     <span style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-sm)',
@@ -510,6 +479,7 @@ export default function HexagramResult({ data }) {
                   </div>
                 ))}
               </div>
+              <SectionInterpretation title={<> 经典断法要点 </>} />
             </div>
           )}
 
@@ -535,6 +505,7 @@ export default function HexagramResult({ data }) {
                   引典：{ta.classical_ref}
                 </div>
               )}
+              <SectionInterpretation title={<> 《增删卜易》占{topic}规则 </>} />
             </div>
           )}
 
@@ -598,15 +569,16 @@ export default function HexagramResult({ data }) {
               {ca.length === 1 && (
                 <div style={{ marginTop:'0.5rem', fontSize:'var(--text-sm)', color:'var(--text-muted)',
                   fontFamily:'var(--font-serif)' }}>
-                  《增删卜易》：独发易取——唯此一爻动，以此爻论断为主，吉凶明确
+                  据《增删卜易》动变章法的规则摘要：独发时重点核此爻，但仍须看用忌、日月与变爻。
                 </div>
               )}
               {ca.length >= 5 && (
                 <div style={{ marginTop:'0.5rem', fontSize:'var(--text-sm)', color:'var(--red-light)',
                   fontFamily:'var(--font-serif)' }}>
-                  《增删卜易》：乱动难寻——爻动过多，吉凶交错，宜以之卦为准综合论断
+                  据《增删卜易》动变章法的规则摘要：多爻发动时分层核用神、世应与之卦，不以单项直断。
                 </div>
               )}
+              <SectionInterpretation title={<> 动爻详析（{ca.length}爻动） </>} />
             </div>
           )}
 
@@ -624,6 +596,7 @@ export default function HexagramResult({ data }) {
               whiteSpace:'pre-line', color:'var(--text-secondary)', fontSize:'var(--text-base)' }}>
               {data.interpretation}
             </p>
+            <SectionInterpretation title={<> 卦象全解 </>} />
           </div>
         </div>
       )}
@@ -670,6 +643,7 @@ export default function HexagramResult({ data }) {
                 </>
               )}
             </div>
+            <SectionInterpretation title={<> 用神 · 应期核心 </>} />
           </div>
 
           {/* 应期规则（按类别分组）*/}
@@ -702,7 +676,7 @@ export default function HexagramResult({ data }) {
                     <div key={i} style={{
                       padding:'0.55rem 0.75rem',
                       background: ruleType === '病药通则' ? 'rgba(212,160,64,0.06)' : 'var(--bg-raised)',
-                      borderLeft:`3px solid ${color}`,
+
                       borderRadius:'var(--r-sm)',
                     }}>
                       {ruleType && (
@@ -721,31 +695,11 @@ export default function HexagramResult({ data }) {
                   )
                 })}
               </div>
+              <SectionInterpretation title={<> 应期推算规则（{timing.rules_applied.length} 条） </>} />
             </div>
           )}
 
-          {/* 应期速查表（黄金策）*/}
-          <div className="card">
-            <div className="card-title">《黄金策》应期速查（七条铁律）</div>
-            <div style={{ display:'flex', flexDirection:'column', gap:'0.3rem', fontSize:'var(--text-sm)' }}>
-              {[
-                ['用神旺相不动', '逢冲动之月日'],
-                ['用神有气发动', '逢合日 / 当日'],
-                ['用神受制被克', '制克忌神之月日'],
-                ['用神太旺遇生', '入墓月日（器满则倾）'],
-                ['用神无气发动', '逢生扶之月日'],
-                ['用神入墓', '冲破墓库之日'],
-                ['用神旬空', '出旬 / 冲空之日'],
-              ].map(([cond, result], i) => (
-                <div key={i} style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0.5rem',
-                  padding:'0.4rem 0.65rem', background: i%2===0 ? 'var(--bg-raised)' : 'transparent',
-                  borderRadius:'var(--r-sm)' }}>
-                  <span style={{ color:'var(--text-muted)', fontFamily:'var(--font-serif)' }}>{cond}</span>
-                  <span style={{ color:'var(--accent)', fontFamily:'var(--font-serif)' }}>{result}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <LiuyaoMethodSources readings={data.method_readings} />
 
           {/* 综合建议 */}
           {data.advice && (
@@ -755,6 +709,7 @@ export default function HexagramResult({ data }) {
                 color:'var(--text-secondary)', lineHeight:1.88 }}>
                 {data.advice}
               </p>
+              <SectionInterpretation title={<> 综合建议 </>} />
             </div>
           )}
         </div>

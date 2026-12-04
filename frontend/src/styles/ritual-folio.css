@@ -1,0 +1,41 @@
+/* The approved R5 plates share these faces, metrics and paper. Scope them to the
+   two reading surfaces; the real application masthead remains the navigation. */
+.ritual-folio {
+  --rf-paper:#fafbf9; --rf-white:#fff; --rf-ink:#202a26; --rf-muted:#53615a; --rf-faint:#65736c;
+  --rf-jade:#206249; --rf-mint:#e9f0e9; --rf-plum:#794e61; --rf-blue:#365f77; --rf-line:#d4ddd7;
+  --rf-calendar:#edf3ee; --rf-date-ink:#244d38; --rf-hour:#eef3f6; --rf-hour-ink:#385469;
+  --rf-body:#3e4e45; --rf-book:#f0f3ed;
+  --rf-serif:"Noto Serif SC","STZhongsong","Songti SC","SimSun",serif;
+  --rf-sans:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+  margin:0; padding:0; background:var(--rf-paper); color:var(--rf-ink); font:1rem/1.65 var(--rf-sans); -webkit-font-smoothing:antialiased;
+}
+[data-theme="dark"] .ritual-folio {
+  --rf-paper:#1b211e;--rf-white:#242c27;--rf-ink:#edf3ee;--rf-muted:#bdc9c0;--rf-faint:#a8b8ad;
+  --rf-jade:#92d6b1;--rf-mint:#293d30;--rf-plum:#e5adc5;--rf-blue:#a4cbe3;--rf-line:#435148;
+  --rf-calendar:#27372d;--rf-date-ink:#c3e8cc;--rf-hour:#27343c;--rf-hour-ink:#b9d6e6;--rf-body:#d0ddd3;--rf-book:#293329;
+}
+.ritual-folio :is(button,a,summary):focus-visible {outline:2px solid var(--rf-jade);outline-offset:4px}
+:where(.ritual-folio) :where(button,a) {font-family:inherit;letter-spacing:normal}
+.ritual-folio button {cursor:pointer}
+.ritual-folio button:disabled {cursor:default}
+:where(.ritual-folio) :is(h1,h2,h3) {margin:0;color:var(--rf-ink);font-family:var(--rf-serif);font-weight:600;line-height:1.45;letter-spacing:normal}
+:where(.ritual-folio) h1 {font-size:clamp(1.9375rem,2.65vw,2.5rem);line-height:1.18;letter-spacing:.025em}
+:where(.ritual-folio) h2 {font-size:1.5625rem}
+:where(.ritual-folio) h3 {font-size:1.3125rem}
+:where(.ritual-folio) :is(p,figure,blockquote,ul) {margin:0}
+html:has(.ritual-folio) {scrollbar-gutter:stable}
+.sanqing-page p,.rf-main-spread p {font-family:var(--rf-sans)}
+.folio-link,.folio-action {min-height:0;background:none;border:0;text-decoration:none;color:var(--rf-jade);padding:6px 0;font-size:.9375rem;line-height:1.6}
+.folio-link {font-weight:600}
+.folio-link:hover,.folio-action:hover,.sanqing-caption a:hover {text-decoration:underline;text-underline-offset:4px}
+.folio-dialog {margin:auto;width:min(92vw,850px);max-height:85dvh;overflow:auto;border:1px solid var(--rf-line);padding:0 24px 24px;border-radius:6px;background:var(--rf-paper);color:var(--rf-ink)}
+.folio-dialog::backdrop {background:rgb(21 31 27 / 55%)}
+.folio-dialog-head {display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:1;background:var(--rf-paper);border-bottom:1px solid var(--rf-line);padding:15px 0}
+.folio-dialog-head h2 {font-size:1.375rem}
+.folio-dialog-head button {min-width:44px;min-height:44px;border:0;background:none;color:var(--rf-jade)}
+.folio-supplement {margin:36px auto 0;padding:20px 0 30px;border-top:1px solid var(--rf-line)}
+.folio-supplement > h2 {margin:0 0 14px}
+.folio-supplement > .interpret-panel {margin:0 0 12px}
+.folio-book-tools {display:flex;align-items:center;gap:18px;justify-content:center;padding:14px 16px 24px;background:var(--surface)}
+.folio-book-tools .module-library-link,.folio-book-tools .wbs-trigger {margin:0}
+@media (max-width:710px) {.folio-dialog{padding:0 15px 16px}:where(.ritual-folio) h1{font-size:1.8125rem}}

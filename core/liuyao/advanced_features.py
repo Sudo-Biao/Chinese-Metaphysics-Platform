@@ -4,8 +4,8 @@ core/liuyao/advanced_features.py
 六爻高级特性补强模块
 
 包含：
-1. 卦身（世爻所在卦的特定地支）- 《增删卜易》卷十二
-2. 世身（卦身的同位卦爻）
+1. 月卦身（《卜筮正宗》所载，与《增删卜易》不用卦身之说分列）
+2. 世身旧法定位（《卜筮正宗》引述并批评，不作为主判断）
 3. 独发独静（动静格局识别）
 4. 化合化冲（动爻所化与本爻的合冲关系）
 5. 起卦法实操（铜钱起卦、梅花数字起卦）
@@ -16,21 +16,14 @@ import random
 
 
 # ─────────────────────────────────────────────────────────────
-# 1. 卦身（《增删卜易·卷十二》）
+# 1. 月卦身：方法对读，不覆盖世应、用神及生克制化。
 # ─────────────────────────────────────────────────────────────
-# 卦身定法：
-#   阳世立卦从子起，按世爻位置数到子位
-#   阴世立卦从午起，按世爻位置数到午位
-# 
-# 实际口诀：
-#   子月卦阳起子（即世爻为初爻 → 子月，第二爻 → 丑月...）
-#   阴爻则换位算
-#
-# 经典正法（《增删卜易·卷一·安卦身诀》原文规则）：
+# 《卜筮正宗》卷一安月卦身诀（1889本第一册PDF23页）：
 #   卦身 = 世爻位序 + 该世爻为阳/阴对应的起点
 #     阳世：从子开始（世初爻 = 子，二爻 = 丑，三爻 = 寅，四爻 = 卯，五爻 = 辰，上爻 = 巳）
 #     阴世：从午开始（世初爻 = 午，二爻 = 未，三爻 = 申，四爻 = 酉，五爻 = 戌，上爻 = 亥）
-# 这是《增删卜易》原文规则的完整忠实实现。
+# 所核本阴世录“五月起”（月建午），不静默改刻本文字为“午月起”。
+# 《增删卜易》各门类题头总注明言卦身、世身“予试不验而不用”。
 
 # 12 地支序
 DIZHI_LIST = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]
@@ -47,6 +40,10 @@ def get_gua_shen(world_position: int, world_yin_yang: str) -> Dict[str, Any]:
     Returns:
         {"zhi": 卦身地支, "position": 卦身所在爻位, "source": 出处}
     """
+    if type(world_position) is not int or not 1 <= world_position <= 6:
+        raise ValueError('月卦身需要有效世爻位置1—6，不用取模掩盖无效输入')
+    if world_yin_yang not in ('阳', '阳爻', 'yang', '阴', '阴爻', 'yin'):
+        raise ValueError('月卦身需要明确世爻阴阳，不把未知值当阴爻')
     if world_yin_yang in ("阳", "阳爻", "yang"):
         # 阳世从子起：初爻=子(0), 二爻=丑(1), 三爻=寅(2), 四爻=卯(3), 五爻=辰(4), 上爻=巳(5)
         zhi_idx = world_position - 1
@@ -62,7 +59,11 @@ def get_gua_shen(world_position: int, world_yin_yang: str) -> Dict[str, Any]:
         "world_position": world_position,
         "world_yin_yang": world_yin_yang,
         "rule": start_label,
-        "source": "《增删卜易·卷一·安卦身诀》",
+        "source": "《卜筮正宗》卷一·安月卦身诀（1889本第一册第23页）",
+        "adopted_for_judgment": False,
+        "method_scope": "旧法位置对读；本模块主分析不以卦身代替世爻或用神。",
+        "school_difference": "《卜筮正宗》载月卦身诀；《增删卜易》各门类题头总注明言卦身、世身不用。两书不可混作同一断法。",
+        "reader_href": "/knowledge?reviewed=bushi-yueguashen-1889",
         "desc": f"{start_label}，世爻在{world_position}爻（{world_yin_yang}），卦身 = {zhi}",
     }
 
@@ -80,7 +81,7 @@ def find_guashen_in_chart(yaos: List[Dict[str, Any]], gua_shen_zhi: str) -> Dict
     """
     positions = []
     for i, y in enumerate(yaos):
-        if y.get("zhi", "") == gua_shen_zhi:
+        if y.get("branch", y.get("zhi", "")) == gua_shen_zhi:
             positions.append({
                 "line": i + 1,
                 "yao_name": ["初", "二", "三", "四", "五", "上"][i],
@@ -91,102 +92,38 @@ def find_guashen_in_chart(yaos: List[Dict[str, Any]], gua_shen_zhi: str) -> Dict
         "gua_shen_zhi": gua_shen_zhi,
         "positions": positions,
         "interpretation": _interpret_guashen(positions, gua_shen_zhi),
+        "adopted_for_judgment": False,
     }
 
 
 def _interpret_guashen(positions: List, gua_shen_zhi: str) -> str:
-    if not positions:
-        return f"卦身{gua_shen_zhi}不上卦，所占之事根本不在此卦，所测之事难以应验，《增删卜易》云「卦身不上卦，事关本身者难期」。"
-    p = positions[0]
-    line = p["line"]
-    if line == 1:
-        return "卦身在初爻，主事关基础、根脚、家庭底层。"
-    elif line == 2:
-        return "卦身在二爻，主事关居家、内部、近身之人事。"
-    elif line == 3:
-        return "卦身在三爻，主事关身体、行动、出入之事。"
-    elif line == 4:
-        return "卦身在四爻，主事关外部、官职、社会层面。"
-    elif line == 5:
-        return "卦身在五爻，主事关君主、上司、高层决策。"
-    else:
-        return "卦身在上爻，主事关结局、晚年、终末之事。"
+    location = '、'.join(str(p['line']) for p in positions)
+    observed = f'在第{location}爻出现' if positions else '未在本卦六爻出现'
+    return f'按月卦身位置法，{gua_shen_zhi}{observed}。这仅是定位记录；主分析依世应与用神条件，不从上卦与否单断事情成败。'
 
 
 # ─────────────────────────────────────────────────────────────
-# 2. 世身（卦身爻的同位之爻）
+# 2. 世身旧法：子午初、丑未二、寅申三、卯酉四、辰戌五、巳亥上。
 # ─────────────────────────────────────────────────────────────
-# 世身 = 与世爻地支六合的另一爻
-# 《增删卜易》原文：「世身者，世爻之合神，主一身吉凶藏隐」
-# 完整算法：六合 + 卦中位置查找 + 旺衰
+# 《卜筮正宗》卷三引《卜筮全书》此法并批评其代世爻断吉凶。
+# 原函数的“六合之神”不是这条旧法，也不是《增删卜易》的原文。
 
 def get_shi_shen(world_position: int, world_zhi: str,
                  yaos: list = None, month_zhi: str = "",
                  day_zhi: str = "") -> Dict[str, Any]:
-    """
-    世身完整分析：六合定位 + 在卦中位置 + 旺衰
-    """
-    LIUHE = {"子":"丑", "丑":"子", "寅":"亥", "亥":"寅",
-             "卯":"戌", "戌":"卯", "辰":"酉", "酉":"辰",
-             "巳":"申", "申":"巳", "午":"未", "未":"午"}
-    he_zhi = LIUHE.get(world_zhi)
-    
-    # 在卦中找世身所在爻
-    on_chart = False
-    position_in_chart = None
-    yao_data = None
-    if yaos and he_zhi:
-        for i, y in enumerate(yaos):
-            if y.get("branch", y.get("zhi", "")) == he_zhi:
-                on_chart = True
-                position_in_chart = i + 1
-                yao_data = y
-                break
-    
-    # 旺衰判断（按月日地支）
-    SANHE = {  # 三合局：日月与世身的关系
-        "亥卯未":"木", "寅午戌":"火", "巳酉丑":"金", "申子辰":"水",
-    }
-    旺衰 = ""
-    if he_zhi:
-        ZHI_WX = {"子":"水","丑":"土","寅":"木","卯":"木","辰":"土","巳":"火",
-                  "午":"火","未":"土","申":"金","酉":"金","戌":"土","亥":"水"}
-        if month_zhi:
-            month_wx = ZHI_WX.get(month_zhi, "")
-            sb_wx = ZHI_WX.get(he_zhi, "")
-            生 = {"木":"火","火":"土","土":"金","金":"水","水":"木"}
-            克 = {"木":"土","土":"水","水":"火","火":"金","金":"木"}
-            if month_wx == sb_wx:
-                旺衰 = "旺（月令）"
-            elif 生.get(month_wx) == sb_wx:
-                旺衰 = "相（月令生）"
-            elif 克.get(month_wx) == sb_wx:
-                旺衰 = "囚（月令克）"
-            elif 生.get(sb_wx) == month_wx:
-                旺衰 = "休（月令为食伤）"
-            else:
-                旺衰 = "死（月令为财）"
-    
-    desc_parts = []
-    if he_zhi:
-        desc_parts.append(f"世爻{world_zhi}的六合之神为{he_zhi}，称为「世身」")
-        if on_chart:
-            desc_parts.append(f"世身在第{position_in_chart}爻显象")
-        else:
-            desc_parts.append("世身不上卦，主隐藏深处之事")
-        if 旺衰:
-            desc_parts.append(f"月令断为{旺衰}")
-        desc_parts.append("主一身吉凶藏隐、心底真意")
-    
-    return {
-        "world_zhi": world_zhi,
-        "he_zhi": he_zhi,
-        "on_chart": on_chart,
-        "position_in_chart": position_in_chart,
-        "wang_shuai": 旺衰,
-        "desc": "，".join(desc_parts) + "。" if desc_parts else "",
-        "source": "《增删卜易·世身论》",
-    }
+    """Correctly locate the cited old method, while retaining the author's rejection."""
+    if type(world_position) is not int or not 1 <= world_position <= 6 or world_zhi not in DIZHI_LIST:
+        raise ValueError('世身旧法需要有效世爻位置和地支')
+    position = DIZHI_LIST.index(world_zhi) % 6 + 1
+    yao = yaos[position - 1] if yaos and len(yaos) == 6 else None
+    return {'world_zhi': world_zhi, 'world_position': world_position,
+        'position_in_chart': position, 'branch': (yao.get('branch', yao.get('zhi')) if yao else None),
+        'on_chart': yao is not None, 'adopted_for_judgment': False,
+        'method_scope': '被原书批评的旧法，仅作定位与学说对读，不替代世爻。',
+        'desc': f'所引世身旧法按世爻支{world_zhi}定位到第{position}爻，不是寻找六合支。'
+                '《卜筮正宗》本篇反对以身爻代世爻；本模块不据此另断心意、吉凶或旺衰。',
+        'source': '《卜筮正宗》卷三·辟卜筮全书世身之谬所引旧法（1889本第二册第19页）',
+        'reader_href': '/knowledge?reviewed=bushi-shishen-refutation-1889'}
 
 
 # ─────────────────────────────────────────────────────────────
@@ -200,9 +137,11 @@ def analyze_dong_jing(yaos: List[Dict[str, Any]]) -> Dict[str, Any]:
     Args:
         yaos: 6 爻（含 dong 字段或 type='moving'）
     """
+    if len(yaos) != 6:
+        raise ValueError('动静分布需要完整六爻')
     moving_yaos = []
     for i, y in enumerate(yaos):
-        is_moving = y.get("dong", False) or y.get("is_moving", False) or y.get("type") == "moving"
+        is_moving = y.get("dong", False) or y.get("is_changing", False) or y.get("is_moving", False) or y.get("type") == "moving"
         if is_moving:
             moving_yaos.append({
                 "line": i + 1,
@@ -212,57 +151,17 @@ def analyze_dong_jing(yaos: List[Dict[str, Any]]) -> Dict[str, Any]:
     
     n = len(moving_yaos)
     
+    name = {0: '全静卦', 1: '独发卦', 5: '独静卦', 6: '全动卦'}.get(n, f'多发卦（{n}爻动）')
+    result = {'type': name, 'level': 'neutral', 'moving_count': n, 'moving_lines': moving_yaos,
+        'desc': f'本卦明动{n}爻、静{6-n}爻。这是动静分布，不是独立吉凶等级。',
+        'advice': '以所问事项取用，逐爻核日月、生克制化、空破墓绝与动变；独发独静不替代用神，六爻全动不等于只看变卦。',
+        'source': '《增删卜易》独发章第三十一（1925本第130—134页）；题头总注第99—100页',
+        'is_auspicious_by_count': False}
+    if n == 5:
+        result['static_line'] = next(i for i in range(1, 7) if i not in {y['line'] for y in moving_yaos})
     if n == 0:
-        return {
-            "type": "全静卦",
-            "level": "important",
-            "moving_count": 0,
-            "desc": "六爻皆静，无动爻。《增删卜易》云「静卦看本卦，以世应、用神为主」，事不变。",
-            "advice": "看世爻与用神的旺衰生克即可，不必看变卦。",
-            "source": "《增删卜易·静卦总论》",
-        }
-    elif n == 1:
-        return {
-            "type": "独发卦",
-            "level": "auspicious_great",
-            "moving_count": 1,
-            "moving_lines": moving_yaos,
-            "desc": f"独发一爻（第{moving_yaos[0]['line']}爻 {moving_yaos[0]['yao_name']}爻动），《增删卜易》云「独发易取，乱动难凭」，此爻乃断事关键。",
-            "advice": "重点看独发爻的变化、化象、生克，再合参世应。",
-            "source": "《增删卜易·独发独静章》",
-        }
-    elif n == 6:
-        return {
-            "type": "全动卦",
-            "level": "warning",
-            "moving_count": 6,
-            "desc": "六爻全动，《增删卜易》云「乱动之卦，事多反复」，主局势剧烈变化，难定吉凶。",
-            "advice": "全动须以变卦为主，本卦次之；或看主静之爻反推。",
-            "source": "《增删卜易·乱动章》",
-        }
-    elif n == 5:
-        # 独静：仅一爻不动
-        static_idx = next(i for i, y in enumerate(yaos)
-                           if not (y.get("dong") or y.get("is_moving") or y.get("type") == "moving"))
-        return {
-            "type": "独静卦",
-            "level": "auspicious",
-            "moving_count": 5,
-            "static_line": static_idx + 1,
-            "desc": f"独静一爻（第{static_idx+1}爻 {['初','二','三','四','五','上'][static_idx]}爻不动），《增删卜易》云「独静则取，独发亦同」，此静爻乃断事关键。",
-            "advice": "重点看独静爻的处境（旺衰、空亡、临神）。",
-            "source": "《增删卜易·独发独静章》",
-        }
-    else:
-        return {
-            "type": f"多发卦（{n}爻动）",
-            "level": "warning",
-            "moving_count": n,
-            "moving_lines": moving_yaos,
-            "desc": f"卦中{n}爻发动，《增删卜易》云「多动者乱，乱则难占」，须以用神为主，他爻为辅。",
-            "advice": "重点看用神所在爻的动变；忌神动则凶，原神动则吉。",
-            "source": "《增删卜易·多发章》",
-        }
+        result['advice'] = '无明动仍须核日冲暗动与静爻生克，不能推成事情不变；应期仍以用神条件为依据。'
+    return result
 
 
 # ─────────────────────────────────────────────────────────────
@@ -278,7 +177,7 @@ LIU_CHONG = {"子":"午", "午":"子", "丑":"未", "未":"丑",
              "辰":"戌", "戌":"辰", "巳":"亥", "亥":"巳"}
 
 
-def analyze_hua_he_chong(yaos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def analyze_hua_he_chong(yaos: List[Dict[str, Any]], *, role_states=None) -> List[Dict[str, Any]]:
     """
     分析每个动爻"化"出来的爻与原爻是否构成化合、化冲。
     
@@ -287,12 +186,12 @@ def analyze_hua_he_chong(yaos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
     results = []
     for i, y in enumerate(yaos):
-        is_moving = y.get("dong", False) or y.get("is_moving", False) or y.get("type") == "moving"
+        is_moving = y.get("dong", False) or y.get("is_changing", False) or y.get("is_moving", False) or y.get("type") == "moving"
         if not is_moving:
             continue
         
-        orig_zhi = y.get("zhi", "")
-        changed_zhi = y.get("changed_zhi") or y.get("hua_zhi") or y.get("bian_zhi", "")
+        orig_zhi = y.get("branch", y.get("zhi", ""))
+        changed_zhi = y.get("changed_branch") or y.get("changed_zhi") or y.get("hua_zhi") or y.get("bian_zhi", "")
         if not orig_zhi or not changed_zhi:
             continue
         
@@ -305,10 +204,9 @@ def analyze_hua_he_chong(yaos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "type": "化合",
                 "orig_zhi": orig_zhi,
                 "changed_zhi": changed_zhi,
-                "level": "auspicious",
-                "desc": f"{line_label} {orig_zhi}动化{changed_zhi}，{orig_zhi}{changed_zhi}六合，「化合」之吉。"
-                       f"主事情虽动而归于和合，谋事可成，纠纷可解。",
-                "source": "《增删卜易·化合章》",
+                "level": "neutral",
+                "desc": f"{line_label} {orig_zhi}动化{changed_zhi}，形成回头合。须核合扶、合绊与日月解合，不由六合径断谋事可成。",
+                "source": "《增删卜易》六合章、各门类应期总注章",
             })
         # 化冲
         elif LIU_CHONG.get(orig_zhi) == changed_zhi:
@@ -317,10 +215,9 @@ def analyze_hua_he_chong(yaos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "type": "化冲",
                 "orig_zhi": orig_zhi,
                 "changed_zhi": changed_zhi,
-                "level": "inauspicious",
-                "desc": f"{line_label} {orig_zhi}动化{changed_zhi}，{orig_zhi}{changed_zhi}六冲，「化冲」之凶。"
-                       f"主事情反复、变卦、人离物散。",
-                "source": "《增删卜易·化冲章》",
+                "level": "neutral",
+                "desc": f"{line_label} {orig_zhi}动化{changed_zhi}，形成回头冲。须分别核是否兼克、日月扶助及冲中逢合，不把冲而不克等同回头克。",
+                "source": "《增删卜易》六冲章第二十",
             })
         # 化进
         elif _is_jin_shen(orig_zhi, changed_zhi):
@@ -329,9 +226,9 @@ def analyze_hua_he_chong(yaos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "type": "化进神",
                 "orig_zhi": orig_zhi,
                 "changed_zhi": changed_zhi,
-                "level": "auspicious",
-                "desc": f"{line_label} {orig_zhi}化{changed_zhi}，「化进神」，主渐进、事态向前。",
-                "source": "《增删卜易·进神章》",
+                "level": "neutral",
+                "desc": f"{line_label} {orig_zhi}化{changed_zhi}，同五行进神。进的是用、元还是忌、仇须先分清，再核空破与待时；不能见进即吉。",
+                "source": "《增删卜易》进神退神章第二十九",
             })
         # 化退
         elif _is_tui_shen(orig_zhi, changed_zhi):
@@ -340,26 +237,31 @@ def analyze_hua_he_chong(yaos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "type": "化退神",
                 "orig_zhi": orig_zhi,
                 "changed_zhi": changed_zhi,
-                "level": "inauspicious",
-                "desc": f"{line_label} {orig_zhi}化{changed_zhi}，「化退神」，主衰退、事态向后。",
-                "source": "《增删卜易·退神章》",
+                "level": "neutral",
+                "desc": f"{line_label} {orig_zhi}化{changed_zhi}，同五行退神。所喜之爻与所忌之爻化退影响不同，须结合日月旺衰，不以退一概定凶。",
+                "source": "《增删卜易》进神退神章第二十九",
             })
-    
+    # Reuse the same condition engine as the main interpretation: do not create
+    # a second verdict from a relation name. Include every matching role candidate.
+    from .conditional_decision import role_effect
+    for item in results:
+        item['role_conditions'] = [role_effect(state, role) for role, states in (role_states or {}).items()
+            for state in (states if isinstance(states, list) else [states])
+            if state.get('position') == item['line'] and state.get('branch') == item['orig_zhi']
+            and not state.get('hidden')]
+        item['scope'] = '化象结构与条件作用分开；最终判断须合参完整用元忌关系及所占事项。'
     return results
 
 
 # 进神/退神（同五行同方向）
 def _is_jin_shen(orig: str, changed: str) -> bool:
-    """化进神：寅→卯, 巳→午, 申→酉, 亥→子 等同五行内顺序"""
-    JIN_PAIRS = [("寅","卯"), ("巳","午"), ("申","酉"), ("亥","子"),
-                 ("丑","辰"), ("辰","未"), ("未","戌"), ("戌","丑")]  # 土
-    return (orig, changed) in JIN_PAIRS
+    from core.liuyao.progression import classify_progression
+    return classify_progression(orig, changed) == '进'
 
 
 def _is_tui_shen(orig: str, changed: str) -> bool:
-    TUI_PAIRS = [("卯","寅"), ("午","巳"), ("酉","申"), ("子","亥"),
-                 ("辰","丑"), ("未","辰"), ("戌","未"), ("丑","戌")]
-    return (orig, changed) in TUI_PAIRS
+    from core.liuyao.progression import classify_progression
+    return classify_progression(orig, changed) == '退'
 
 
 # ─────────────────────────────────────────────────────────────

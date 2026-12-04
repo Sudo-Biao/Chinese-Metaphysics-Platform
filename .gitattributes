@@ -1,0 +1,11 @@
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
+# Edition and seed hashes cover exact upstream or exported UTF-8 bytes.
+knowledge/corpus/data/** -text
+knowledge/corpus/*.json -text
+knowledge/corpus/public_seed/** -text
+*.png binary
+*.webp binary
+*.ogg binary
+*.mp3 binary

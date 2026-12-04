@@ -1,7 +1,7 @@
 """
 core/ziwei/brightness.py
 =========================
-紫微斗数主星亮度评级与命格高低评分引擎（Z-3）。
+紫微斗数主星亮度诊断引擎（Z-3）。
 
 iztro_py 已经为每颗主星给出 brightness 字段（庙/旺/得/利/平/不/陷七级中文之一），
 但 Z-1/Z-2 中我们只是把它"显示"了出来，并没有让 LLM 在论命时**用好**这个维度。
@@ -11,7 +11,7 @@ iztro_py 已经为每颗主星给出 brightness 字段（庙/旺/得/利/平/不
   2. 亮度等级 → 标准命理学含义（"庙吉星极吉、凶星不凶"等七级断语）
   3. 14 主星各自的庙陷敏感度（不敏感的 5 颗 vs 敏感的 9 颗）
   4. 主星 × 庙陷的具体落点断语（如太阳在子陷 = 父亲不利、夜生人尤剧）
-  5. 命格高低自动评分（命宫+三方四正 4 主星平均分）→ 上格/中格/下格/破格
+  5. 命宫+三方四正主星亮度诊断分（工程指标，不等同古籍格局品级）
 
 设计原则：
   · 不用静态表替代 iztro 的 brightness 字段（iztro 已经计算好了）
@@ -214,7 +214,7 @@ def is_brightness_sensitive(star_name: str) -> bool:
     return star_name in BRIGHTNESS_SENSITIVE
 
 
-def get_star_branch_note(star_name: str, branch: str) -> str:
+def get_star_branch_note(star_name: str, branch: str, brightness: Optional[str] = None) -> str:
     """
     查询主星在特定地支的针对性命理断语。
     
@@ -231,22 +231,38 @@ def get_star_branch_note(star_name: str, branch: str) -> str:
         return ""
     # 先查吉象
     blessing = STAR_AT_MIAOWANG_BLESSINGS.get((star_name, branch))
-    if blessing:
+    if blessing and (brightness is None or brightness in {'庙', '旺', '得'}):
         return blessing
     # 再查警示
     warning = STAR_AT_FALLEN_BRANCH_WARNINGS.get((star_name, branch))
-    if warning:
+    warning_level = '不' if warning and '不得地' in warning and '落陷' not in warning and '陷地' not in warning else '陷'
+    if warning and (brightness is None or brightness == warning_level):
         return warning
     return ""
 
 
+def branch_note_record(star_name: str, branch: str, brightness: str) -> Dict[str, Any]:
+    """Keep old project notes auditable, but never rewrite the selected table.
+
+    iztro defines seven distinct levels (https://iztro.com/type-definition),
+    and its table lists 太阳丑=不, not 陷 (https://iztro.com/learn/star).
+    Old project summaries are not verbatim, collated classical evidence.
+    """
+    legacy = get_star_branch_note(star_name, branch)
+    applicable = get_star_branch_note(star_name, branch, brightness)
+    return {'star': star_name, 'branch': branch, 'brightness': brightness,
+            'legacy_project_note': legacy,
+            'status': 'brightness_precondition_matches' if applicable else 'brightness_precondition_unmatched',
+            'scope': '只核旧注的亮度前提；不证明该断语全部条件已满足，也不是原典引文。'}
+
+
 # ─────────────────────────────────────────────────────────────
-# 5. 命格高低自动评分
+# 5. 主星亮度诊断指标（工程指标，不等同古籍格局品级）
 # ─────────────────────────────────────────────────────────────
 
 def compute_palace_score(palace: Dict[str, Any]) -> Dict[str, Any]:
     """
-    对一个宫位做"主星亮度评分"。
+    对一个宫位做主星亮度诊断。
     
     扫描该宫位所有 14 主星，按亮度打分；
     对煞星扣分（落陷煞星比庙旺煞星更凶）；
@@ -260,7 +276,7 @@ def compute_palace_score(palace: Dict[str, Any]) -> Dict[str, Any]:
           "major_stars":   [str, ...],  # 主星名列表
           "raw_score":     float,       # 主星亮度总分
           "average":       float,       # 平均亮度（按主星数）
-          "rating":        "上格"/"中格"/"下格"/"破格"/"空宫",
+          "rating":        兼容旧前端的亮度带标签，不是古籍格局结论,
           "explanation":   str,         # 评级说明
           "star_notes":    [str, ...],  # 各主星的具体断语
         }
@@ -294,12 +310,15 @@ def compute_palace_score(palace: Dict[str, Any]) -> Dict[str, Any]:
             "rating":        "空宫",
             "explanation":   "空宫，需借对宫主星论命",
             "star_notes":    [],
+            "metric_scope":  "brightness_only",
+            "classical_grade_status": "undetermined",
         }
     
     # 算分
     total_score = 0.0
     star_names: List[str] = []
     star_notes: List[str] = []
+    variant_records: List[Dict[str, Any]] = []
     for s in main_stars:
         nm = s.get("name", "")
         b = s.get("brightness", "")
@@ -314,28 +333,30 @@ def compute_palace_score(palace: Dict[str, Any]) -> Dict[str, Any]:
         star_names.append(nm)
         
         # 该星在该宫的针对性断语
-        note = get_star_branch_note(nm, branch)
+        note = get_star_branch_note(nm, branch, b)
         if note:
             star_notes.append(note)
+        elif get_star_branch_note(nm, branch):
+            variant_records.append(branch_note_record(nm, branch, b))
     
     avg = total_score / len(main_stars) if main_stars else 0.0
     
     # 评级
     if avg >= 2.0:
         rating = "上格"
-        explanation = "主星庙旺、亮度高，先天格局极佳"
+        explanation = "主星亮度指标较高；尚不能据此单独确定古籍格局品级"
     elif avg >= 0.5:
         rating = "中上格"
-        explanation = "主星明亮，先天格局较好"
+        explanation = "主星亮度指标偏高；仍须合看三方守照、生克制化与四化煞曜"
     elif avg >= -0.5:
         rating = "中格"
-        explanation = "主星亮度中庸，需观四化煞星综合论"
+        explanation = "主星亮度条件相参，须观四化煞曜与生克制化"
     elif avg >= -2.0:
         rating = "中下格"
-        explanation = "主星亮度偏弱，需吉星辅佐方显贵气"
+        explanation = "主星亮度指标偏弱，须检查三方扶助、制化与救应"
     else:
         rating = "下格"
-        explanation = "主星落陷，先天格局受挫，多劳少成；需大吉化解"
+        explanation = "主星亮度指标较低；不得未经合参直接外推人生结果"
     
     return {
         "palace_name":   palace_name,
@@ -347,6 +368,9 @@ def compute_palace_score(palace: Dict[str, Any]) -> Dict[str, Any]:
         "rating":        rating,
         "explanation":   explanation,
         "star_notes":    star_notes,
+        "brightness_variant_records": variant_records,
+        "metric_scope":  "brightness_only",
+        "classical_grade_status": "undetermined",
     }
 
 
@@ -355,7 +379,11 @@ def compute_mingge_overall_rating(
     san_fang_si_zheng: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
     """
-    综合命宫 + 三方四正 4 宫的主星亮度，给出整体命格评级。
+    综合命宫 + 三方四正 4 宫的主星亮度，给出诊断带。
+
+    `overall_rating` 为旧接口兼容字段，只表达工程亮度带；《全书》同段还要求
+    吉凶守照、星数交叉、生克制化与落宫，故 `classical_grade_status` 固定为
+    undetermined，调用方不得把该分数写成最终上格/下格。
     
     Args:
         soul_palace:       命宫 palace dict
@@ -379,6 +407,8 @@ def compute_mingge_overall_rating(
             "sfsz_scores":    [],
             "summary":        "命宫信息缺失，无法评级",
             "key_observations": [],
+            "classical_grade_status": "undetermined",
+            "metric_scope": "brightness_only",
         }
     
     soul_score = compute_palace_score(soul_palace)
@@ -399,19 +429,19 @@ def compute_mingge_overall_rating(
     # 加权评级
     if weighted_avg >= 2.0:
         rating = "上格"
-        summary = "命宫与三方四正主星普遍庙旺，先天命格优异，事业财官皆有基础"
+        summary = "命宫与三方四正的主星亮度指标普遍较高，仍待吉凶守照与生克制化复核"
     elif weighted_avg >= 0.8:
         rating = "中上格"
-        summary = "主星明亮，先天命格良好，运程顺遂；煞星过多则减"
+        summary = "主星亮度指标偏高；煞曜、四化与落宫条件尚未在此分数中完整裁决"
     elif weighted_avg >= -0.5:
         rating = "中格"
-        summary = "主星亮度中庸，命格平实；需四化吉、辅星扶持方有突破"
+        summary = "主星亮度条件相参；需合看四化、辅煞与三方对照"
     elif weighted_avg >= -2.0:
         rating = "中下格"
-        summary = "主星亮度偏弱，先天命格受限；需后天努力、化解煞气"
+        summary = "主星亮度指标偏弱；须继续检查三方扶助、制化与救应"
     else:
         rating = "下格"
-        summary = "主星普遍落陷，先天格局受挫；宜守不宜攻，更需谨防煞星引发劫数"
+        summary = "主星亮度指标较低；不得只凭该指标推出宜守宜攻或具体祸福"
     
     # 关键观察
     observations: List[str] = []
@@ -423,13 +453,15 @@ def compute_mingge_overall_rating(
     else:
         observations.append("命宫空宫 — 借对宫论命")
     
-    # 庙旺主星统计（按亮度细分，《紫微斗数全书》庙旺利平不陷分级）
-    # brightness 字段：'庙','旺','地','利','平','陷','不'
+    # Keep the selected engine's seven levels distinct. A different book's
+    # four-level table is a separate witness, not a replacement of this record.
     BRIGHT_LEVELS = {"庙", "旺", "得"}      # 亮
-    FALLEN_LEVELS = {"陷", "不", "落"}       # 暗
+    FALLEN_LEVELS = {"陷"}
     
     bright_in_sfsz: List[str] = []
     fallen_in_sfsz: List[str] = []
+    detriment_in_sfsz: List[str] = []
+    brightness_records: List[Dict[str, Any]] = []
     
     # 遍历 SFSZ 各宫，从原始 palace 的 major_stars 中读取 brightness
     all_palaces = ([soul_palace] if soul_palace else []) + (san_fang_si_zheng or [])
@@ -438,10 +470,16 @@ def compute_mingge_overall_rating(
             if isinstance(s, dict):
                 nm = s.get("name", "")
                 b = s.get("brightness", "")
+                record = {'star': nm, 'palace': palace.get('name', ''),
+                          'branch': palace.get('earthly_branch', ''), 'brightness': b}
+                if record not in brightness_records:
+                    brightness_records.append(record)
                 if b in BRIGHT_LEVELS and nm not in bright_in_sfsz:
                     bright_in_sfsz.append(nm)
                 elif b in FALLEN_LEVELS and nm not in fallen_in_sfsz:
                     fallen_in_sfsz.append(nm)
+                elif b == '不' and nm not in detriment_in_sfsz:
+                    detriment_in_sfsz.append(nm)
     
     # 收集所有星断语（去重）
     all_star_notes_set = set()
@@ -460,6 +498,18 @@ def compute_mingge_overall_rating(
         # 庙旺/失陷主星统计
         "bright_in_sfsz":   bright_in_sfsz,
         "fallen_in_sfsz":   fallen_in_sfsz,
+        "detriment_in_sfsz": detriment_in_sfsz,
+        "brightness_records": brightness_records,
+        "brightness_variant_records": [r for p in sfsz_scores for r in p.get('brightness_variant_records', [])],
+        "brightness_scope": '沿用排盘库七级：庙、旺、得、利、平、不、陷；不得地与落陷分列。旧注异说不覆盖本盘，也不据亮度单独判断人生。',
+        "classical_grade_status": "undetermined",
+        "metric_scope": "brightness_only",
+        "decision_model": {
+            "rule_ids": ["ziwei-quanshu-sanfang-grade", "ziwei-quanshu-star-palace-control"],
+            "status": "diagnostic_only_requires_full_condition_graph",
+            "included": ["本宫及三方四正主星亮度"],
+            "not_included": ["星数交叉品级", "完整吉煞守照", "星宫五行生克制化", "多派四化冲突"],
+        },
     }
 
 
@@ -471,21 +521,24 @@ def format_brightness_analysis_for_prompt(
     overall: Dict[str, Any],
 ) -> str:
     """
-    把命格评分结果格式化成 LLM prompt 可读文本。
+    把亮度诊断结果格式化成 LLM prompt 可读文本。
     """
     if not overall or overall.get("overall_rating") == "未知":
         return ""
     
     lines: List[str] = []
-    lines.append("【主星亮度与命格评级】（基于命宫+三方四正主星亮度，自动评分）")
+    lines.append("【主星亮度与命格评级】（旧接口名；实际为主星亮度诊断，不等同《紫微斗数全书》的最终上中下格）")
     
     # 总评
     lines.append(
-        f"  ◆ 整体命格评级：【{overall['overall_rating']}】"
-        f"（加权平均亮度分 {overall['average_score']:+.2f}，"
+        f"  ◆ 整体命格评级兼容字段／亮度带：【{overall['overall_rating']}】"
+        f"（诊断分 {overall['average_score']:+.2f}，"
         f"-3=陷 / 0=利 / +3=庙）"
     )
     lines.append(f"  · {overall['summary']}")
+    lines.append('  · ' + overall.get('brightness_scope', '七级亮度按原排盘记录分别读取。'))
+    for row in overall.get('brightness_records', []):
+        lines.append(f"    · {row['palace']}{row['branch']}：{row['star']}亮度={row['brightness'] or '未列'}")
     
     # 命宫详情
     soul = overall.get("soul_palace_score") or {}
@@ -518,9 +571,11 @@ def format_brightness_analysis_for_prompt(
         if len(star_notes) > 8:
             lines.append(f"    · ……（还有 {len(star_notes)-8} 条断语未展示）")
     
-    # 评级体系说明
+    # 指标边界说明
     lines.append("")
     lines.append("  说明：")
+    lines.append("    · 此数值只用于定位需重点复核的星曜，不得据此宣布大富大贵、宜守宜攻或具体祸福")
+    lines.append("    · 古籍品级状态：未确定；须补足吉凶守照、星数交叉、生克制化、落宫及四化条件")
     lines.append("    · 紫府武杀破 5 颗星不敏感，按基础分计算（最低+1）")
     lines.append("    · 机日月同梁巨贪相廉 9 颗星敏感，按真实亮度计算")
     lines.append("    · 命宫亮度权重为其他宫的 2 倍")

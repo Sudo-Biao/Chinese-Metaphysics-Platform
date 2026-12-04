@@ -1,0 +1,8 @@
+.structured-fields{margin:0;min-width:0;font:14px/1.8 var(--font-sans);}
+.structured-fields>div{display:grid;grid-template-columns:minmax(5em,8em) minmax(0,1fr);gap:8px 20px;padding:10px 0;border-bottom:1px solid var(--border);}
+.structured-fields>div:last-child{border-bottom:0}.structured-fields dt{color:var(--text-muted);font-weight:500;overflow-wrap:anywhere}.structured-fields dd{margin:0;min-width:0;color:var(--text-secondary);overflow-wrap:anywhere}
+.structured-fields .structured-fields>div{grid-template-columns:minmax(4em,7em) minmax(0,1fr);padding:6px 0;gap:8px 12px}
+.structured-list{margin:0;padding-inline-start:1.4em;min-width:0}.structured-list>li{padding:4px 0}.structured-list>li+li{margin-top:7px}
+.structured-original{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-serif);line-height:1.95}.structured-empty{color:var(--text-muted)}
+.structured-field-key{font-size:11px;font-weight:400}.structured-field-key summary{cursor:pointer}.structured-field-key code{overflow-wrap:anywhere}
+@media(max-width:600px){.structured-fields>div,.structured-fields .structured-fields>div{grid-template-columns:minmax(0,1fr);gap:4px}.structured-fields dd{padding-inline-start:8px}.structured-list{padding-inline-start:1em}}

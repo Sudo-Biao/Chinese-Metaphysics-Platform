@@ -83,7 +83,8 @@ def test_palace_luantou_facing_water():
     """向星当令 → 宜见水旺财。"""
     pal = {"mountain": 8, "facing": 9, "direction": "北", "annual": 8}
     lt = analyze_palace_luantou(pal, 9)
-    assert any("宜见水" in a for a in lt["advice"])
+    assert lt['facing_ws']['tag'] == '当令'
+    assert lt['site_conditions'][1]['matched'] is None  # 未填现场，不直接指令造水。
     assert lt["quality"] in ("旺方", "进气方")
 
 
@@ -117,7 +118,7 @@ def test_enrich_full_chart():
 
 def test_enrich_api():
     """/xuankong 端点带 luantou。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     r = c.post("/api/v1/fengshui/xuankong", json={"sitting_mountain": "子", "year": 2024})

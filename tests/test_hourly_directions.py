@@ -36,7 +36,7 @@ def test_hourly_directions_structure():
 
 def test_hourly_dimension_in_masters():
     """玄空/阳宅 master 含流时维度，构成 年→月→时 完整链。"""
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     yz = c.post("/api/v1/fengshui/yangzhai_sanyao", json={"men": "坎", "zhu": "巽", "zao": "震"}).json()["data"]

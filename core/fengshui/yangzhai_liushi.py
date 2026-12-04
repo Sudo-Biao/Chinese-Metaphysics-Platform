@@ -28,7 +28,7 @@ core/fengshui/yangzhai_liushi.py
    · 畜栏：秽臊，宜置下手凶方；忌近门、近井、近灶。
 """
 from __future__ import annotations
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 
 from core.fengshui.yangzhai_sanyao import (
     GUA_NAME_NUM, GUA_NUM_NAME, GUA_NUM_DIR, GUA_WUXING,
@@ -264,12 +264,36 @@ def liushi_best_positions(men_gua: str) -> Dict[str, Any]:
     }
 
 
-def analyze_liushi(men_gua: str, placements: Dict[str, str]) -> Dict[str, Any]:
+def _placement_direction(value: Any) -> str:
+    if isinstance(value, dict):
+        return str(value.get("direction") or value.get("gua") or value.get("place") or "").strip()
+    return str(value).strip()
+
+
+def _placement_point(value: Any) -> Optional[Tuple[float, float, float]]:
+    """Return metric x/y/floor coordinates when the caller actually supplied them."""
+    if not isinstance(value, dict) or "x" not in value or "y" not in value:
+        return None
+    try:
+        return float(value["x"]), float(value["y"]), float(value.get("floor", 0))
+    except (TypeError, ValueError):
+        return None
+
+
+def _distance(a: Tuple[float, float, float], b: Tuple[float, float, float]) -> Optional[float]:
+    if a[2] != b[2]:
+        return None
+    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+
+
+def analyze_liushi(men_gua: str, placements: Dict[str, Any],
+                    proximity_threshold: float = 2.0) -> Dict[str, Any]:
     """
     六事综合断：给定门卦与各事安置方位，逐项断吉凶，并出形理交互警示与总评。
 
-    placements: { "井": "巽", "厕": "艮", "碓磨": "乾", "路": "震" … }
-                方位可为卦名/八方位/二十四山/洛书数，或"中宫"。
+    placements 可只给方位，也可给空间资料：
+      {"井":{"direction":"巽","x":2.1,"y":3.4,"floor":1}, ...}
+    没有 x/y 时只能判断八方位规则，不能把“同卦”冒充“相邻/当门”。
     """
     men_g = _to_gua_name(men_gua)
     if not men_g:
@@ -279,43 +303,52 @@ def analyze_liushi(men_gua: str, placements: Dict[str, str]) -> Dict[str, Any]:
 
     results: List[Dict[str, Any]] = []
     norm_places: Dict[str, str] = {}     # 归一项名 → 卦名(或'中宫')
+    norm_specs: Dict[str, Any] = {}
     for raw_item, place in placements.items():
-        one = analyze_one_item(men_g, raw_item, place)
+        direction = _placement_direction(place)
+        one = analyze_one_item(men_g, raw_item, direction)
         results.append(one)
         if one.get("success"):
             norm_places[one["item"]] = one["place"]
+            norm_specs[one["item"]] = place
 
     # ── 形理交互警示（相冲/相射/相邻）──
     warnings: List[str] = []
+    unresolved_interactions: List[str] = []
     door_gua = men_g  # 门即在门卦方
-    # 当门冲：井/厕/路 与门同方或对宫
-    opposite = {  # 八卦对宫
-        "坎": "离", "离": "坎", "震": "兑", "兑": "震",
-        "巽": "乾", "乾": "巽", "艮": "坤", "坤": "艮",
-    }
+    door_point = _placement_point(norm_specs.get("门"))
+    # “当门”是可见性、距离和轴线关系，不等于同一个四十五度方位扇区。
     for it in ("井", "厕"):
-        if it in norm_places and norm_places[it] != "中宫":
-            pg = norm_places[it]
-            if pg == door_gua:
-                warnings.append(f"{it}与门同处{pg}方，犯『{it}当门』——"
-                                + ("开门见厕、退财不聚。" if it == "厕" else "井口冲门、气漏。"))
-            elif opposite.get(door_gua) == pg:
-                warnings.append(f"{it}在门之对宫（{pg}方），与门相照，宜屏蔽化解。")
-    # 井近灶：水火相射（同方或相邻方简化为同卦判）
+        if it not in norm_specs:
+            continue
+        point = _placement_point(norm_specs[it])
+        visible = bool(norm_specs[it].get("visible_from_door")) if isinstance(norm_specs[it], dict) else False
+        dist = _distance(door_point, point) if door_point and point else None
+        if visible and dist is not None and dist <= proximity_threshold:
+            warnings.append(f"{it}距门{dist:.2f}米且输入标记为门口可见，列为『{it}当门』空间风险，宜现场复核遮挡与动线。")
+        elif it in norm_places and norm_places[it] != "中宫":
+            unresolved_interactions.append(
+                f"{it}与门的当门/对照关系未判：仅有方位扇区，缺少门与{it}的坐标、楼层及可见性。"
+            )
+    # 井近灶：必须由实际距离判断；同方只能说明处于同一扇区。
     if "井" in norm_places and "灶" in norm_places:
-        if norm_places["井"] == norm_places["灶"] and norm_places["井"] != "中宫":
-            warnings.append("井灶同方，水火相射，主目疾、口舌、夫妻不和，宜分隔。")
+        wp, sp = _placement_point(norm_specs.get("井")), _placement_point(norm_specs.get("灶"))
+        dist = _distance(wp, sp) if wp and sp else None
+        if dist is not None and dist <= proximity_threshold:
+            warnings.append(f"井灶同层相距{dist:.2f}米，小于阈值{proximity_threshold:.2f}米；列为水火设施邻近风险，须现场核查隔墙、管线与卫生安全。")
+        elif dist is None:
+            unresolved_interactions.append("井灶邻近关系未判：缺少同一坐标系的 x/y/floor，不能用同卦代替距离。")
     # 畜栏近门/近井/近灶
     if "畜栏" in norm_places and norm_places["畜栏"] != "中宫":
         cg = norm_places["畜栏"]
         for other, label in (("门", "门"), ("井", "井"), ("灶", "灶")):
-            if other == "门":
-                clash = (cg == door_gua)
-            else:
-                clash = (other in norm_places and norm_places[other] == cg
-                         and norm_places[other] != "中宫")
-            if clash:
-                warnings.append(f"畜栏近{label}（同处{cg}方），秽臊冲{label}，宜远置下手。")
+            cp = _placement_point(norm_specs.get("畜栏"))
+            op = door_point if other == "门" else _placement_point(norm_specs.get(other))
+            dist = _distance(cp, op) if cp and op else None
+            if dist is not None and dist <= proximity_threshold:
+                warnings.append(f"畜栏与{label}同层相距{dist:.2f}米，列为卫生与动线风险，宜现场复核隔离。")
+            elif other == "门" or other in norm_places:
+                unresolved_interactions.append(f"畜栏与{label}的邻近关系未判：缺少可比较坐标。")
 
     ok = [r for r in results if r.get("success")]
     good = sum(1 for r in ok if r.get("quality") == "吉")
@@ -325,25 +358,33 @@ def analyze_liushi(men_gua: str, placements: Dict[str, str]) -> Dict[str, Any]:
         return {"success": False, "error": "六事项全部无法识别"}
 
     if bad == 0 and not warnings:
-        grade = "六事俱合"
-        summary = "净物居吉、秽物压凶，各得其位，六事无破，主家宅安宁、丁财顺遂。"
+        grade = "方位规则全合（空间未必已核）"
+        summary = "所填项目均符合当前八宅方位表；这不等同整体阳宅合格，仍须核坐标、距离、楼层、内外形势与底本文字。"
     elif good >= bad and bad <= 1 and len(warnings) <= 1:
-        grade = "六事大体合度"
-        summary = "六事大体得位，惟个别项或形理稍有瑕疵，依下列警示微调即全其吉。"
+        grade = "方位规则大体相合"
+        summary = "多数项目符合当前方位表；个别项或空间关系仍待复核，不能据此推断丁财健康。"
     elif bad > good:
         grade = "六事多有失位"
-        summary = "净秽错置、吉凶倒位者多，主暗耗丁财、是非疾病，宜按各项宜方逐一迁正。"
+        summary = "按当前方位表，失配项目较多；应先核对门卦与底本规则，再结合实际空间评估是否调整。"
     else:
         grade = "六事吉凶参半"
-        summary = "六事得失相参，平稳之中藏小患，先正失位之秽物、再化形理之冲射。"
+        summary = "方位条件得失相参；先核对失配项，再补坐标、距离、楼层和可见性资料。"
 
     return {
         "success": True,
-        "method": "《阳宅十书·论六事》大游年安置断（净者居吉方·秽者镇凶方）",
+        "method": "项目既有八宅六事方位表（疑据《阳宅十书》，原文规则尚待影像校勘）",
+        "source_status": "candidate_ocr_requires_scan_collation",
         "men": men_g,
         "men_group": _group(men_g) + "卦宅",
         "items": results,
         "interaction_warnings": warnings,
+        "unresolved_interactions": list(dict.fromkeys(unresolved_interactions)),
+        "spatial_model": {
+            "coordinates_supplied": any(_placement_point(v) for v in norm_specs.values()),
+            "proximity_threshold": proximity_threshold,
+            "distance_unit": "meter_assumed",
+            "limitations": ["未输入坐标时不判相邻", "未输入可见性时不判当门", "不同楼层不按平面邻近处理"],
+        },
         "good_count": good,
         "bad_count": bad,
         "grade": grade,

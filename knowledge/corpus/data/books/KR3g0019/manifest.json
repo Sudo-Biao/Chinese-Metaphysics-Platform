@@ -1,0 +1,38 @@
+{
+  "edition_id": "zhaijing-kanripo-kr3g0019",
+  "repository": "https://github.com/kanripo/KR3g0019",
+  "source_revision": "66368bef6dce5fbc855c8fbcdd703846c1cbb514",
+  "expected_units": [
+    {
+      "key": "KR3g0019_000.txt",
+      "title": "宅經 提要"
+    },
+    {
+      "key": "KR3g0019_001.txt",
+      "title": "宅經 卷上"
+    },
+    {
+      "key": "KR3g0019_002.txt",
+      "title": "宅經 卷下"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "已人工查看上游目录并核对预期篇章数；目录快照与固定提交一并归档。",
+  "known_gaps": [],
+  "domains": [
+    "fengshui"
+  ],
+  "global_core": false,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://krx.kanripo.org/edition/CBETA/KR6i0560/",
+    "https://www.hcts.uni-heidelberg.de/en/research/heidelberg-research-architecture/digital-humanities-in-east-asian-studies"
+  ],
+  "rights_verified": true,
+  "attribution": "古籍原著属公有领域；电子文本及编排来源 Kanseki Repository / Christian Wittern 与贡献者；依 CC BY-SA 4.0 保留署名与相同方式共享。",
+  "retrieved_at": "2026-10-14T03:56:55.044897+00:00",
+  "collation_status": "not_collated_against_scans",
+  "catalog_sha256": "342435df6c7dd183e3d33ff3d28d87d4b80595d6f9e5ee84882a20c5320a5ae3",
+  "edition_scope": "四库全书·文渊阁，提要及上下卷"
+}

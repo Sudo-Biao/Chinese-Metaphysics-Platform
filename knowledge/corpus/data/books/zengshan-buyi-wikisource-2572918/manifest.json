@@ -1,0 +1,51 @@
+{
+  "edition_id": "zengshan-buyi-wikisource-2572918",
+  "source_revision": "2572918",
+  "expected_units": [
+    {
+      "key": "preface.txt",
+      "title": "增刪卜易序"
+    },
+    {
+      "key": "juan-1.txt",
+      "title": "增刪卜易卷之一"
+    },
+    {
+      "key": "juan-2.txt",
+      "title": "增刪卜易卷之二"
+    },
+    {
+      "key": "juan-3.txt",
+      "title": "增刪卜易卷之三"
+    },
+    {
+      "key": "juan-4.txt",
+      "title": "增刪卜易卷之四"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "固定电子页面：古序及卷一至四全部连续正文；不以文件数冒充原刊卷数。",
+  "known_gaps": [
+    "电子本自述未经仔细校对，卦例与原刊目录尚未逐页对勘，不与1925六卷影印混为同版。"
+  ],
+  "domains": [
+    "liuyao"
+  ],
+  "global_core": false,
+  "edition_scope": "维基文库四卷电子传本·固定修订2572918（非1925影印校本）",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://zh.wikisource.org/w/index.php?oldid=2572918&title=%E5%A2%9E%E5%88%AA%E5%8D%9C%E6%98%93"
+  ],
+  "rights_verified": true,
+  "attribution": "原著及中文维基文库贡献者；固定修订2572918，电子转录依CC BY-SA 4.0保留署名、修改说明与同方式共享。",
+  "collation_status": "not_collated_against_scans",
+  "text_status_note": "本电子传本自述录入未仔细校对，保留疑字、缺题和卦例，不凭模型补字。现代录入者言、原剑增订及网页目录另存，不进入古籍证据。本条只核电子文字、篇界与归属，不等于影印校勘、原刊完整或规则的现实效力已验证。",
+  "registered_electronic_text_complete": true,
+  "ancient_edition_complete": false,
+  "algorithm_verified": false,
+  "context_prefer_sections": true,
+  "minimum_chapter_budget": 18000,
+  "source_raw_sha256": "752f78fc2822dd844ce0ee790a902c1a2a7ffde18ee9fbd6cbfbdc30f4ca2391"
+}

@@ -31,14 +31,17 @@ _SEV_XIONG = {"inauspicious", "inauspicious_great", "大凶"}
 def _find_palace(layout: Dict[str, Any], pattern: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """据格局之 direction / 值符值使 定位其所落之宫。"""
     palaces = layout.get("palaces", [])
+    if pattern.get('position') in range(1, 10):
+        return next((p for p in palaces if p.get('position') == pattern['position']), None)
     # 1) 有方位
     d = pattern.get("direction", "")
     if d in DIR_TO_POS:
         pos = DIR_TO_POS[d]
         return next((p for p in palaces if p.get("position") == pos), None)
-    # 2) 值符/值使类全局格（飞鸟跌穴=值符值使同宫等）
+    # 2) Only explicitly chief-specific states may fall back to the chief.
+    # 飞鸟跌穴 is at ground 本旬甲, not necessarily the heavenly chief palace.
     name = pattern.get("name", "")
-    if any(k in name for k in ("飞鸟跌穴", "值符", "值使", "伏吟", "返首")):
+    if any(k in name for k in ("值符", "返首")):
         zf = next((p for p in palaces if p.get("is_zhifu")), None)
         if zf:
             return zf
@@ -60,6 +63,7 @@ def link_patterns_to_layers(layout: Dict[str, Any]) -> Dict[str, Any]:
         if not palace:
             linked.append({
                 "name": pat.get("name", ""), "severity": sev,
+                "position": pat.get('position'), "rule_variant": pat.get('rule_variant', ''),
                 "palace": "", "located": False,
                 "joint": pat.get("desc", ""),
                 "adjusted": "吉格" if is_ji else ("凶格" if is_xiong else "中性格"),
@@ -73,7 +77,7 @@ def link_patterns_to_layers(layout: Dict[str, Any]) -> Dict[str, Any]:
 
         has_kong = "空亡" in flag_types
         has_ma = "马星" in flag_types
-        block = flag_types & {"门迫", "入墓", "击刑"}
+        block = flag_types & {"门迫", "宫克门", "入墓", "击刑"}
 
         # ── 层级校正 ──
         adj = base + layers.get("layer_score_adj", 0)
@@ -111,6 +115,7 @@ def link_patterns_to_layers(layout: Dict[str, Any]) -> Dict[str, Any]:
 
         linked.append({
             "name": pat.get("name", ""), "severity": sev, "palace": pname,
+            "position": palace.get('position'), "rule_variant": pat.get('rule_variant', ''),
             "located": True, "flags": sorted(flag_types),
             "adjusted_score": adj, "tag": tag, "joint": verdict,
         })

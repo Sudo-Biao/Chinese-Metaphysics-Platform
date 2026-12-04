@@ -1,3 +1,6 @@
+import { useUiCopy } from '../../i18n/useUiCopy'
+import ResultWorkspace from '../../components/UI/ResultWorkspace'
+import '../ChartPlates/Folio.css'
 import React, { useState, useEffect, Component } from 'react'
 import { clickable } from '../../utils/a11y'
 import { liuyaoApi } from '../../api/client'
@@ -6,6 +9,7 @@ import { useHistoryStore } from '../../store/historyStore'
 import AiInterpretPanel from '../../components/UI/AiInterpretPanel'
 import ShareImage from '../../components/UI/ShareImage'
 import LiuyaoDingShiPanel from './LiuyaoDingShiPanel'
+import CompletenessNotice from '../../components/UI/CompletenessNotice'
 
 class ErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { error: null } }
@@ -27,22 +31,26 @@ import HexagramResult from './LiuyaoHexagramResult'
 
 const METHODS = [
   { id:'coin',   label:'铜钱法', desc:'三枚铜钱摇六次' },
-  { id:'yarrow', label:'蓍草法', desc:'传统蓍草概率' },
-  { id:'time',   label:'时间法', desc:'以当前时间推算' },
-  { id:'number', label:'梅花数字', desc:'输入数字起卦（《梅花易数》）' },
+  { id:'yarrow', label:'蓍草法', desc:'按爻值概率模拟，不是逐变揲蓍' },
+  { id:'time',   label:'时间法', desc:'年月日時起例取数；后续另作纳甲解读' },
+  { id:'number', label:'数字输入', desc:'三数生成六爻（项目约定，非已校古法）' },
   { id:'manual', label:'手动输入', desc:'自行输入六爻数值' },
 ]
 
 export default function LiuYaoPage() {
+  const ui=useUiCopy()
+
   const [method, setMethod]     = useState('coin')
   const [question, setQuestion] = useState('')
   const [topic, setTopic]       = useState('综合')
   const [gender, setGender]     = useState('male')
   const [isProxy, setIsProxy]   = useState(false)
   const [manual, setManual]     = useState([7,8,7,8,7,8])
-  const [numbers, setNumbers]   = useState([null, null, null])  // 梅花数字
+  const [numbers, setNumbers]   = useState([null, null, null])
   const [result, setResult]     = useState(null)
+  const [resultInput, setResultInput] = useState(null)
   const [loading, setLoading]   = useState(false)
+  const [error, setError] = useState(null)
   const [hexList, setHexList]   = useState([])
   const [view, setView]         = useState('divine')
   const [selHex, setSelHex]     = useState(null)
@@ -55,40 +63,22 @@ export default function LiuYaoPage() {
 
   const divine = async () => {
     setLoading(true)
+    setError(null)
     try {
       const req = { method, question, topic, gender, is_proxy: isProxy }
       if (method === 'manual') req.yao_values = manual
       if (method === 'number') {
-        // 数字起卦：将数字转换为爻值（这里用简单映射，实际后端处理）
-        const n1 = numbers[0] || 1
-        const n2 = numbers[1] || 1
-        const n3 = numbers[2] || 1
-        // 上卦 = n1 % 8, 下卦 = n2 % 8, 变爻 = (n1+n2+n3) % 6
-        const upper = ((n1 - 1) % 8) + 1
-        const lower = ((n2 - 1) % 8) + 1
-        const bian = ((n1 + n2 + n3 - 1) % 6) + 1
-        // 八卦 → 6 爻（下卦3爻 + 上卦3爻），bian 爻为动
-        const BAGUA_LINES = {
-          1: [1,1,1], 2: [1,1,0], 3: [1,0,1], 4: [1,0,0],
-          5: [0,1,1], 6: [0,1,0], 7: [0,0,1], 8: [0,0,0],
+        if (!numbers.every(n => Number.isInteger(n) && n >= 1 && n <= 999)) {
+          throw new Error('请完整填写三个1至999之间的整数，不以默认数字代替。')
         }
-        const lowerLines = BAGUA_LINES[lower] || [1,0,1]
-        const upperLines = BAGUA_LINES[upper] || [1,0,1]
-        const allLines = [...lowerLines, ...upperLines]  // 初爻到上爻
-        const yaoVals = allLines.map((line, i) => {
-          const isMoving = (i + 1) === bian
-          // 阳爻 1 -> 老阳9 或 少阳7；阴爻 0 -> 老阴6 或 少阴8
-          if (line === 1) return isMoving ? 9 : 7
-          else            return isMoving ? 6 : 8
-        })
-        req.method = 'manual'
-        req.yao_values = yaoVals
+        req.numbers = [...numbers]
       }
       const data = await liuyaoApi.divine(req)
       setResult(data)
+      setResultInput(req)
       notify('起卦完成', 'success')
       try { useHistoryStore.getState().addRecord({ module:'liuyao', summary:`${data.original?.name||'卦'} · ${data.topic||'占问'}`, question:data.question||'' }) } catch{}
-    } catch (e) { notify(e.message, 'error') }
+    } catch (e) { setError(e.message); notify(e.message, 'error') }
     finally { setLoading(false) }
   }
 
@@ -98,23 +88,24 @@ export default function LiuYaoPage() {
   }
 
   return (
-    <div className="page">
-      <div className="page-header">
-        <div>
-          <div className="page-title">六爻占卜</div>
+    <div className={'page cp-folio cp-liu'+(view==='divine' && result ? ' cp-with-drawn' : '')}>
+      <div className="page-header cp-liu-switch">
+        {view !== 'divine' && <div>
+          <h1 className="page-title">{ui("六爻占卜")}</h1>
           <div className="page-subtitle">纳甲筮法 · 六亲六神 · 世应爻 · 旺相休囚</div>
-        </div>
-        <div style={{ display:'flex', gap:'0.5rem' }}>
-          <button className={`btn ${view==='divine'?'btn-primary':''}`} onClick={() => setView('divine')}>起卦</button>
-          <button className={`btn ${view==='dingshi'?'btn-primary':''}`} onClick={() => setView('dingshi')}>卦定式</button>
-          <button className={`btn ${view==='library'?'btn-primary':''}`} onClick={() => setView('library')}>卦象库</button>
-          <button className={`btn ${view==='guide'?'btn-primary':''}`} onClick={() => setView('guide')}>用卦指南</button>
+        </div>}
+        <div role="group" aria-label="六爻功能" style={{ display:'flex', flexWrap:'wrap', gap:'0.5rem' }}>
+          <button className={`btn ${view==='divine'?'btn-primary':''}`} aria-pressed={view === 'divine'} onClick={() => setView('divine')}>{ui("起卦")}</button>
+          <button className={`btn ${view==='dingshi'?'btn-primary':''}`} aria-pressed={view === 'dingshi'} onClick={() => setView('dingshi')}>{ui("卦定式")}</button>
+          <button className={`btn ${view==='library'?'btn-primary':''}`} aria-pressed={view === 'library'} onClick={() => setView('library')}>{ui("卦象库")}</button>
+          <button className={`btn ${view==='guide'?'btn-primary':''}`} aria-pressed={view === 'guide'} onClick={() => setView('guide')}>{ui("用卦指南")}</button>
         </div>
       </div>
 
       <div className="page-body">
         {view === 'divine' && (
-          <div className="page-cols">
+          <ResultWorkspace result={result} loading={loading} error={error} title="六爻卦盘" module="liuyao" parameters={resultInput}
+            folioHeading="六爻" folioSubtitle={result ? (METHODS.find(item => item.id === resultInput?.method)?.label || '起卦')+' · '+(result.yaos?.some(y=>y.is_changing) ? '本卦与变卦' : result.yaos?.length===6 && result.yaos.every(y=>y.is_changing===false) ? '静卦' : '动静待核') : '先定所问，再辨动静与世应。'} settingsLabel="修改起卦条件">
             {/* ── Input panel ── */}
             <div style={{ display:'flex', flexDirection:'column', gap:'1rem' }}>
               <div className="card">
@@ -127,14 +118,14 @@ export default function LiuYaoPage() {
                     background: method===m.id ? 'var(--accent-glow)' : 'var(--bg-raised)',
                   }}>
                     <div style={{ fontWeight:500, fontSize:'var(--text-base)',
-                      color:method===m.id?'var(--accent)':'var(--text-primary)' }}>{m.label}</div>
-                    <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', marginTop:'2px' }}>{m.desc}</div>
+                      color:method===m.id?'var(--accent)':'var(--text-primary)' }}>{ui(m.label)}</div>
+                    <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', marginTop:'2px' }}>{ui(m.desc)}</div>
                   </div>
                 ))}
               </div>
 
               <div className="card">
-                <div className="card-title">占问事项</div>
+                <div className="card-title">{ui("占问事项")}</div>
                 <textarea value={question} onChange={e => setQuestion(e.target.value)}
                   placeholder="请输入所占之事，如：此次求职是否顺利？" rows={3} />
                 <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', marginTop:'0.4rem' }}>
@@ -153,7 +144,7 @@ export default function LiuYaoPage() {
                     style={{ width:'100%', fontSize:'var(--text-sm)', padding:'0.4rem 0.5rem' }}>
                     <option value="综合">综合（以世爻论）</option>
                     <option value="求财">求财 — 用神：妻财 / 原神：子孙</option>
-                    <option value="求官仕途">求官仕途 — 用神：官鬼 / 原神：父母</option>
+                    <option value="求官仕途">求官仕途 — 用神：官鬼 / 原神：妻财 / 文书：父母</option>
                     <option value="考试功名">考试功名 — 用神：父母 / 原神：官鬼</option>
                     <option value="婚姻感情">婚姻感情 — 男占用妻财 / 女占用官鬼</option>
                     <option value="求医疾病">求医疾病 — 用神：世爻 / 子孙</option>
@@ -172,8 +163,8 @@ export default function LiuYaoPage() {
                     </label>
                     <select value={gender} onChange={e => setGender(e.target.value)}
                       style={{ width:'100%', fontSize:'var(--text-sm)', padding:'0.4rem 0.5rem' }}>
-                      <option value="male">男</option>
-                      <option value="female">女</option>
+                      <option value="male">{ui("男")}</option>
+                      <option value="female">{ui("女")}</option>
                     </select>
                   </div>
                   <div style={{ flex:1, display:'flex', alignItems:'flex-end' }}>
@@ -190,7 +181,7 @@ export default function LiuYaoPage() {
                 <div style={{ fontSize:'var(--text-2xs)', color:'var(--text-faint)',
                   fontFamily:'var(--font-serif)', lineHeight:1.55, marginTop:'0.4rem',
                   padding:'0.35rem 0.55rem', background:'rgba(212,160,64,0.04)', borderRadius:'var(--r-sm)' }}>
-                  古书《卜筮正宗》：占者性别影响婚姻用神（男看妻财、女看官鬼）；
+                  《卜筮正宗》相关取用规则摘要（非逐字引文）：传统婚姻占会随问占主体与所问对象取用；
                   代占以应爻代表当事人，自占以世爻代表本人
                 </div>
               </div>
@@ -207,7 +198,7 @@ export default function LiuYaoPage() {
                         <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', marginBottom:'0.2rem' }}>
                           {['初','二','三','四','五','上'][i]}爻
                         </div>
-                        <select value={v} onChange={e => {
+                        <select aria-label={`${['初','二','三','四','五','上'][i]}爻`} value={v} onChange={e => {
                           const arr=[...manual]; arr[i]=Number(e.target.value); setManual(arr)
                         }} style={{ fontSize:'var(--text-sm)', padding:'0.3rem 0.2rem' }}>
                           <option value={6}>6 老阴×</option>
@@ -221,17 +212,18 @@ export default function LiuYaoPage() {
                 </div>
               )}
 
-              {/* ── 梅花数字起卦法（《梅花易数》）── */}
+              {/* Server owns casting; the original numbers survive save/replay. */}
               {method === 'number' && (
-                <div className="card" style={{ borderLeft: '3px solid #9b59b6' }}>
+                <div className="card" style={{  }}>
                   <div className="card-title">
-                    🌸 梅花易数 · 数字起卦
+                    三数输入 · 项目约定
                   </div>
                   <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)', marginBottom:'0.5rem',
                     fontFamily:'var(--font-serif)', lineHeight:1.6 }}>
-                    《梅花易数》(邵雍)：心中默念问题，随意写下三个数字。
+                    此三数法未以完整原典校定，不署为《梅花易数》原法。
                     第一数 ÷ 8 余数 → 上卦；第二数 ÷ 8 余数 → 下卦；
-                    三数之和 ÷ 6 余数 → 变爻。
+                    三数之和 ÷ 6 余数 → 动爻，整除取8或6。
+                    后端生成六爻后另按纳甲框架解读，不冒称完整梅花体用断法。
                   </div>
                   <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'0.5rem',
                     marginBottom:'0.5rem' }}>
@@ -239,10 +231,10 @@ export default function LiuYaoPage() {
                       <div key={i} style={{ textAlign:'center' }}>
                         <div style={{ fontSize:'var(--text-xs)', color:'var(--text-muted)',
                           fontFamily:'var(--font-serif)', marginBottom:'0.3rem' }}>
-                          {['第一数 (上卦)', '第二数 (下卦)', '第三数 (变爻)'][i]}
+                          {['第一数（上卦）', '第二数（下卦）', '第三数（合计取动爻）'][i]}
                         </div>
-                        <input type="number" min="1" max="999"
-                          value={numbers[i] || ''}
+                        <input type="number" min="1" max="999" step="1" aria-label={['第一数', '第二数', '第三数'][i]}
+                          value={numbers[i] ?? ''}
                           onChange={e => {
                             const arr = [...numbers]
                             arr[i] = e.target.value ? Number(e.target.value) : null
@@ -256,47 +248,41 @@ export default function LiuYaoPage() {
                       </div>
                     ))}
                   </div>
-                  {numbers.every(n => n && n > 0) && (
-                    <div style={{ padding:'0.45rem 0.65rem',
-                      background:'rgba(155,89,182,0.06)',
-                      borderLeft:'2px solid #9b59b6', borderRadius:'var(--r-sm)',
-                      fontSize:'var(--text-xs)', color:'#9b59b6', fontFamily:'var(--font-serif)' }}>
-                      ➤ 上卦: 第 {((numbers[0] - 1) % 8) + 1} (1乾 2兑 3离 4震 5巽 6坎 7艮 8坤)
-                      　 下卦: 第 {((numbers[1] - 1) % 8) + 1}
-                      　 变爻: 第 {((numbers[0] + numbers[1] + numbers[2] - 1) % 6) + 1} 爻
-                    </div>
-                  )}
                 </div>
               )}
 
               <button className="btn btn-primary btn-full btn-lg" onClick={divine} disabled={loading}>
-                {loading ? '推算中…' : '开始起卦 ▶'}
+                {loading ? ui('推算中…') : ui('开始起卦 ▶')}
               </button>
+              {error && <div className="error-box" role="alert">{error}</div>}
             </div>
 
             {/* ── Result panel ── */}
             <div>
-              {loading && <div className="loading"><div className="spinner"/><p>正在演算卦象…</p></div>}
-              {!loading && (
+              {loading && !result && <div className="loading"><div className="spinner"/><p>正在演算卦象…</p></div>}
+              {(!loading || result) && (
                 <ErrorBoundary key={result?.original?.number}>
                   {result
                     ? <>
-                        <div style={{ display:'flex', justifyContent:'flex-end', marginBottom:'0.5rem' }}>
-                          <button className="btn btn-sm" onClick={() => setShowShare(true)} title="生成分享图">🖼 分享图</button>
-                        </div>
                         <HexagramResult data={result} />
+                        <CompletenessNotice data={result} />
+                        <div style={{ display:'flex', justifyContent:'flex-end', marginBottom:'0.5rem' }}>
+                          <button className="btn btn-sm" onClick={() => setShowShare(true)} title={ui("生成分享图")}>🖼 分享图</button>
+                        </div>
                         <AiInterpretPanel module="liuyao" data={result}
                           extraContext={result.topic || result.question || '综合'} />
                       </>
-                    : <div className="card" style={{ textAlign:'center', padding:'3rem', color:'var(--text-muted)' }}>
-                        <div style={{ fontSize:'var(--text-2xl)', marginBottom:'1rem', opacity:0.3 }}>☵</div>
-                        <p style={{ fontFamily:'var(--font-serif)' }}>心存问题，默念三遍，诚心起卦</p>
-                      </div>
+                    : <aside className="cp-setup"><span className="cp-kicker">起卦之前</span><h2>{ui(METHODS.find(m=>m.id===method)?.label)} · {ui(topic)}</h2>
+                        <ol><li>{METHODS.find(m=>m.id===method)?.desc}。明确所问的对象、事情与时限。</li>
+                          <li>六爻从下往上起，结果盘按上爻至初爻对读；有动爻时，另列变卦。</li>
+                          <li>世应、用神、日月、动变需要合参；不能只凭卦名作判断。</li></ol>
+                        <button className="cp-link" type="button" onClick={()=>setView('guide')}>阅读用卦指南 ↗</button>
+                      </aside>
                   }
                 </ErrorBoundary>
               )}
             </div>
-          </div>
+          </ResultWorkspace>
         )}
 
         {view === 'dingshi' && <LiuyaoDingShiPanel />}
@@ -381,7 +367,7 @@ function LiuYaoGuide() {
   const LIUQIN = [
     { name:'父母爻', sym:'父', color:'#8e44ad', role:'文书·长辈·房屋·船车', 用神:'问功名学业·文书合同', 喜忌:'旺则文书顺，克则学业受阻' },
     { name:'兄弟爻', sym:'兄', color:'#e67e22', role:'竞争·朋友·兄弟·阻碍', 用神:'独占情境下代表竞争者', 喜忌:'兄弟发动则散财、阻碍' },
-    { name:'子孙爻', sym:'子', color:'#27ae60', role:'福气·后代·医药·和平', 用神:'问疾病（药神）·问讼事（和解）', 喜忌:'子孙旺则病愈讼散，克官鬼大吉' },
+    { name:'子孙爻', sym:'子', color:'#27ae60', role:'福气·后代·医药·和平', 用神:'问疾病（药神）·问讼事（和解）', 喜忌:'传统多以子孙制鬼为有利条件，仍须合看世用与旺衰' },
     { name:'妻财爻', sym:'财', color:'#d4a040', role:'钱财·妻子·财物·享受', 用神:'男问婚姻·问财运', 喜忌:'财旺而身强则财来，身弱则财为祸' },
     { name:'官鬼爻', sym:'官', color:'#c0392b', role:'官府·丈夫·疾病·鬼神', 用神:'女问婚姻·问功名仕途', 喜忌:'官旺身弱则官非疾病，官旺身强则升官' },
   ]
@@ -396,11 +382,11 @@ function LiuYaoGuide() {
   ]
 
   const KOUJUE = [
-    { t:'用神纲领', c:'凡占须先定用神，用神旺相则事成，休囚克泄则事败——《卜筮正宗》' },
-    { t:'月建第一', c:'月建生克最有力，月令生用神则旺，克用神则衰——六爻第一法' },
-    { t:'动爻变化', c:'动者变也，变爻为结果；化进神好转，化退神消退，回头克大凶' },
-    { t:'旬空之义', c:'空亡之爻力量大减。逢冲则出空，往往在冲空之日应验' },
-    { t:'黄金五诀', c:'旺发当日应·空亡出旬应·入墓冲开应·进神越来越好·退神逐渐消退' },
+    { t:'先定所用', c:'先按所问定位用神，再核元神、忌神、仇神的实际作用；不凭旺衰一项宣布事情成败。以下为方法说明，非古籍逐字引文。' },
+    { t:'日月合参', c:'月建、日辰与动变分别核生克扶制、冲合和空破，区分眼前受制与日后填实，不把单项克制视为永远无用。' },
+    { t:'动变与喜忌', c:'《增删卜易·进神退神章》分所喜、所忌论进退。用神进与忌神进作用不同，不能都说越来越好；退也不等于必败。' },
+    { t:'旬空与填实', c:'先核旺衰、发动及有无救助，再讨论冲空、出旬、填实；空与破不是同一种状态，冲也并非一概解空。' },
+    { t:'应期须有条件', c:'值、合、冲、出空、实破都只是结合原局形成的候选时点。原书占例亦分近事与远事，不能把一个地支日期当成保证。' },
   ]
 
   return (
@@ -505,14 +491,14 @@ function LiuYaoGuide() {
         <div style={{ display:'flex', flexDirection:'column', gap:'0.3rem', fontSize:'var(--text-xs)' }}>
           {[
             ['求财', '妻财（用神）/ 子孙（原神，生财之源）/ 兄弟（忌神，劫财）'],
-            ['求官仕途', '官鬼（用神）/ 父母（原神，印星生官）/ 子孙（忌神，克官）'],
-            ['考试功名', '父母（用神，文书印星）/ 官鬼（原神，功名贵气）/ 子孙（忌神）'],
+            ['求官仕途', '官鬼（用神）/ 妻财（原神，财生官）/ 子孙（忌神，克官）；父母另作文书辅察'],
+            ['考试功名', '父母（用神，文书）/ 官鬼（原神，官生父）/ 妻财（忌神，财克父）；兼察功名官爻'],
             ['婚姻 · 男', '妻财（用神）/ 应爻代表对方'],
             ['婚姻 · 女', '官鬼（用神，夫星）/ 应爻代表对方'],
             ['求医疾病', '世爻（病人）/ 子孙（药神）/ 官鬼（病神，忌动）'],
             ['出行远行', '世爻（本人）/ 父母（车船舟舆）/ 应爻（远方）'],
             ['官司诉讼', '世爻（己方）/ 应爻（对方）/ 子孙（化解官非）'],
-            ['求子嗣', '子孙（用神）/ 妻财（生子孙之原神）'],
+            ['求子嗣', '子孙（用神）/ 兄弟（原神，兄生子）/ 父母（忌神，父克子）'],
             ['失物寻物', '妻财（财物）/ 父母（文书凭证）/ 子孙（家畜）'],
             ['家宅风水', '父母（家宅）/ 世爻（住者）/ 二爻（宅）'],
           ].map(([topic, neuro]) => (
@@ -564,7 +550,7 @@ function LiuYaoGuide() {
         <div style={{ marginTop:'0.5rem', padding:'0.4rem 0.65rem',
           background:'rgba(212,160,64,0.06)', borderRadius:'var(--r-sm)',
           fontSize:'var(--text-xs)', color:'var(--text-secondary)', fontFamily:'var(--font-serif)', lineHeight:1.65 }}>
-          《增删卜易·三合局》：三爻地支同会一局，五行力量大增。
+          《增删卜易》三合相关规则摘要（非逐字引文）：三支成局须检查成局条件、动静与日月，不以“三支出现”直接视为力量大增。
           若用神在局中得旺，原神又得力，则所占必应；
           若忌神成局，则凶象加重。
         </div>
@@ -572,28 +558,28 @@ function LiuYaoGuide() {
 
       {/* ── 应期推算七法 ── */}
       <div className="card">
-        <div className="card-title">应期推算七法（《黄金策》《增删卜易》）</div>
+        <div className="card-title">应期条件对照 · 对读《增删卜易》</div>
         <div style={{ display:'flex', flexDirection:'column', gap:'0.35rem' }}>
           {[
-            ['用神旺相不动', '逢冲之月日（动以冲应）', '#27ae60'],
-            ['用神有气发动', '逢合之日（合而后应）或当日', '#27ae60'],
-            ['用神化进神', '应于进神所化之地支日', '#27ae60'],
-            ['用神化退神', '应于退神之地支日（事必反复）', '#e74c3c'],
-            ['用神化回头生', '应于化神冲之日（事必成）', '#27ae60'],
-            ['用神化回头克', '应于化神冲之日（事必败）', '#c0392b'],
+            ['用神旺相不动', '核静待冲及暗动条件，是否取冲日仍结合所问与其余爻', '#27ae60'],
+            ['用神有气发动', '核值合与所受牵制，不将发动自动变成当日兑现', '#27ae60'],
+            ['用神化进神', '先分喜忌，再核逢值逢合及空破填实；原例并非只应变支', '#27ae60'],
+            ['用神化退神', '先分所喜所忌及近远，值冲均有原例，不固定断反复', '#e74c3c'],
+            ['用神化回头生', '传统多取冲化神之日为候选应期；成否仍核旺衰空破', '#27ae60'],
+            ['用神化回头克', '传统多取冲化神之日为风险候选应期；仍核救应与所占', '#c0392b'],
             ['用神入墓', '冲开墓库之日（木墓未/火墓戌/金墓丑/水墓辰）', '#5d6d7e'],
-            ['用神旺空', '出旬之日填实而应', '#e67e22'],
-            ['用神衰空', '真空难应；唯逢冲空起爻或出旬可看', '#bdc3c7'],
-            ['用神月破', '出月之后填实方应，大事不应', '#c0392b'],
-            ['用神伏藏', '冲飞神之日伏神出现；飞克伏则永不出', '#7f8c8d'],
+            ['用神旺空', '出旬或填实列为候选，还须核动变与实际支持条件', '#e67e22'],
+            ['用神衰空', '先辨有无日月动爻生助及动变，不把衰空直接等同永久无用', '#bdc3c7'],
+            ['用神月破', '《月破章》分动静与生助，出月、实破、逢合分路；并有应于年份的占例', '#c0392b'],
+            ['用神伏藏', '先核六有用、五不用与飞伏位置，再列值伏、冲飞等候选，不以飞克伏一项断永不出', '#7f8c8d'],
             ['用神受制被克', '制克忌神之月日（药日应）', '#3498db'],
-            ['六合卦', '合处逢冲方应（聚而后散）', '#27ae60'],
-            ['六冲卦', '事散应快，但难持久', '#e74c3c'],
+            ['六合卦', '核合住的是用神还是忌神，不能把全卦六合当作必成或必待冲', '#27ae60'],
+            ['六冲卦', '核所问是否喜散、用神受冲及有无救助，不以卦名直接定成败', '#e74c3c'],
           ].map(([cond, result, color], i) => (
             <div key={i} style={{ display:'grid', gridTemplateColumns:'130px 1fr', gap:'0.6rem',
               padding:'0.35rem 0.55rem',
               background: i%2===0 ? 'var(--bg-subtle)' : 'transparent',
-              borderLeft:`3px solid ${color}`,
+
               borderRadius:'var(--r-sm)' }}>
               <span style={{ color, fontWeight:600, fontFamily:'var(--font-serif)', fontSize:'var(--text-xs)' }}>{cond}</span>
               <span style={{ color:'var(--text-secondary)', fontFamily:'var(--font-serif)', fontSize:'var(--text-xs)', lineHeight:1.6 }}>{result}</span>
@@ -605,7 +591,7 @@ function LiuYaoGuide() {
           fontSize:'var(--text-xs)', color:'var(--text-secondary)', fontFamily:'var(--font-serif)', lineHeight:1.65,
           fontStyle:'italic' }}>
           总则：急事应日时，寻常事应月，大事应年。
-          《黄金策》：空破墓合为病（阻碍），出空填实冲墓为药（解除）。
+          《黄金策》相关规则摘要（非逐字引文）：空、破、墓、合须按旺衰与应期辨其阻滞及解除条件。
         </div>
       </div>
 
@@ -622,7 +608,7 @@ function LiuYaoGuide() {
           ].map(([name, def, color, ying]) => (
             <div key={name} style={{ display:'grid', gridTemplateColumns:'70px 1fr 1fr', gap:'0.55rem',
               padding:'0.4rem 0.6rem',
-              borderLeft:`3px solid ${color}`,
+
               background:`${color}08`, borderRadius:'var(--r-sm)' }}>
               <span style={{ color, fontWeight:700, fontFamily:'var(--font-display)' }}>{name}</span>
               <span style={{ color:'var(--text-secondary)', fontFamily:'var(--font-serif)', fontSize:'var(--text-xs)', lineHeight:1.55 }}>{def}</span>
@@ -634,5 +620,3 @@ function LiuYaoGuide() {
     </div>
   )
 }
-
-

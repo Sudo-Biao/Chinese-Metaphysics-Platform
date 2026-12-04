@@ -16,6 +16,15 @@ _GRADE_Q = {"上吉之宅": "吉", "上吉": "吉", "中吉之宅": "吉", "中�
 
 
 def synthesize_overview(result: Dict[str, Any]) -> Dict[str, Any]:
+    from core.fengshui.yangzhai_synthesis import synthesize_zhaixiang
+    synthesis = synthesize_zhaixiang(result)
+    if synthesis.get("available"):
+        decision = synthesis["decision"]
+        return {"available": True, "diagnostic_only": True, "quality": "中",
+                "has_person": bool((result.get("mingua_match") or {}).get("available")),
+                "headline": decision["label"], "grade": decision["label"],
+                "house_type": result.get("house_type", ""), "verdict_line": decision["reason"],
+                "paragraphs": [{"title": f["module"], "text": f["note"]} for f in synthesis["factors"]]}
     if not result or not result.get("grade"):
         return {"available": False}
 
@@ -76,7 +85,7 @@ def synthesize_overview(result: Dict[str, Any]) -> Dict[str, Any]:
     extras = []
     fl = result.get("floor_guide", {}) or {}
     if fl:
-        extras.append(f"楼层：{(fl.get('desc') or fl.get('summary') or '')[:30]}")
+        extras.append(f"楼层：{(fl.get('desc') or fl.get('summary') or '')}")
     if result.get("liushi"):
         extras.append("已纳六事安置之断")
     if extras:
@@ -85,9 +94,9 @@ def synthesize_overview(result: Dict[str, Any]) -> Dict[str, Any]:
     # ⑥ 宅相总评
     if has_person:
         tone = {
-            "吉": f"内格{grade}、人宅相配，{mm.get('summary','')[:40]}此乃宅得其格、人得其宅之上吉。",
-            "中": f"内格{grade}，然人宅相配尚有未谐——{mm.get('summary','')[:36]}宜调门主灶以就主人吉方。",
-            "凶": f"虽内格或可，然人宅不配为大忌——{mm.get('summary','')[:40]}《八宅明镜》最重命宅相得，宜亟改或另择。",
+            "吉": f"内格{grade}、人宅相配，{mm.get('summary','')}此乃宅得其格、人得其宅之上吉。",
+            "中": f"内格{grade}，然人宅相配尚有未谐——{mm.get('summary','')}宜调门主灶以就主人吉方。",
+            "凶": f"虽内格或可，然人宅不配为大忌——{mm.get('summary','')}《八宅明镜》最重命宅相得，宜亟改或另择。",
         }.get(q)
     else:
         tone = {

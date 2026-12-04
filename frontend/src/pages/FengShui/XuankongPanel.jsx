@@ -1,3 +1,6 @@
+import { useUiCopy } from '../../i18n/useUiCopy'
+import SectionInterpretation from '../../components/UI/SectionInterpretation'
+import ResultWorkspace from '../../components/UI/ResultWorkspace'
 /**
  * XuankongPanel.jsx — 玄空飞星专业排盘面板
  *
@@ -11,25 +14,23 @@
  *   - 化解建议（按宫位列表）
  *   - 城门诀
  */
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import '../../styles/plates.css'
 import { clickable } from '../../utils/a11y'
 import ShareImage from '../../components/UI/ShareImage'
 import XuankongCellDetail from './XuankongCellDetail'
 import XuankongAdvanced from './XuankongAdvanced'
 import XuankongOverview from './XuankongOverview'
+import TemporalStars from './TemporalStars'
 import XuankongSynthesis from './XuankongSynthesis'
 import XuankongPerspectives from './XuankongPerspectives'
 import XuankongConsistencyAudit from './XuankongConsistencyAudit'
-import NarrationPanel from '../../components/NarrationPanel'
-
-const getApiBase = () => {
-  try {
-    return JSON.parse(localStorage.getItem('bagua-settings') || '{}')?.state?.apiBaseUrl ?? ''
-  } catch {
-    return ''
-  }
-}
+import EngineReading from '../../components/EngineReading'
+import AiInterpretPanel from '../../components/UI/AiInterpretPanel'
+import CompletenessNotice from '../../components/UI/CompletenessNotice'
+import BirthBoundaryFields, { BirthBoundaryResult } from './BirthBoundaryFields'
+import SiteObservationFields from './SiteObservationFields'
+import { fengshuiApi } from '../../api/client'
 
 // 九宫洛书布局（与后端 LUOSHU_POS 一致）
 // 4 9 2
@@ -56,56 +57,67 @@ const MOUNTAIN_GROUPS = [
 // 九星属性
 const NINE_STARS = {
   1: { name:'一白贪狼', element:'水', nature:'吉', color:'#3498db', meaning:'桃花·文学' },
-  2: { name:'二黑巨门', element:'土', nature:'大凶', color:'#7f3030', meaning:'病符·疾病' },
-  3: { name:'三碧禄存', element:'木', nature:'凶', color:'#a04030', meaning:'是非·官司' },
+  2: { name:'二黑巨门', element:'土', nature:'大凶', color:'#7f3030', meaning:'病符·疾病（传统术语）' },
+  3: { name:'三碧禄存', element:'木', nature:'凶', color:'#a04030', meaning:'口舌·官非（传统术语）' },
   4: { name:'四绿文昌', element:'木', nature:'吉', color:'#27ae60', meaning:'文昌·学业' },
-  5: { name:'五黄廉贞', element:'土', nature:'大凶', color:'#c0392b', meaning:'灾祸·死亡' },
+  5: { name:'五黄廉贞', element:'土', nature:'大凶', color:'#c0392b', meaning:'灾病·宜静不宜动（传统术语）' },
   6: { name:'六白武曲', element:'金', nature:'吉', color:'#d4a040', meaning:'武职·权力' },
-  7: { name:'七赤破军', element:'金', nature:'凶', color:'#9b59b6', meaning:'口舌·血光' },
+  7: { name:'七赤破军', element:'金', nature:'凶', color:'#9b59b6', meaning:'口舌·血光·盗贼（传统术语）' },
   8: { name:'八白左辅', element:'土', nature:'大吉', color:'#e8b745', meaning:'财帛·房产' },
   9: { name:'九紫右弼', element:'火', nature:'吉', color:'#e74c3c', meaning:'喜庆·当令' },
 }
 
-export default function XuankongPanel() {
+export default function XuankongPanel({ requireSubmit = false, embedded = false }) {
+  const ui=useUiCopy()
+
   const [year, setYear] = useState(new Date().getFullYear())
   const [analysisYear, setAnalysisYear] = useState(new Date().getFullYear())  // 分析流年（动态辅参）
   const [analysisMonth, setAnalysisMonth] = useState(new Date().getMonth() + 1)  // 分析流月
   const [sitting, setSitting] = useState('子')
+  const [chartMethod, setChartMethod] = useState('lower')
   const [degree, setDegree] = useState('')           // 精确度数（可选）
   const [useDegree, setUseDegree] = useState(false)  // 是否启用度数模式
   const [birthYear, setBirthYear] = useState('')     // 主人生年（命卦人盘，可选）
   const [gender, setGender] = useState('male')
+  const [birthDetails, setBirthDetails] = useState({})
+  const [siteObservations, setSiteObservations] = useState([])
   const [data, setData] = useState(null)
+  const [resultInput, setResultInput] = useState(null)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState(null)
   const [showShare, setShowShare] = useState(false)
+  const initialized = useRef(false)
   
-  const run = async () => {
+  const run = useCallback(async () => {
     setLoading(true); setErr(null)
     try {
       const body = useDegree && degree !== '' 
         ? { sitting_degree: Number(degree), year, analysis_year: analysisYear, analysis_month: analysisMonth }
         : { sitting_mountain: sitting, year, analysis_year: analysisYear, analysis_month: analysisMonth }
-      if (birthYear && Number(birthYear) > 1900) { body.birth_year = Number(birthYear); body.gender = gender }
-      const r = await fetch(getApiBase() + '/api/v1/fengshui/xuankong', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-      const j = await r.json()
-      if (j.success === false) throw new Error(j.detail || '请求失败')
-      setData(j.data)
+      body.chart_method = chartMethod
+      if (birthYear) { body.birth_year = Number(birthYear); body.gender = gender }
+      Object.assign(body, birthDetails)
+      body.site_observations = siteObservations
+      const data = await fengshuiApi.xuankong(body)
+      setData(data)
+      setResultInput(body)
     } catch (e) {
       setErr(e.message)
     } finally {
       setLoading(false)
     }
-  }
+  }, [analysisMonth, analysisYear, birthYear, birthDetails, chartMethod, degree, gender, sitting, useDegree, year, siteObservations])
   
-  useEffect(() => { run() }, [])  // 初次加载
+  useEffect(() => {
+    if (initialized.current || requireSubmit) return
+    initialized.current = true
+    void run()
+  }, [run, requireSubmit])
   
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+    <div className="cp-folio cp-xuankong">
+      <ResultWorkspace result={data} loading={loading} error={err} title="玄空飞星盘" settingsLabel="修改宅向与时间" module="xuankong" parameters={resultInput} folioEmbedded={embedded}
+        folioHeading="玄空宅盘" folioSubtitle={data ? [(data.yun?.yun ? '一二三四五六七八九'[data.yun.yun-1]+'运宅' : ''),data.sitting_mountain && data.sitting_mountain+'山'+(data.facing_mountain || '待核')+'向',data.chart_method === 'lower' ? '下卦' : data.chart_method === 'substitute' ? '替卦' : ''].filter(Boolean).join(' · ') : '先定入伙元运与坐向，再读本宅九宫。'}>
       {/* 控制面板 */}
       <div className="card" style={{ padding: '0.85rem 1rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
@@ -126,18 +138,18 @@ export default function XuankongPanel() {
 
           {/* 分析流年（动态辅参：本盘定运不变，流年紫白/太岁随此年叠加） */}
           <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>分析流年</span>
-          <input type="number" min="1864" max="2100" value={analysisYear}
+          <input type="number" min="1900" max="2100" value={analysisYear}
             onChange={e => setAnalysisYear(Number(e.target.value))}
             title="本盘定运不变；此年决定流年紫白与太岁之动态叠加（宅静时动）"
             style={{ padding: '0.35rem 0.6rem', borderRadius: 'var(--r-sm)',
               border: '1px solid var(--border)', background: 'var(--bg-subtle)',
               fontFamily: 'var(--font-mono)', fontSize: '0.85rem', width: '120px' }} />
 
-          {/* 分析流月（再细化：流月紫白叠流年，精确到月之吉凶方） */}
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>分析流月</span>
+          {/* 公历查询窗跨交节时返回两段，不把公历月号当节月序。 */}
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>分析公历月</span>
           <input type="number" min="1" max="12" value={analysisMonth}
             onChange={e => setAnalysisMonth(Number(e.target.value))}
-            title="流月紫白叠流年，精确到该月之文昌/财位/五黄/病符方"
+            title="公历月份按实际交节时刻分段；年月星位分别列出，不以单星判定吉凶"
             style={{ padding: '0.35rem 0.6rem', borderRadius: 'var(--r-sm)',
               border: '1px solid var(--border)', background: 'var(--bg-subtle)',
               fontFamily: 'var(--font-mono)', fontSize: '0.85rem', width: '120px' }} />
@@ -184,8 +196,8 @@ export default function XuankongPanel() {
               ))}
             </div>
             <div style={{ fontSize: '0.62rem', color: 'var(--text-faint)', marginTop: '0.4rem', fontFamily: 'var(--font-serif)' }}>
-              <span style={{ color:'#e74c3c' }}>⊕</span> 阳山顺飞 ·
-              <span style={{ color:'#3498db', marginLeft:'0.3rem' }}>⊖</span> 阴山逆飞（《青囊奥语》挨星诀）
+              <span style={{ color:'#e74c3c' }}>⊕</span> 阳龙顺飞 ·
+              <span style={{ color:'#3498db', marginLeft:'0.3rem' }}>⊖</span> 阴龙逆飞；以入中星所属卦的同元龙定顺逆，并非直接按坐山阴阳。
             </div>
             
             {/* 罗盘精确度数（专业派）— 可选 */}
@@ -199,7 +211,7 @@ export default function XuankongPanel() {
                   fontFamily: 'var(--font-serif)' }}>
                   <input type="checkbox" checked={useDegree}
                     onChange={e => setUseDegree(e.target.checked)} />
-                  🧭 启用罗盘精确度数（专业派下卦/起星判定）
+                  🧭 录入实测坐山度数
                 </label>
               </div>
               {useDegree && (
@@ -213,7 +225,7 @@ export default function XuankongPanel() {
                   <span style={{ fontSize: '0.62rem', color: 'var(--text-faint)',
                     fontFamily: 'var(--font-serif)', lineHeight: 1.55 }}>
                     每山 15°，子=0°、卯=90°、午=180°、酉=270°；
-                    偏离中心 &lt; 3° 为下卦，3°-6° 为起星（替卦），&gt; 6° 兼线过度须重立。
+                    记录偏角；不将古书的“分”直接换算成统一度数阈值。
                   </span>
                 </div>
               )}
@@ -221,21 +233,31 @@ export default function XuankongPanel() {
           </div>
         </div>
 
+        <label style={{ display: 'grid', gap: '0.4rem', marginTop: '0.8rem' }}>
+          排盘方法
+          <select value={chartMethod} onChange={e => setChartMethod(e.target.value)}>
+            <option value="lower">下卦 · 正向排盘</option>
+            <option value="substitute">替卦 · 同元寻替</option>
+          </select>
+          <small>依据《沈氏玄空学》卷一“论起星”分法。是否适用替卦还须核兼向多寡与水路，不由度数自动判吉凶。</small>
+        </label>
+        <BirthBoundaryFields value={birthDetails} onChange={setBirthDetails} />
+        <SiteObservationFields value={siteObservations} onChange={setSiteObservations} />
         {/* 主人生年（命卦人盘 — 因人而宜，可选） */}
         <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.6rem', alignItems: 'flex-end' }}>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: '0.66rem', color: 'var(--text-faint)', marginBottom: '0.2rem' }}>主人生年（命卦宜居方，可选）</div>
-            <input type="number" min="1900" max="2100" value={birthYear} onChange={e => setBirthYear(e.target.value)}
+            <input type="number" min="1800" max="2100" value={birthYear} onChange={e => setBirthYear(e.target.value)}
               placeholder="如 1990" style={{ width: '100%', padding: '5px 8px', fontSize: '0.74rem',
                 borderRadius: 'var(--r-sm)', border: '1px solid var(--border)', background: 'var(--bg-subtle)' }} />
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: '0.66rem', color: 'var(--text-faint)', marginBottom: '0.2rem' }}>性别</div>
+            <div style={{ fontSize: '0.66rem', color: 'var(--text-faint)', marginBottom: '0.2rem' }}>{ui("性别")}</div>
             <select value={gender} onChange={e => setGender(e.target.value)}
               style={{ width: '100%', padding: '5px 8px', fontSize: '0.74rem',
                 borderRadius: 'var(--r-sm)', border: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
-              <option value="male">男</option>
-              <option value="female">女</option>
+              <option value="male">{ui("男")}</option>
+              <option value="female">{ui("女")}</option>
             </select>
           </div>
         </div>
@@ -252,27 +274,39 @@ export default function XuankongPanel() {
         
         {err && (
           <div style={{ marginTop: '0.5rem', padding: '0.4rem 0.6rem',
-            background: 'rgba(231,76,60,0.1)', borderLeft: '3px solid #e74c3c',
+            background: 'rgba(231,76,60,0.1)', 
             fontSize: '0.75rem', color: '#e74c3c' }}>
             {err}
           </div>
         )}
+        <SectionInterpretation title={<> 玄空飞星专业排盘 </>} />
       </div>
       
+      <div>
+      {!data && <aside className="cp-setup"><span className="cp-kicker">读盘次序</span><h2>从宅向，读到九宫。</h2>
+        <ol><li>入伙年决定宅运；坐山或实测坐度是排山向二盘的依据。</li><li>参看年月决定流年、流月层，不改本宅山向运盘。</li>
+          <li>核对现场山水与用途后，再读各宫条件；未录入现场资料时不补造判断。</li></ol>
+        <p className="cp-setup-foot">当前设置：{year} 年入伙 · {useDegree ? (degree ? degree+'°' : '坐度待填') : sitting+'山'}。</p></aside>}
       {data && (
         <>
-          <div style={{ display:'flex', justifyContent:'flex-end' }}>
-            <button className="btn btn-sm" onClick={() => setShowShare(true)} title="生成分享图">🖼 分享图</button>
-          </div>
           <XuankongResult data={data} />
+          <CompletenessNotice data={data} />
+          <BirthBoundaryResult data={data} />
+          <div style={{ display:'flex', justifyContent:'flex-end' }}>
+            <button className="btn btn-sm" onClick={() => setShowShare(true)} title={ui("生成分享图")}>🖼 分享图</button>
+          </div>
+          <AiInterpretPanel module="xuankong" data={data} extraContext="本次玄空的全部结果；元运、山向、飞星与峦头条件分别核对" />
         </>
       )}
+      </div>
+      </ResultWorkspace>
       {showShare && <ShareImage data={data} module="xuankong" onClose={() => setShowShare(false)} />}
     </div>
   )
 }
 
 function XuankongResult({ data }) {
+  const [position, setPosition] = useState(5)
   const verdictColor = data.verdict_level === 'auspicious_great' ? '#27ae60'
                     : data.verdict_level === 'inauspicious_great' ? '#c0392b'
                     : data.verdict_level === 'mixed' ? '#e67e22'
@@ -289,30 +323,36 @@ function XuankongResult({ data }) {
   
   return (
     <>
-      {/* 宅运总论 · 定盘（综合总论 hero） */}
-      {/* 综合宅论 · 总汇合参（置于最前） */}
+      {/* 九宫三盘合参：先读盘，再读综合解释 */}
+      <XuankongFolio data={data} position={position} onSelect={setPosition} />
+      <TemporalStars calendar={data.monthly_calendar} />
+      {data.annual_reference && <p className="temporal-stars-note" role="note">
+        下方涉及流年、太岁与分析元运的参照盘按{data.annual_reference.label}列示；
+        {data.annual_reference.scope}宅盘的运盘、山盘、向盘不因切换年月重排。
+      </p>}
+      {/* 宅运总论 · 定盘 */}
+      {/* 综合宅论 · 总汇合参（九宫盘之后） */}
       {data.master_synthesis?.available && (() => {
         const QC = { 吉:'#27ae60', 中:'var(--accent)', 凶:'#c0392b' }
         const ms = data.master_synthesis
         const pc = QC[ms.overall_quality] || 'var(--accent)'
         return (
-          <div className="card card-glow" style={{ borderTop:`4px solid ${pc}`, marginBottom:'1rem' }}>
-            <div className="card-title">综合宅论 · 总汇合参</div>
+          <EngineReading title="综合宅论" ms={ms} fullData={data} module="xuankong">
             <div style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-md)', fontWeight:600,
               color:pc, marginBottom:'0.5rem' }}>
               {ms.sitting}山{ms.facing}向 · 综评<span style={{ color:pc }}>{ms.overall_quality}</span>
             </div>
             <div style={{ fontFamily:'var(--font-serif)', fontSize:'var(--text-base)', lineHeight:1.7,
               color:'var(--text-secondary)', padding:'0.5rem 0.7rem', background:`${pc}10`,
-              borderLeft:`4px solid ${pc}`, marginBottom:'0.7rem' }}>
+               marginBottom:'0.7rem' }}>
               {ms.headline}
             </div>
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))', gap:'6px', marginBottom:'0.7rem' }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,170px),1fr))', gap:'6px', marginBottom:'0.7rem' }}>
               {(ms.dimension_verdicts || []).map((dv, i) => {
                 const c = QC[dv.quality] || '#888'
                 return (
                   <div key={i} style={{ padding:'0.4rem 0.6rem', background:'var(--bg-subtle)',
-                    borderRadius:'var(--r-sm)', borderLeft:`3px solid ${c}` }}>
+                    borderRadius:'var(--r-sm)' }}>
                     <span style={{ fontWeight:700, fontSize:'var(--text-sm)' }}>{dv.dim}</span>
                     <span style={{ color:c, fontSize:'var(--text-xs)', marginLeft:6 }}>{dv.quality}</span>
                     <div style={{ fontSize:'var(--text-xs)', color:'var(--text-faint)', marginTop:2,
@@ -332,8 +372,7 @@ function XuankongResult({ data }) {
                 <b style={{ color:pc }}>总建议 · </b>{ms.master_advice}
               </div>
             )}
-            <NarrationPanel ms={ms} fullData={data} module="xuankong" />
-          </div>
+          </EngineReading>
         )
       })()}
 
@@ -341,7 +380,7 @@ function XuankongResult({ data }) {
 
       {/* 命卦人盘 · 因人宜居方 */}
       {data.mingua_renpan && data.mingua_renpan.available && (
-        <div className="card" style={{ marginBottom: '1rem', borderLeft: '4px solid var(--jade)' }}>
+        <div className="card" style={{ marginBottom: '1rem' }}>
           <div className="card-title">命卦人盘 · {data.mingua_renpan.ming_gua}命（{data.mingua_renpan.ming_group}）宜居方</div>
           <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)',
             fontFamily: 'var(--font-serif)', lineHeight: 1.7, marginBottom: '0.6rem' }}>
@@ -360,6 +399,7 @@ function XuankongResult({ data }) {
               )
             })}
           </div>
+          <SectionInterpretation title={<> 命卦人盘 · {data.mingua_renpan.ming_gua}命（{data.mingua_renpan.ming_group}）宜居方 </>} />
         </div>
       )}
       <XuankongSynthesis data={data} />
@@ -412,7 +452,7 @@ function XuankongResult({ data }) {
               <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'var(--font-serif)' }}>
                 综合 5 维专业评级
               </div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 700, color: overallColor,
+              <div style={{ fontSize: 'var(--reading-section, 1.125rem)', fontWeight: 700, color: overallColor,
                 fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
                 {overall.grade}
               </div>
@@ -424,10 +464,10 @@ function XuankongResult({ data }) {
             <div style={{
               padding: '0.6rem 1rem', borderRadius: '14px',
               background: overallColor, color: '#fff',
-              fontWeight: 700, fontSize: '1.4rem',
+              fontWeight: 700, fontSize: 'var(--reading-subtitle, 1rem)',
               fontFamily: 'var(--font-display)', textAlign: 'center', minWidth: '70px',
             }}>
-              {overall.score > 0 ? '+' : ''}{overall.score}
+              {Number.isFinite(overall.score) ? overall.score : '条件合参'}
             </div>
           </div>
           
@@ -439,7 +479,7 @@ function XuankongResult({ data }) {
             }}>
               <div style={{ fontSize: '0.62rem', color: 'var(--text-faint)',
                 marginBottom: '0.35rem', fontFamily: 'var(--font-serif)' }}>
-                ✦ 五维细分（令星 + 零正神 + 反伏吟 + 七星打劫 + 太岁）
+                盘面条件 · 分项核对
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                 {overall.factors.map((f, i) => {
@@ -455,11 +495,11 @@ function XuankongResult({ data }) {
                         {f.dim}
                       </span>
                       <span style={{ color: fc, fontWeight: 700, fontFamily: 'var(--font-display)' }}>
-                        {f.score > 0 ? '+' : ''}{f.score}
+                        {Number.isFinite(f.score) ? f.score : '分层'}
                       </span>
                       <span style={{ color: 'var(--text-secondary)', fontSize: '0.65rem',
                         fontFamily: 'var(--font-serif)' }}>
-                        {f.note.length > 18 ? f.note.slice(0, 18) + '…' : f.note}
+                        {f.note}
                       </span>
                     </div>
                   )
@@ -512,20 +552,19 @@ function XuankongResult({ data }) {
             </div>
           </div>
         </div>
-        
+
         <div style={{ marginTop: '0.55rem', padding: '0.5rem 0.7rem',
-          background: `${verdictColor}0c`, borderLeft: `3px solid ${verdictColor}`,
+          background: `${verdictColor}0c`, 
           borderRadius: 'var(--r-sm)', fontSize: '0.8rem',
           fontFamily: 'var(--font-serif)', color: 'var(--text-secondary)', lineHeight: 1.75 }}>
           {data.verdict_desc}
         </div>
       </div>
       
-      {/* 九宫三盘合参 */}
-      <ThreePalaceChart data={data} />
+
       
       {/* 双星汇宫详解（点击宫位） */}
-      <XuankongCellDetail data={data} />
+      <div id="xk-chosen-detail" tabIndex={-1}><XuankongCellDetail data={data} position={position} onSelect={setPosition} /></div>
 
       {/* ── 峦头形理 · 九宫砂水宜忌 ── */}
       {data.luantou_summary && <LuantouCard data={data} />}
@@ -581,7 +620,6 @@ function ThreePalaceChart({ data }) {
           else if (isFacing) positionTag = '朝向'
 
           // 高亮当令星
-          const yunIsWang = cell.yun === currentYun
           const mtnIsWang = cell.mountain === currentYun
           const dirIsWang = cell.facing === currentYun
 
@@ -639,9 +677,34 @@ function ThreePalaceChart({ data }) {
   )
 }
 
+const PALACE_NAMES = {1:'坎 · 北',2:'坤 · 西南',3:'震 · 东',4:'巽 · 东南',5:'中宫',6:'乾 · 西北',7:'兑 · 西',8:'艮 · 东北',9:'离 · 南'}
+function XuankongFolio({data,position,onSelect}) {
+  const active = data.combined?.[position], source = data.flight_basis
+  const observations = Array.isArray(data.site_observations) ? data.site_observations.length : 0
+  return <section className="cp-xk-plate" data-result-plate>
+    <div className="cp-xk-layout"><div><header className="cp-xk-cap"><h2>本宅九宫</h2><span>南在上</span></header>
+      <div role="group" aria-label="九宫山向运星" className="gv-xk-grid cp-xk-grid">
+        {LUOSHU_GRID.flat().map(pos => { const cell=data.combined?.[pos]; return <button key={pos} type="button" disabled={!cell}
+          aria-pressed={pos===position} onClick={()=>onSelect(pos)} aria-label={PALACE_NAMES[pos]+(cell ? '，山星'+cell.mountain+'，向星'+cell.facing+'，运星'+cell.yun : '，盘面待核')}>
+          <span>{PALACE_NAMES[pos]}</span><strong><b>{cell?.mountain ?? '—'}</b><b>{cell?.facing ?? '—'}</b><b>{cell?.yun ?? '—'}</b></strong>
+        </button>})}</div>
+      <div className="cp-xk-legend"><span>山星</span><span>向星</span><span>运星</span></div>
+    </div><aside className="cp-aside" aria-live="polite"><span className="cp-kicker">所选宫位</span><h3>{active ? PALACE_NAMES[position] : '宫位资料待核'}</h3>
+      <p>三层星盘同位对读</p>
+      <dl className="cp-xk-dl"><div><dt>入伙年份</dt><dd>{data.year ? data.year+' 年' : '未提供'}</dd></div>
+        <div><dt>参看年月</dt><dd>{[data.analysis_year && data.analysis_year+' 年',data.analysis_month && data.analysis_month+' 月'].filter(Boolean).join(' ') || '未提供'}</dd></div>
+        <div><dt>山星 / 向星 / 运星</dt><dd>{active ? [active.mountain,active.facing,active.yun].join(' / ') : '资料待核'}</dd></div></dl>
+      <h4>盘内与现场，分开看</h4><p>{observations ? '本次填写 '+observations+' 条现场记录，须核对所选宫位、形势与用途。' : '尚未填写现场山水与用途。盘面能核对飞星，不能替代现场勘察。'}</p>
+      {active && <a className="cp-link" href="#xk-chosen-detail">查看本宫判读与依据 ↗</a>}
+    </aside></div>
+    <details className="cp-disclosure"><summary>坐向、当令和飞星细盘</summary>{data.combined && data.yun && <ThreePalaceChart data={data}/>}
+      {source && ['mountain','facing'].map(k => source[k] && <p key={k}>{k==='mountain'?'山星':'向星'}：{source[k].mapped_mountain}，{source[k].yin_yang}，{source[k].direction==='yang'?'顺飞':source[k].direction==='yin'?'逆飞':'方向待核'}。{source[k].source}</p>)}</details>
+  </section>
+}
+
 function SpecialPatternsCard({ patterns }) {
   return (
-    <div className="card" style={{ padding: '0.85rem 1rem', borderLeft: '3px solid #9b59b6' }}>
+    <div className="card" style={{ padding: '0.85rem 1rem' }}>
       <div className="card-title">特殊格局识别 <span style={{ fontSize: '0.7rem', color: 'var(--text-faint)', fontWeight: 400 }}>（{patterns.length} 个）</span></div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
         {patterns.map((p, i) => {
@@ -652,7 +715,7 @@ function SpecialPatternsCard({ patterns }) {
           return (
             <div key={i} style={{
               padding: '0.55rem 0.75rem', borderRadius: 'var(--r-sm)',
-              background: `${color}10`, borderLeft: `3px solid ${color}`,
+              background: `${color}10`, 
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
                 marginBottom: '0.25rem', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -675,6 +738,7 @@ function SpecialPatternsCard({ patterns }) {
           )
         })}
       </div>
+      <SectionInterpretation title={<> 特殊格局识别 <span style={{ fontSize: '0.7rem', color: 'var(--text-faint)', fontWeight: 400 }}>（{patterns.length} 个）</span> </>} />
     </div>
   )
 }
@@ -735,58 +799,32 @@ function LuantouCard({ data }) {
           )}
         </div>
       )}
+      <SectionInterpretation title={<> 峦头形理 · 九宫砂水宜忌 </>} />
     </div>
   )
 }
 
 function RemediesCard({ remedies }) {
-  // 分吉/凶
-  const ausp = remedies.filter(r => r.is_auspicious)
-  const inausp = remedies.filter(r => !r.is_auspicious)
-  
   return (
     <div className="card" style={{ padding: '0.85rem 1rem' }}>
-      <div className="card-title">化解建议 · 方位布局</div>
-      
-      {ausp.length > 0 && (
-        <>
-          <div style={{ fontSize: '0.7rem', color: '#27ae60', fontWeight: 700,
-            marginBottom: '0.35rem', marginTop: '0.3rem' }}>
-            ✓ 吉位布局（{ausp.length}）
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginBottom: '0.7rem' }}>
-            {ausp.map((r, i) => (
-              <RemedyItem key={i} item={r} good={true} />
-            ))}
-          </div>
-        </>
-      )}
-      
-      {inausp.length > 0 && (
-        <>
-          <div style={{ fontSize: '0.7rem', color: '#c0392b', fontWeight: 700,
-            marginBottom: '0.35rem' }}>
-            ⚠ 凶位化解（{inausp.length}）
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            {inausp.map((r, i) => (
-              <RemedyItem key={i} item={r} good={false} />
-            ))}
-          </div>
-        </>
-      )}
+      <div className="card-title">逐方核对 · 星位与现场</div>
+      <p className="text-muted">依据分析年的元运，分别查看每方山向星及实际环境；不以星名直接开列摆物或改造方案。</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        {remedies.map(r => <RemedyItem key={r.direction} item={r} good={null} />)}
+      </div>
+      <SectionInterpretation title={<> 逐方核对 · 星位与现场 </>} />
     </div>
   )
 }
 
 function RemedyItem({ item, good }) {
-  const color = good ? '#27ae60' : '#c0392b'
+  const color = good == null ? '#527568' : good ? '#27ae60' : '#c0392b'
   return (
     <div style={{
       display: 'grid', gridTemplateColumns: '46px 1fr',
       gap: '0.6rem', alignItems: 'center',
       padding: '0.4rem 0.55rem',
-      background: `${color}0a`, borderLeft: `2px solid ${color}`,
+      background: `${color}0a`, 
       borderRadius: 'var(--r-sm)', fontSize: '0.73rem',
     }}>
       <span style={{ color, fontWeight: 700, fontSize: '0.75rem',
@@ -813,19 +851,19 @@ function RemedyItem({ item, good }) {
 
 function ChengmenCard({ chengmen }) {
   return (
-    <div className="card" style={{ padding: '0.7rem 1rem', borderLeft: '3px solid #d4a040' }}>
+    <div className="card" style={{ padding: '0.7rem 1rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
         marginBottom: '0.4rem' }}>
         <div className="card-title" style={{ marginBottom: 0 }}>城门诀</div>
         <span style={{ fontSize: '0.6rem', color: 'var(--text-faint)',
           fontStyle: 'italic', fontFamily: 'var(--font-serif)' }}>
-          《青囊奥语》
+          《沈氏玄空学·论城门》
         </span>
       </div>
       <div style={{ display: 'flex', gap: '1.2rem', justifyContent: 'center', alignItems: 'center',
         padding: '0.4rem 0', marginBottom: '0.4rem' }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)' }}>左城门</div>
+          <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)' }}>向旁候选一</div>
           <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#d4a040',
             fontFamily: 'var(--font-display)' }}>
             {chengmen.left_chengmen}
@@ -841,7 +879,7 @@ function ChengmenCard({ chengmen }) {
         </div>
         <div style={{ width: '40px', height: '1px', background: 'var(--border)' }} />
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)' }}>右城门</div>
+          <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)' }}>向旁候选二</div>
           <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#d4a040',
             fontFamily: 'var(--font-display)' }}>
             {chengmen.right_chengmen}
@@ -854,6 +892,14 @@ function ChengmenCard({ chengmen }) {
         borderRadius: 'var(--r-sm)' }}>
         {chengmen.desc}
       </div>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,220px),1fr))', gap:12, marginTop:12 }}>
+        {(chengmen.candidates || []).map(row => <section key={row.mountain} style={{ padding:12, border:'1px solid var(--border)' }}>
+          <strong>{row.mountain}方 · {row.status}</strong>
+          {row.flight_basis && <p>{row.center_star}入中，取{row.flight_basis.mapped_mountain}{row.flight_basis.yin_yang}，{row.flight_basis.direction === 'yin' ? '逆飞' : '顺飞'}，本宫得{row.arrival_star}。</p>}
+          <details><summary>仍需核对的现场条件</summary><ul>{row.pending.map(text => <li key={text}>{text}</li>)}</ul></details>
+        </section>)}
+      </div>
+      <SectionInterpretation title={<> 城门诀 </>} />
     </div>
   )
 }

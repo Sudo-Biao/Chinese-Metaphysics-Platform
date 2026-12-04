@@ -222,7 +222,8 @@ def test_lu_jie_ji():
     assert by_hua["化禄"]["is_he_won_ji"] == True, \
         f"官禄干丙化禄天同→疾厄宫(本命化忌宫) → 应是禄解忌"
     tags = by_hua["化禄"]["tags"]
-    assert any("禄解忌" in t for t in tags)
+    assert any("禄入生年忌宫" in t and "救应未定" in t for t in tags)
+    assert by_hua["化禄"]["decision_scope"]["established"] is None
     print(f"  ✓ 官禄宫干丙化禄天同→疾厄(本命忌宫) → 禄解忌 ✓")
     print()
 
@@ -251,7 +252,8 @@ def test_lu_ji_war():
     assert by_hua["化忌"]["target_palace_name"] == "子女宫"
     assert by_hua["化忌"]["is_lu_ji_war"] == True
     tags = by_hua["化忌"]["tags"]
-    assert any("禄忌交战" in t for t in tags)
+    assert "忌入生年禄宫（制化未定）" in tags
+    assert not any("虚禄财损" in t for t in tags)
     print(f"  ✓ 福德宫干甲化忌太阳→子女宫(本命禄宫) → 禄忌交战 ✓")
     print()
 
@@ -365,7 +367,7 @@ def test_format_output():
         "全盘关键语象",
         "禄解忌",
         "双忌叠加",
-        "禄忌交战",
+        "忌入生年禄宫",
         "6 大重点宫位的完整飞化",
         "命宫",
         "财帛宫",
@@ -382,11 +384,11 @@ def test_format_output():
         print(f"  ✗ 缺失关键词: {missing}")
         print("--- output ---")
         print(output)
-        return False
+        raise AssertionError(f"格式化输出缺失关键词: {missing}")
     print(f"  ✓ 所有 {len(must_contain)} 个关键词都出现")
     print(f"  · 输出长度: {len(output)} chars, {output.count(chr(10))+1} lines")
     print()
-    return True
+    return None
 
 
 def test_school_switch():

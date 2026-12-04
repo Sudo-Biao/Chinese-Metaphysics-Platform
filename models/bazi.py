@@ -4,9 +4,9 @@ models/bazi.py
 Pydantic request / response schemas for the BaZi (八字) API.
 """
 from __future__ import annotations
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Optional, List, Dict, Any
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 
 # ──────────────────────────────────────────────
@@ -29,6 +29,19 @@ class BaziRequest(BaseModel):
     # ── Birthplace ─────────────────────────────────────────────
     province: Optional[str] = Field(None, description="出生省份")
     city:     Optional[str] = Field(None, description="出生城市")
+    analysis_time: Optional[str] = Field(None, description="本次查询记录时刻（UTC+08:00），仅用于复现当前运程和查询背景，不是出生时刻")
+
+    @field_validator("analysis_time")
+    @classmethod
+    def validate_analysis_time(cls, value):
+        if value is None:
+            return None
+        when = datetime.fromisoformat(value)
+        if when.tzinfo is not None:
+            when = when.astimezone(timezone(timedelta(hours=8))).replace(tzinfo=None)
+        if not 1900 <= when.year <= 2100:
+            raise ValueError("查询记录年份应在 1900–2100 之间")
+        return when.replace(second=0, microsecond=0).isoformat(timespec="minutes")
 
     @field_validator("gender")
     @classmethod
@@ -45,14 +58,30 @@ class CompatibilityRequest(BaseModel):
 
 class FortuneRequest(BaseModel):
     birth: BaziRequest
-    query_year:  Optional[int] = None
-    query_month: Optional[int] = None
-    query_day:   Optional[int] = None
+    query_year:  Optional[int] = Field(None, ge=1900, le=2100)
+    query_month: Optional[int] = Field(None, ge=1, le=12)
+    query_day:   Optional[int] = Field(None, ge=1, le=31)
+
+    @model_validator(mode='after')
+    def valid_civil_selection(self):
+        if self.query_month is not None and self.query_year is None:
+            raise ValueError('按月查询须同时选择公历年份')
+        if self.query_day is not None:
+            if self.query_month is None:
+                raise ValueError('按日查询须同时选择公历年、月')
+            try: datetime(self.query_year, self.query_month, self.query_day)
+            except ValueError as exc: raise ValueError('所选公历日期不存在') from exc
+        return self
 
 
 # ──────────────────────────────────────────────
 # Sub-objects in responses
 # ──────────────────────────────────────────────
+
+class HiddenStemGod(BaseModel):
+    stem: str
+    shishen: str
+
 
 class PillarDetail(BaseModel):
     tiangan:     str
@@ -61,6 +90,7 @@ class PillarDetail(BaseModel):
     canggan:     List[str] = []
     shishen_gan: Optional[str] = None   # ten-god of the stem
     shishen_zhi: Optional[str] = None   # ten-god of the branch's main hidden stem
+    canggan_shishen: List[HiddenStemGod] = Field(default_factory=list)
     wuxing_gan:  Optional[str] = None
     wuxing_zhi:  Optional[str] = None
 

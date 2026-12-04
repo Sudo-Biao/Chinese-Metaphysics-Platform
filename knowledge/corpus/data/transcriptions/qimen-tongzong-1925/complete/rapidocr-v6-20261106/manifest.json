@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "source_id": "qimen-tongzong-1925",
+  "file_key": "complete",
+  "run_id": "rapidocr-v6-20261106",
+  "title": "奇门遁甲统宗十二卷",
+  "label": "四册合扫（十二卷）",
+  "edition_label": "1925 年文明书局发行，秦慎安校勘，国图藏四册合扫",
+  "source_sha256": "08b041e0863c2c81ae8be525f68288a81e54fe9b17186716ebe707bb345a0da6",
+  "ocr_manifest_sha256": "1249cff17f603cd349b8023cd848e26a7e65e0046ec3e859c76d8985b6a19fad",
+  "page_count": 408,
+  "characters": 71534,
+  "low_score_blocks": 4199,
+  "empty_detection_pages": [
+    89,
+    211
+  ],
+  "created_at": "2026-11-06T07:30:03.325165+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "36f9b35917755bb14ef989daf36f07255fc6386a2262fe8204cec3a4cd4e1cf4",
+    "pages.json": "6a727601b93a7dd3505171a76b6167d7ac14faa8608ebca1d0e44b7b6950f980"
+  }
+}

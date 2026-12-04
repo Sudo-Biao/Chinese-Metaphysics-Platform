@@ -29,7 +29,7 @@ def _polarity(conclusion: str) -> str:
 def _reframe_yingqi(primary: Optional[Dict[str, Any]], pol: str) -> str:
     """以吉凶极性重述应期落点。"""
     if not primary:
-        return "未来百日内无明确应期落点，事态恐拖延，须以应月、应年论之。"
+        return "本次无明确应期落点；这只表示现有条件未形成候选，不据此推定事态拖延或转为应月、应年。"
     date = primary.get("date", "")
     gz = primary.get("ganzhi", "")
     scope = primary.get("scope", "日")
@@ -53,6 +53,8 @@ def _reframe_yingqi(primary: Optional[Dict[str, Any]], pol: str) -> str:
     if "合" in typ:
         if pol == "吉":
             return f"用神发动待合，至{when}合住用神，事机收束而成，吉应此时。"
+        if pol == "凶":
+            return f"本次综断偏凶，{when}逢合为待核应期；宜预作准备，复核合绊与制化条件，不以逢合保证转吉。"
         return f"用神发动待合，至{when}合而绊住，事于此时见分晓。"
     # 逢值/逢冲/回头 等：通用引动
     if pol == "吉":
@@ -68,16 +70,36 @@ def build_duan_overview(zonghe: Dict[str, Any], yingqi: Dict[str, Any],
     if not zonghe or not zonghe.get("available"):
         return {"available": False}
 
-    # 用神伏藏：无吉凶结论，亦无应期
+    if zonghe.get('hidden_location_pending'):
+        return {'available':True,'shi':topic or '所占之事','polarity':'待','conclusion':'待定位',
+                'yingqi_text':'未定位飞伏，不推定出伏日期。', 'overview':zonghe['verdict']}
+    # 已定位伏神，仍须按实际飞伏条件分析，不从未现直接推断现实隐伏。
     if zonghe.get("fu_shen"):
         return {
             "available": True,
             "shi": topic or "所占之事",
-            "polarity": "待", "conclusion": "待时",
-            "yingqi_text": "用神伏而不现，须待伏神得提拔出伏之时方有应。",
-            "overview": f"【{topic or '所占'}】用神不上卦、伏而未现——其事隐伏未发，"
-                        f"目下未可遽断，待用神出伏引拔之时再观消息。",
+            "polarity": "待", "conclusion": zonghe.get('conclusion') or "待时",
+            "yingqi_text": "伏神已定位；出伏与应期须核飞神、日月、动爻及空破墓绝，不预设只有一种出伏路径。",
+            "overview": f"【{topic or '所占'}】" + (zonghe.get('verdict') or '用神伏藏，具体飞伏作用待核。'),
         }
+
+    decision = zonghe.get('decision_model') or {}
+    if decision:
+        # 条件裁决不是旧模板的吉/凶/中三级。未裁决也不是吉凶参半，
+        # 应期候选不因一句总断而升级为必然发生的日期。
+        primary = (yingqi or {}).get('primary') or {}
+        timing = (f"候选核查点：{primary.get('date', '')}（{primary.get('ganzhi', '')}，"
+                  f"{primary.get('type', '')}）；须核该条件届时是否实际生效，不表示事情必在此日发生。"
+                  if primary else '当前没有形成明确应期候选；不据此推定现实拖延或失败。')
+        if (yingqi or {}).get('selection_pending'):
+            timing = yingqi['state_summary'] + yingqi['verdict']
+        return {'available':True, 'shi':topic or '所占之事', 'polarity':'待',
+                'conclusion':decision.get('conclusion', '条件待核'),
+                'status_label':decision.get('status_label', '条件待核'),
+                'yong_liuqin':zonghe.get('yong_liuqin') or zonghe.get('yong_shen', ''),
+                'yingqi_text':timing, 'primary_date':primary.get('date',''),
+                'primary_ganzhi':primary.get('ganzhi',''), 'diagnostic_only':True,
+                'overview':f"【{topic or '所占'}】" + decision.get('verdict', zonghe.get('verdict','')) + timing}
 
     conclusion = zonghe.get("conclusion", "中")
     conf = zonghe.get("confidence", "中")

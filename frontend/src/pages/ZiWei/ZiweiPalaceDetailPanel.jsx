@@ -84,7 +84,7 @@ function PalaceHeader({ palace, allPalaces, decadeLabel, annualLabel }) {
       }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.65rem', flexWrap: 'wrap' }}>
           <span style={{
-            fontSize:'var(--text-xl)', fontWeight: 700,
+            fontSize:'var(--reading-section, 1.125rem)', fontWeight: 700,
             color: palace.is_soul ? 'var(--jade)' :
                    palace.is_body ? 'var(--cyan-b, #3498db)' :
                    'var(--text-primary)',
@@ -184,7 +184,7 @@ function StarsSection({ palace }) {
             {palace.star_interpretations.map((si, i) => (
               <div key={i} style={{
                 padding: '6px 9px', background: 'var(--bg-subtle)',
-                borderLeft: '3px solid var(--accent)', borderRadius: 0,
+                 borderRadius: 0,
               }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px',
                   flexWrap: 'wrap', marginBottom: '2px' }}>
@@ -214,7 +214,7 @@ function StarsSection({ palace }) {
       {/* 双星组合断 */}
       {palace.palace_full?.double_star?.ming && (
         <div style={{ marginBottom: '0.55rem', padding: '7px 10px',
-          background: 'rgba(212,160,64,0.08)', borderLeft: '3px solid var(--accent)' }}>
+          background: 'rgba(212,160,64,0.08)' }}>
           <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--accent)',
             marginBottom: '2px', fontFamily: 'var(--font-display)' }}>
             ◇ {palace.palace_full.double_star.ming}
@@ -344,7 +344,7 @@ function StarsSection({ palace }) {
 // ─────────────────────────────────────────────────────────
 // ③ 宫干飞化（来自 insights.feihua_by_palace）
 // ─────────────────────────────────────────────────────────
-function FeihuaSection({ feihuaRecord, palace }) {
+function FeihuaSection({ feihuaRecord }) {
   if (!feihuaRecord || !feihuaRecord.transformations?.length) {
     return (
       <div style={{ marginBottom: '0.65rem' }}>
@@ -373,14 +373,14 @@ function FeihuaSection({ feihuaRecord, palace }) {
           if (tr.is_quality_change) tags.push({ text: '⚠ 质能变', color: '#e74c3c' })
           if (tr.is_double_ji)      tags.push({ text: '⚠ 双忌叠加', color: '#e74c3c' })
           if (tr.is_lu_ji_war)      tags.push({ text: '⚠ 禄忌交战', color: '#e67e22' })
-          if (tr.is_he_won_ji)      tags.push({ text: '✦ 禄解忌', color: '#27ae60' })
+          if (tr.is_he_won_ji)      tags.push({ text: '禄入忌宫·救应待核', color: '#27ae60' })
           if (tr.chong_palace)      tags.push({ text: `冲${tr.chong_palace}`, color: '#e74c3c' })
 
           return (
             <div key={i} style={{
               padding: '5px 8px',
               background: 'var(--bg-subtle)',
-              borderLeft: `3px solid ${fhTypeColor}`,
+
               fontSize: 'var(--text-sm)', lineHeight: 1.5,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
@@ -559,14 +559,14 @@ function OverlayFeihuaSection({ palace, overlayInsights, layer }) {
           {list.map((tr, i) => {
             const huaColor = HUA_COLOR[tr.hua_type] || 'var(--text-secondary)'
             const tags = []
-            if (tr.is_he_won_ji) tags.push({ text: '✦ 禄解忌', color: '#27ae60' })
+            if (tr.is_he_won_ji) tags.push({ text: '禄入忌宫·救应待核', color: '#27ae60' })
             if (tr.is_lu_ji_war) tags.push({ text: '⚠ 禄忌交战', color: '#e67e22' })
             if (tr.is_double_ji) tags.push({ text: '⚠ 双忌叠加', color: '#e74c3c' })
             if (tr.chong_palace) tags.push({ text: `冲${tr.chong_palace}`, color: '#e74c3c' })
             return (
               <div key={i} style={{
                 padding: '4px 7px', background: 'var(--bg-subtle)',
-                borderLeft: `3px solid ${huaColor}`,
+
                 fontSize: 'var(--text-sm)',
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>

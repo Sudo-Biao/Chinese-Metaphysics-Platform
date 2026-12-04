@@ -1,0 +1,28 @@
+.bz-chart-guide {display:grid;grid-template-columns:minmax(11rem,.78fr) minmax(0,1.65fr);gap:clamp(1rem,3vw,2.5rem);padding:1rem 0 .35rem;color:var(--text-primary)}
+.bz-chart-guide section {min-width:0}
+.bz-chart-guide h3 {margin:0;font:600 1.0625rem/1.5 var(--font-serif)}
+.bz-chart-guide p {margin:.2rem 0 .8rem;font:.8125rem/1.65 var(--font-sans);color:var(--text-secondary)}
+.bz-element-rows,.bz-periods {margin:0;padding:0;list-style:none}
+.bz-element-rows>div,.bz-element-rows dd {display:flex;align-items:center;gap:.7rem}
+.bz-element-rows>div+div {margin-top:.36rem}
+.bz-element-rows dt {font:600 .9375rem/1.5 var(--font-serif)}
+.bz-element-rows dd {margin:0;flex:1;color:var(--text-secondary);font-size:.8125rem;font-variant-numeric:tabular-nums}
+.bz-element-track {display:block;height:.36rem;flex:1;background:var(--border);border-radius:1rem;overflow:hidden}
+.bz-element-track i {display:block;height:100%;border-radius:inherit}
+.bz-periods {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.45rem}
+.bz-periods li {min-width:0;display:grid;align-content:start;padding:.35rem .5rem;border:1px solid var(--border);border-radius:4px}
+.bz-periods li[aria-current] {background:var(--accent-glow);border-color:var(--accent);color:var(--accent)}
+.bz-periods li span,.bz-periods li small {color:var(--text-secondary);font:.75rem/1.5 var(--font-sans);font-variant-numeric:tabular-nums}
+.bz-periods li strong {font:600 1rem/1.6 var(--font-serif)}
+.bz-reading-points {display:grid;gap:.65rem;margin:.8rem 0 0}
+.bz-reading-points dt {font:600 .8125rem/1.6 var(--font-sans);color:var(--accent)}
+.bz-reading-points dd {margin:.12rem 0 0;font:.9375rem/1.75 var(--font-serif);color:var(--text-secondary);overflow-wrap:anywhere}
+.bz-domain-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16.25rem),1fr));gap:.7rem}
+.bz-domain-evidence summary,.bz-transit-reading summary {display:list-item;margin-top:.45rem;color:var(--accent);cursor:pointer;font-size:.8125rem}
+.bz-transit-reading strong {font:600 .9375rem/1.7 var(--font-serif);color:var(--text-primary)}
+.bz-transit-reading p {margin:.2rem 0;line-height:1.7}
+.bz-hour-transit {flex-wrap:wrap}
+.bz-hour-transit>details[open] {flex-basis:100%}
+.bz-hour-transit summary {cursor:pointer}
+@media(max-width:760px){.bz-chart-guide{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:530px){.bz-periods{grid-template-columns:repeat(auto-fit,minmax(min(5.3rem,100%),1fr))}}

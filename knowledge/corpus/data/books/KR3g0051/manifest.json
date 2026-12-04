@@ -1,0 +1,172 @@
+{
+  "edition_id": "xieji-bianfang-kanripo-kr3g0051",
+  "repository": "https://github.com/kanripo/KR3g0051",
+  "source_revision": "8b5522eb0299afbd575f1cb556e972c71c40c42a",
+  "expected_units": [
+    {
+      "key": "KR3g0051_000.txt",
+      "title": "欽定協紀辨方書 御製序 / 欽定協紀辨方書 奏議 / 欽定協紀辨方書 諸臣職名 / 欽定協紀辨方書 目録"
+    },
+    {
+      "key": "KR3g0051_001.txt",
+      "title": "欽定協紀辨方書 卷一"
+    },
+    {
+      "key": "KR3g0051_002.txt",
+      "title": "欽定協紀辨方書 卷二"
+    },
+    {
+      "key": "KR3g0051_003.txt",
+      "title": "欽定協紀辨方書 卷三"
+    },
+    {
+      "key": "KR3g0051_004.txt",
+      "title": "欽定協紀辨方書 卷四"
+    },
+    {
+      "key": "KR3g0051_005.txt",
+      "title": "欽定協紀辨方書 卷五"
+    },
+    {
+      "key": "KR3g0051_006.txt",
+      "title": "欽定協紀辨方書 卷六"
+    },
+    {
+      "key": "KR3g0051_007.txt",
+      "title": "欽定協紀辨方書 卷七"
+    },
+    {
+      "key": "KR3g0051_008.txt",
+      "title": "欽定協紀辨方書 卷八"
+    },
+    {
+      "key": "KR3g0051_009.txt",
+      "title": "欽定協紀辨方書 卷九"
+    },
+    {
+      "key": "KR3g0051_010.txt",
+      "title": "欽定協紀辨方書 卷十"
+    },
+    {
+      "key": "KR3g0051_011.txt",
+      "title": "欽定協紀辨方書 卷十一"
+    },
+    {
+      "key": "KR3g0051_012.txt",
+      "title": "欽定協紀辨方書 卷十二"
+    },
+    {
+      "key": "KR3g0051_013.txt",
+      "title": "欽定協紀辨方書 卷十三"
+    },
+    {
+      "key": "KR3g0051_014.txt",
+      "title": "欽定協紀辨方書 卷十五"
+    },
+    {
+      "key": "KR3g0051_015.txt",
+      "title": "欽定協紀辨方書 卷十六"
+    },
+    {
+      "key": "KR3g0051_016.txt",
+      "title": "欽定協紀辨方書 卷十七"
+    },
+    {
+      "key": "KR3g0051_017.txt",
+      "title": "欽定協紀辨方書 卷十八"
+    },
+    {
+      "key": "KR3g0051_018.txt",
+      "title": "欽定協紀辨方書 卷十九"
+    },
+    {
+      "key": "KR3g0051_019.txt",
+      "title": "欽定協紀辨方書 卷二十"
+    },
+    {
+      "key": "KR3g0051_020.txt",
+      "title": "欽定協紀辨方書 卷二十一"
+    },
+    {
+      "key": "KR3g0051_021.txt",
+      "title": "欽定協紀辨方書 卷二十二"
+    },
+    {
+      "key": "KR3g0051_022.txt",
+      "title": "欽定協紀辨方書 卷二十三"
+    },
+    {
+      "key": "KR3g0051_023.txt",
+      "title": "欽定協紀辨方書 卷二十四"
+    },
+    {
+      "key": "KR3g0051_024.txt",
+      "title": "欽定協紀辨方書 卷二十五"
+    },
+    {
+      "key": "KR3g0051_025.txt",
+      "title": "欽定協紀辨方書 卷二十六"
+    },
+    {
+      "key": "KR3g0051_026.txt",
+      "title": "欽定協紀辨方書 卷二十七"
+    },
+    {
+      "key": "KR3g0051_027.txt",
+      "title": "欽定協紀辨方書 卷二十八"
+    },
+    {
+      "key": "KR3g0051_028.txt",
+      "title": "欽定協紀辨方書 卷二十九"
+    },
+    {
+      "key": "KR3g0051_029.txt",
+      "title": "欽定協紀辨方書 卷三十"
+    },
+    {
+      "key": "KR3g0051_030.txt",
+      "title": "欽定協紀辨方書 卷三十一"
+    },
+    {
+      "key": "KR3g0051_031.txt",
+      "title": "欽定協紀辨方書 卷三十二"
+    },
+    {
+      "key": "KR3g0051_032.txt",
+      "title": "欽定協紀辨方書 卷三十三"
+    },
+    {
+      "key": "KR3g0051_033.txt",
+      "title": "欽定協紀辨方書 卷三十四"
+    },
+    {
+      "key": "KR3g0051_034.txt",
+      "title": "欽定協紀辨方書 卷三十五"
+    },
+    {
+      "key": "KR3g0051_035.txt",
+      "title": "欽定協紀辨方書 卷三十六"
+    }
+  ],
+  "inventory_reviewed": true,
+  "inventory_basis": "已人工查看上游目录并核对预期篇章数；目录快照与固定提交一并归档。",
+  "known_gaps": [
+    "上游目录缺卷十四；已收其余三十五卷及卷首，不得称全本"
+  ],
+  "domains": [
+    "date"
+  ],
+  "global_core": false,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_evidence": [
+    "https://krx.kanripo.org/edition/CBETA/KR6i0560/",
+    "https://www.hcts.uni-heidelberg.de/en/research/heidelberg-research-architecture/digital-humanities-in-east-asian-studies"
+  ],
+  "rights_verified": true,
+  "attribution": "古籍原著属公有领域；电子文本及编排来源 Kanseki Repository / Christian Wittern 与贡献者；依 CC BY-SA 4.0 保留署名与相同方式共享。",
+  "retrieved_at": "2026-10-14T03:56:54.515960+00:00",
+  "collation_status": "not_collated_against_scans",
+  "catalog_sha256": "eedccd4d264c88e0f460a2ab8b486ffbc8b261d37c25dd1c4a5f91750c06a81d",
+  "edition_scope": "四库全书·文渊阁，原书三十六卷"
+}

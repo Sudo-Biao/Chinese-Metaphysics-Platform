@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "source_id": "yinyang-erzhai-1926",
+  "file_key": "file-5",
+  "run_id": "rapidocr-v6-20261111-followthrough",
+  "title": "阴阳二宅全书（阳宅集成·阴宅集要）",
+  "label": "扫描文件5（非原书卷号）",
+  "edition_label": "1926年文明书局发行，秦慎安校勘，国图藏五个扫描文件",
+  "source_sha256": "aa2ad3009c1e035b62bb6628604fcf63d6176f991096bfb7dc960db277309e80",
+  "ocr_manifest_sha256": "b66e4855c6901eb6b50dd30f2e28993e01a43af0ab7cde7560a088d6d4783e9c",
+  "page_count": 50,
+  "characters": 22201,
+  "low_score_blocks": 420,
+  "empty_detection_pages": [],
+  "created_at": "2026-11-10T17:47:15.248933+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "c0afea339c6206cfe57a14dbd286dac74526a78dc4a4adf0e3ae3d4e99ff2422",
+    "pages.json": "933e00b572d351356417820e3a07037d5a93a26bc549d9ca178fbbc7fbc9b26e"
+  }
+}

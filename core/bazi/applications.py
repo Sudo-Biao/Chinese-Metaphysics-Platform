@@ -9,12 +9,12 @@ Bugs fixed:
   B-13 — shishen_analysis accessed by key 'shishen' not '数量'.
 """
 from __future__ import annotations
-from typing import Dict, List, Any, Optional
+from typing import Dict, Any
 
 from core.constants import (
-    TIANGAN_WUXING, DIZHI_WUXING, WUXING_SHENG, WUXING_KE,
-    LIUCHONG, LIUHE,
+    TIANGAN_WUXING, WUXING_KE, LIUCHONG, LIUHE, CANGGAN,
 )
+from .application_readings import career_reading, wealth_reading, marriage_reading, element_reading
 
 
 # ─────────────────────────────────────────────────────────────
@@ -30,27 +30,14 @@ def _dm_wx(chart: Dict) -> str:
     return TIANGAN_WUXING[_dm(chart)]
 
 
-def _find_shishen(chart: Dict, target_ss: str) -> List[str]:
-    """
-    Return all stems with a given Ten God relationship. (B-13 fix)
-    Uses shishen_summary list (not the old dict with '数量').
-    """
-    summary = chart.get("shishen_summary", [])
-    for entry in summary:
-        if entry.get("shishen") == target_ss:
-            return entry.get("stems", [])
-    return []
-
-
 def _wuxing_count(chart: Dict) -> Dict[str, int]:
     """Count wuxing occurrences across all visible + hidden stems."""
-    from core.constants import CANGGAN
     counts: Dict[str, int] = {"木": 0, "火": 0, "土": 0, "金": 0, "水": 0}
     for pk in ("year_pillar", "month_pillar", "day_pillar", "hour_pillar"):
         p = chart[pk]
         wx = TIANGAN_WUXING.get(p["tiangan"])
         if wx: counts[wx] += 1
-        for h in p.get("canggan", []):
+        for h in CANGGAN[p["dizhi"]]:
             wx_h = TIANGAN_WUXING.get(h)
             if wx_h: counts[wx_h] += 1
     return counts
@@ -60,63 +47,80 @@ def _wuxing_count(chart: Dict) -> Dict[str, int]:
 # Career analysis
 # ─────────────────────────────────────────────────────────────
 
-_CAREER_BY_WX: Dict[str, List[str]] = {
-    "木": ["教育", "文化传媒", "园林绿化", "家具木材", "医疗（中医）"],
-    "火": ["IT科技", "餐饮", "能源", "金融投资", "娱乐表演"],
-    "土": ["地产建筑", "农业", "矿产", "物流仓储", "政府机关"],
-    "金": ["金融银行", "冶金机械", "法律", "军警", "珠宝"],
-    "水": ["贸易流通", "运输航运", "传媒通讯", "旅游", "饮品"],
-}
-
-_CAREER_BY_SHISHEN: Dict[str, str] = {
-    "正官": "适合官场、管理职位，以德服人，仕途顺遂",
-    "七杀": "适合军警、律法、竞技，权威气场强",
-    "正财": "适合稳健行业，财务、会计、银行，踏实积累",
-    "偏财": "适合商贸、投资、销售，善于把握机遇",
-    "食神": "适合创意、餐饮、艺术，生活品质高",
-    "伤官": "适合科技、创新、表演，才华横溢但需磨砺",
-    "正印": "适合学术、教育、文化，贵人相助",
-    "偏印": "适合偏门技艺、宗教、玄学，独辟蹊径",
-}
-
-
 def career_analysis(chart: Dict) -> Dict[str, Any]:
-    """Return career recommendations based on day master wuxing and Ten Gods."""
-    dm_wx = _dm_wx(chart)
-    strength = chart.get("strength", "中和")
+    """事业按财官印食的实际位置与月令分路；不由日干或数量推荐行业。"""
+    context = _topic_conditions(chart, {"正官", "七杀", "正印", "偏印", "食神", "伤官", "正财", "偏财"})
+    lead, sections = career_reading(chart, context)
+    sections += _topic_transit_reading(context)
+    return {"topic": "事业", "day_master": _dm(chart), "day_master_wx": _dm_wx(chart),
+            "strength": chart.get("strength", ""), "lucky_wuxing": [], "career_fields": [],
+            "shishen_advice": [], "analysis": lead, "reading_sections": sections,
+            "conditional_analysis": context, "diagnostic_only": True,
+            "advice": ["职事是传统象义；具体岗位以技能、经历和工作条件为准。"]}
 
-    # Lucky career wuxing = what benefits the day master
-    if strength == "身强":
-        # 身强喜克泄 — wealth/official wuxing is lucky
-        lucky_wx = [WUXING_KE[dm_wx], WUXING_SHENG[dm_wx]]
-    else:
-        # 身弱喜生扶 — print/compare wuxing is lucky
-        lucky_wx = [WUXING_KE.get(WUXING_KE.get(dm_wx, ""), ""), dm_wx]
 
-    careers = []
-    for wx in lucky_wx:
-        careers.extend(_CAREER_BY_WX.get(wx, []))
+def _topic_conditions(chart, gods):
+    from .yongshen_conditions import stem_evidence
+    from .geju_conditions import analyze_geju_conditions
+    from .qisha_conditions import analyze_qisha_conditions
+    records = stem_evidence(chart)
+    pattern = chart.get("pattern", "")
+    checked = analyze_qisha_conditions(chart) if pattern == "七杀格" else analyze_geju_conditions(chart, pattern)
+    return {"status": "conditional_routes", "status_label": "依盘分路·合参作用条件",
+            "relevant_stems": [r for r in records if r["ten_god"] in gods],
+            "pattern": pattern, "route_checks": checked.get("route_checks", []),
+            "stem_combinations": checked.get("stem_combinations", []),
+            "source_chapter_ids": checked.get("source_chapter_ids", []),
+            "strength_conditions": chart.get("strength_info") or {},
+            "temporal_conditions": _temporal_conditions(chart, gods),
+            "scope": "实际盘面结构及传统条件解释，不是现实结果预测或职业、财务建议"}
 
-    # Add Ten God specific advice (B-13 fix: use 'shishen' key not '数量')
-    top_shishen_entries = chart.get("shishen_summary", [])[:2]
-    ss_advice = []
-    for entry in top_shishen_entries:
-        ss = entry.get("shishen", "")
-        if ss in _CAREER_BY_SHISHEN:
-            ss_advice.append(_CAREER_BY_SHISHEN[ss])
 
-    return {
-        "topic":           "事业",
-        "day_master":      _dm(chart),
-        "day_master_wx":   dm_wx,
-        "strength":        strength,
-        "lucky_wuxing":    lucky_wx,
-        "career_fields":   list(dict.fromkeys(careers))[:6],
-        "shishen_advice":  ss_advice,
-        "analysis": f"日主{_dm(chart)}，五行属{dm_wx}，{strength}。"
-                    f"宜从事{lucky_wx[0] if lucky_wx else ''}行业，" +
-                    (ss_advice[0] if ss_advice else "多元发展") + "。",
-    }
+def _temporal_conditions(chart, gods):
+    """分域取同一份岁运事实：不重排、不用五行同类替代喜忌成败。"""
+    fortune = chart.get('current_fortune') or {}
+    if not fortune.get('available'):
+        return {'available':False, 'layers':[], 'note':'本次没有完整岁运数据，不补造运程'}
+    layers = []
+    from .analyzer import get_shishen
+    for key, label in [('current_dayun','大运'),('current_liunian','流年')]:
+        item = fortune.get(key)
+        if not item:
+            continue
+        gz = item.get('ganzhi', '')
+        if len(gz) != 2:
+            continue
+        relations = []
+        for pk, pn in [('year_pillar','年支'),('month_pillar','月支'),('day_pillar','日支'),('hour_pillar','时支')]:
+            branch = chart[pk]['dizhi']
+            for mapping, kind in [(LIUCHONG,'六冲'),(LIUHE,'六合')]:
+                if mapping.get(gz[1]) == branch:
+                    relations.append({'type':kind, 'from':label+gz[1], 'to':pn+branch,
+                                      'effect_established':None})
+        god = get_shishen(chart['day_master'], gz[0])
+        hidden = (item.get('interactions') or {}).get('hidden_ten_gods', [])
+        layers.append({'layer':label, 'ganzhi':gz, 'ten_god':god, 'topic_stem':god in gods,
+                       'topic_hidden':[h for h in hidden if h['ten_god'] in gods],
+                       'topic_relevant':god in gods or any(h['ten_god'] in gods for h in hidden),
+                       'palace_relations':relations, 'transit_decision':item.get('transit_decision',{}),
+                       'interactions':item.get('interactions',{}),
+                       'note':'合冲是已核结构；其作用须与本命月令、根气及制化分路同看，不直接推出现实事件。'})
+    return {'available':bool(layers), 'time_status_label':fortune.get('time_status_label',''), 'layers':layers,
+            'suiyun':fortune.get('suiyun'), 'source_scope':'本命与岁运分层合参，未将单个十神等同专题结论'}
+
+
+def _topic_transit_reading(context, palace=False):
+    texts = []
+    for v in context['temporal_conditions']['layers']:
+        links = [r for r in v['palace_relations'] if r['to'].startswith('日支')] if palace else []
+        if not v['topic_relevant'] and not links:
+            continue
+        gz = v['ganzhi']
+        evidence = ([f"{gz[0]}透{v['ten_god']}"] if v['topic_stem'] else [])
+        evidence += [f"{gz[1]}藏{h['stem']}{h['ten_god']}" for h in v['topic_hidden']]
+        evidence += [f"{gz[1]}与{r['to']}{r['type']}" for r in links]
+        texts.append(v['layer']+gz+'，'+'、'.join(evidence)+'。')
+    return [{'title':'所查年份的岁运', 'text':''.join(texts)}] if texts else []
 
 
 # ─────────────────────────────────────────────────────────────
@@ -124,103 +128,57 @@ def career_analysis(chart: Dict) -> Dict[str, Any]:
 # ─────────────────────────────────────────────────────────────
 
 def marriage_analysis(chart: Dict, gender: str) -> Dict[str, Any]:
-    """
-    Return marriage/relationship analysis. (B-09 fix)
-    Spouse star: 正财/偏财 for males, 正官/七杀 for females.
-    """
+    """星与宫并核，合冲同时保留，不将其中一个标签当成婚姻结论。"""
+    if gender not in ("male", "female", "男", "女"):
+        raise ValueError("传统配偶星取法需要明确的性别参数")
     male = gender in ("male", "男")
-    spouse_ss_main  = "正财" if male else "正官"
-    spouse_ss_alt   = "偏财" if male else "七杀"
-
-    spouse_stems_main = _find_shishen(chart, spouse_ss_main)  # B-13 fix
-    spouse_stems_alt  = _find_shishen(chart, spouse_ss_alt)
-
-    # Spouse branch = day pillar DiZhi (日支 represents spouse palace)
-    spouse_palace = chart["day_pillar"]["dizhi"]   # B-09 fix
-
-    # Clash with spouse palace?
-    clashed_by = LIUCHONG.get(spouse_palace, "")
-    clash_present = any(
-        chart[pk]["dizhi"] == clashed_by
-        for pk in ("year_pillar", "month_pillar", "hour_pillar")
-        if clashed_by
-    )
-
-    # Marriage timing hint from year/hour pillar
-    year_zhi = chart["year_pillar"]["dizhi"]
-    hour_zhi = chart["hour_pillar"]["dizhi"]
-    harmony = LIUHE.get(spouse_palace, "")
-    harmony_present = harmony in (year_zhi, hour_zhi)
-
-    if clash_present:
-        marriage_quality = "日支受冲，婚姻易有波折，需多包容沟通"
-    elif harmony_present:
-        marriage_quality = "日支六合，婚姻和谐，伴侣关系稳定"
-    elif spouse_stems_main:
-        marriage_quality = f"命中有{spouse_ss_main}，婚缘较好，感情稳定"
-    else:
-        marriage_quality = "婚姻宫平稳，感情需缘分际合"
-
-    return {
-        "topic":           "婚姻",
-        "spouse_palace":   spouse_palace,
-        "spouse_stars":    spouse_stems_main + spouse_stems_alt,
-        "clash_present":   clash_present,
-        "harmony_present": harmony_present,
-        "quality":         marriage_quality,
-        "analysis":        marriage_quality,
-        "advice": [
-            "注重沟通与包容" if clash_present else "珍惜眼前缘分",
-            f"配偶五行宜属{'金水' if _dm_wx(chart) in ('木','火') else '木火'}",
-        ],
-    }
+    spouse_gods = {"正财", "偏财"} if male else {"正官", "七杀"}
+    context = _topic_conditions(chart, spouse_gods)
+    spouse_palace = chart["day_pillar"]["dizhi"]
+    relations = []
+    for key, name in (("year_pillar","年"),("month_pillar","月"),("hour_pillar","时")):
+        branch = chart[key]["dizhi"]
+        if LIUCHONG.get(spouse_palace) == branch:
+            relations.append({"type": "六冲", "from": "日支" + spouse_palace, "to": name + "支" + branch,
+                              "established_effect": None, "note": "冲的实际作用须核两支根气、月令与会合；不等于婚变"})
+        if LIUHE.get(spouse_palace) == branch:
+            relations.append({"type": "六合", "from": "日支" + spouse_palace, "to": name + "支" + branch,
+                              "established_effect": None, "note": "合而化、合而不化与合绊分别核查；不等于关系稳定"})
+    context["palace_relations"] = relations
+    context["spouse_method"] = "男命财星、女命官杀的传统取法；用于说明所选体系，不评价现代伴侣关系"
+    text, sections = marriage_reading(chart, context, relations)
+    sections += _topic_transit_reading(context, palace=True)
+    return {"topic": "婚姻", "spouse_palace": spouse_palace,
+            "spouse_stars": list(dict.fromkeys(r["stem"] for r in context["relevant_stems"])),
+            "clash_present": any(r["type"] == "六冲" for r in relations),
+            "harmony_present": any(r["type"] == "六合" for r in relations),
+            "quality": "配偶星与宫位条件合参", "analysis": text, "reading_sections": sections,
+            "conditional_analysis": context, "diagnostic_only": True,
+            "advice": ["星与宫是传统取象；现实中的关系以双方的相处和意愿为准。"]}
 
 
 # ─────────────────────────────────────────────────────────────
 # Health analysis
 # ─────────────────────────────────────────────────────────────
 
-_WUXING_ORGANS: Dict[str, Dict[str, str]] = {
-    "木": {"organ": "肝胆", "condition": "情绪急躁，易肝郁气滞", "advice": "保持情绪舒畅，忌酸辣刺激"},
-    "火": {"organ": "心脑", "condition": "心脑血管、睡眠", "advice": "避免过度劳神，忌辛热食物"},
-    "土": {"organ": "脾胃", "condition": "消化系统", "advice": "规律饮食，忌生冷"},
-    "金": {"organ": "肺大肠", "condition": "呼吸系统", "advice": "注意防寒，忌辛辣"},
-    "水": {"organ": "肾膀胱", "condition": "泌尿生殖", "advice": "注意保暖，忌过劳"},
-}
+# 五脏六腑表里取传统文献《灵枢·本输》，非个人身体指标。
+_WUXING_ORGANS = {"木":"肝、胆", "火":"心、小肠", "土":"脾、胃", "金":"肺、大肠", "水":"肾、膀胱"}
 
 
 def health_analysis(chart: Dict) -> Dict[str, Any]:
-    """
-    Return health analysis. (B-09 fix — uses chart dict keys, not 日柱 string)
-    Weak wuxing elements indicate health vulnerabilities.
-    """
-    dm_wx   = _dm_wx(chart)
-    wx_count = _wuxing_count(chart)
-
-    # Find the weakest wuxing
-    weakest = min(wx_count, key=wx_count.get)
-    strongest = max(wx_count, key=wx_count.get)
-
-    weak_info = _WUXING_ORGANS.get(weakest, {})
-    dm_info   = _WUXING_ORGANS.get(dm_wx, {})
-
+    """只展示五行记录与传统文化对应，不从出生信息生成个人疾病判断。"""
+    distribution = _wuxing_count(chart)
+    lead, sections = element_reading(chart, distribution)
     return {
-        "topic":          "健康",
-        "day_master_wx":  dm_wx,
-        "dm_organ":       dm_info.get("organ", ""),
-        "dm_condition":   dm_info.get("condition", ""),
-        "weak_element":   weakest,
-        "weak_organ":     weak_info.get("organ", ""),
-        "wx_distribution": wx_count,
-        "analysis": (
-            f"命局五行中{weakest}气最弱，需注意{weak_info.get('organ', '')}相关健康。"
-            f"日主{_dm(chart)}属{dm_wx}，{dm_info.get('condition', '')}需特别关注。"
-        ),
-        "advice": [
-            weak_info.get("advice", ""),
-            dm_info.get("advice", ""),
-            "保持规律作息，适量运动",
-        ],
+        "topic": "五行与传统养生文化", "assessment_type": "cultural_correspondence",
+        "day_master_wx": _dm_wx(chart), "wx_distribution": distribution,
+        "dm_organ": "", "dm_condition": "", "weak_element": "", "weak_organ": "",
+        "cultural_correspondences": [
+            {"element": wx, "traditional_organ": organs, "personal_diagnosis": False}
+            for wx, organs in _WUXING_ORGANS.items()],
+        "analysis": lead, "reading_sections": sections,
+        "advice": ["五行与脏腑是传统文化对应，并非个人体检结果。有症状时请按实际病史就医。"],
+        "medical_assessment_available": False,
     }
 
 
@@ -229,36 +187,13 @@ def health_analysis(chart: Dict) -> Dict[str, Any]:
 # ─────────────────────────────────────────────────────────────
 
 def wealth_analysis(chart: Dict) -> Dict[str, Any]:
-    """Return wealth potential analysis."""
-    dm_wx   = _dm_wx(chart)
-    strength = chart.get("strength", "中和")
-
-    # Wealth wuxing = what dm克
-    wealth_wx = WUXING_KE.get(dm_wx, "")
-    wealth_stems = (_find_shishen(chart, "正财") +
-                    _find_shishen(chart, "偏财"))
-
-    if strength == "身强" and len(wealth_stems) >= 2:
-        level = "财运丰厚"
-        desc  = "身强财多，财富积累能力强，适合主动经营"
-    elif strength == "身强" and len(wealth_stems) == 1:
-        level = "财运稳健"
-        desc  = "身强有财，收入稳定，适合稳中求进"
-    elif strength == "身弱" and len(wealth_stems) >= 2:
-        level = "财来财去"
-        desc  = "身弱财重，财富难以守住，需借助贵人"
-    else:
-        level = "财运平稳"
-        desc  = "财星适中，量力而行，稳健理财为上"
-
-    return {
-        "topic":        "财运",
-        "level":        level,
-        "wealth_wx":    wealth_wx,
-        "wealth_stems": wealth_stems,
-        "analysis":     desc,
-        "advice": [
-            f"财星五行属{wealth_wx}，宜从事相关行业",
-            "正财为主，偏财为辅，稳健优先",
-        ],
-    }
+    """财星的透藏根气、食伤财官与比劫分路，取消财星计数评级。"""
+    context = _topic_conditions(chart, {"正财", "偏财", "比肩", "劫财", "食神", "伤官", "正官", "七杀"})
+    wealth = [r for r in context["relevant_stems"] if r["ten_god"] in ("正财", "偏财")]
+    lead, sections = wealth_reading(chart, context)
+    sections += _topic_transit_reading(context)
+    return {"topic": "财星条件", "level": "财星分路合参", "wealth_wx": WUXING_KE[_dm_wx(chart)],
+            "wealth_stems": list(dict.fromkeys(r["stem"] for r in wealth)),
+            "analysis": lead, "reading_sections": sections,
+            "conditional_analysis": context, "diagnostic_only": True,
+            "advice": ["财星指这张盘里的生克位置；实际收支和投资以财务记录为准。"]}

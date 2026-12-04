@@ -5,7 +5,7 @@ from core.liuyao.full_reading import build_full_reading, _gua_he_chong
 
 
 def _divine(vals, q="求测", gender="male"):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     return c.post("/api/v1/liuyao/divine", json={
@@ -27,7 +27,9 @@ def test_full_reading_structured_and_on_topic():
 
 def test_weaves_dynamic_signals():
     """持世 / 动象 / 应期等必须并入。"""
-    d = _divine([9, 8, 7, 8, 9, 6], "今年能否升职")
+    # 艮纯卦上爻寅木官鬼持世，初、三、上发动；不沿用旧错表的持世例。
+    d = _divine([6, 8, 9, 8, 8, 9], "今年能否升职")
+    assert d['yaos'][5]['is_world'] and d['yaos'][5]['liu_qin'] == '官鬼'
     fr = build_full_reading(d)
     blob = " ".join(p["text"] for p in fr["paragraphs"])
     assert "持世" in blob            # 用神持世并入
@@ -38,7 +40,7 @@ def test_weaves_dynamic_signals():
 def test_gua_he_chong_helper():
     assert _gua_he_chong(["子", "寅", "辰", "午", "申", "戌"]) == "六冲"   # 乾
     assert _gua_he_chong(["未", "巳", "卯", "午", "申", "戌"]) == "六合"   # 否
-    assert _gua_he_chong(["卯", "巳", "未", "申", "午", "辰"]) == ""        # 既济
+    assert _gua_he_chong(["卯", "丑", "亥", "申", "戌", "子"]) == ""        # 既济
 
 
 def test_liuchong_gua_integrated():

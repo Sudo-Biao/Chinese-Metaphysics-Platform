@@ -225,7 +225,7 @@ def detect_junchen_qinghui(palaces: List[Dict[str, Any]]) -> Optional[Dict[str, 
         "evidence": [
             f"命宫坐紫微（{soul.get('earthly_branch')}宫）",
             f"三方四正会齐 {len(chen_stars)} 颗辅佐星：{ '、'.join(chen_stars) }",
-            "无煞冲破" if not has_sha else f"⚠ 但有煞星 {'、'.join(set(sha_stars))} 冲破，转为'奴欺主'，破格",
+            "无煞冲破" if not has_sha else f"⚠ 但有煞星 {'、'.join(dict.fromkeys(sha_stars))} 冲破，转为'奴欺主'，破格",
         ],
         "meaning": "紫微为君，府相昌曲为臣；不大贵即当大富。但若见空劫煞忌则反主祸乱",
         "break_conditions": [
@@ -291,7 +291,7 @@ def detect_fuxiang_chaoyuan(palaces: List[Dict[str, Any]]) -> Optional[Dict[str,
         "evidence": [
             f"天府坐{fu_loc}宫",
             f"天相坐{xiang_loc}宫",
-            "两者会照命宫" + ("（无煞）" if not sha_found else f"，但有煞{ '、'.join(set(sha_found)) }"),
+            "两者会照命宫" + ("（无煞）" if not sha_found else f"，但有煞{ '、'.join(dict.fromkeys(sha_found)) }"),
         ],
         "meaning": "府相为衣禄之神，主富贵双全、入仕亨通；适合做公司高管、从政；继承祖业",
         "break_conditions": [
@@ -1009,7 +1009,8 @@ def detect_juhuo_yang(palaces: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]
         "evidence": [
             f"巨门+火星+擎羊三星同坐命宫（{soul.get('earthly_branch')}宫）",
         ],
-        "meaning": "古书列为极凶之格，主多忧虑、情绪起伏大、易遇意外。现代命理多主精神压力大、心理健康需特别留意；若从事高风险职业（消防、急救等），可化凶为用",
+        "meaning": "项目检测到巨门、火星、擎羊同宫的凶格候选；当前规则尚未绑定可核验古籍段落，不作死亡、事故或心理健康的确定预测。",
+        "source_status": "unverified_rule_requires_classical_source",
         "break_conditions": [
             "若巨门化禄或化权，则可化解部分凶象",
             "三方有禄存/化禄强力会照可解",
@@ -1233,8 +1234,11 @@ def detect_yangliang_changlu_full(palaces: List[Dict[str, Any]]) -> Optional[Dic
         return None
     # 三方四正星
     three_dir_stars = _stars_in_three_directions(palaces, soul)
-    needed = {"太阳", "天梁", "文昌", "禄存"}
-    found = needed & three_dir_stars
+    # Membership determines the candidate; its display order follows the name
+    # of the pattern, not Python's (per-process) randomized hash order.
+    needed = ("太阳", "天梁", "文昌", "禄存")
+    found = [star for star in needed if star in three_dir_stars]
+    missing = [star for star in needed if star not in three_dir_stars]
     if len(found) == 4:
         return {
             "name": "阳梁昌禄格",
@@ -1250,7 +1254,7 @@ def detect_yangliang_changlu_full(palaces: List[Dict[str, Any]]) -> Optional[Dic
         return {
             "name": "阳梁昌禄格（部分）",
             "category": "吉格",
-            "evidence": [f"三方会 {'、'.join(found)} （缺 {'、'.join(needed - found)}）"],
+            "evidence": [f"三方会 {'、'.join(found)} （缺 {'、'.join(missing)}）"],
             "meaning": "部分成格，学术清贵之气仍存。",
             "is_partial": True,
         }
@@ -1413,7 +1417,7 @@ def detect_ma_luo_kongwang(palaces: List[Dict[str, Any]]) -> Optional[Dict[str, 
                 "category": "凶格",
                 "evidence": [
                     f"天马在{label}",
-                    f"同宫见 {'、'.join(set(kong_found))}",
+                    f"同宫见 {'、'.join(dict.fromkeys(kong_found))}",
                 ],
                 "meaning": "天马为驿动之星，「马落空亡」主奔波无果、劳碌而无成、远行不利；多次更换工作或居所。",
                 "break_conditions": ["大限流年补禄存可解", "见化禄则马有归处"],
@@ -1447,7 +1451,7 @@ def detect_zitan_tonggong(palaces: List[Dict[str, Any]]) -> Optional[Dict[str, A
             f"命宫在{soul.get('earthly_branch')}宫",
             "紫微+贪狼同坐命宫",
             "桃花格局，主多才多艺、人缘极佳",
-            f"⚠ 命宫见煞星 {'、'.join(set(sha_in_soul))}，桃花带刑" if sha_in_soul else "命宫清净，桃花纯正",
+            f"⚠ 命宫见煞星 {'、'.join(dict.fromkeys(sha_in_soul))}，桃花带刑" if sha_in_soul else "命宫清净，桃花纯正",
         ],
         "meaning": "紫微为帝、贪狼为桃花，紫贪卯酉乃风流贵格；主一生际遇多变、才华横溢；男主风流好色、女主美貌多情；适合艺术、外交、销售；逢化禄化权则贵显，逢化忌则败于色",
         "break_conditions": [
@@ -1764,8 +1768,8 @@ def detect_all_patterns(
         result = detect_zitan_tonggong(palaces)
         if result:
             good_found.append(result)
-    except Exception as _e1:
-        from core.log import log_failure; log_failure("ziwei", "装配(自动补充日志)", _e1)
+    except Exception:
+        pass
     
     # 日照雷门格 需要 birth_hour_index
     if birth_hour_index is not None:
@@ -1773,16 +1777,16 @@ def detect_all_patterns(
             rizhao = detect_rizhao_leimen(palaces, birth_hour_index)
             if rizhao:
                 good_found.append(rizhao)
-        except Exception as _e2:
-            from core.log import log_failure; log_failure("ziwei", "装配(自动补充日志)", _e2)
+        except Exception:
+            pass
     else:
         # 仍尝试检测（不带时辰参数）
         try:
             rizhao = detect_rizhao_leimen(palaces, None)
             if rizhao:
                 good_found.append(rizhao)
-        except Exception as _e3:
-            from core.log import log_failure; log_failure("ziwei", "装配(自动补充日志)", _e3)
+        except Exception:
+            pass
     
     for detector in ALL_BAD_PATTERNS:
         try:

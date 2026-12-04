@@ -2,7 +2,7 @@ import React from 'react'
 
 export default function PillarCard({ pillar, highlight }) {
   if (!pillar) return null
-  const { label, tiangan, dizhi, nayin, shishen_gan, wuxing_gan, wuxing_zhi } = pillar
+  const { label, tiangan, dizhi, nayin, shishen_gan } = pillar
 
   return (
     <div className="gz-pill" style={highlight ? { borderColor: 'var(--accent)', boxShadow: 'var(--shadow-glow)' } : {}}>

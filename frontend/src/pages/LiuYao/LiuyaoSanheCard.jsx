@@ -43,7 +43,7 @@ function JuLine({ positions, name, color, ju_type, isFull }) {
       display: 'flex', alignItems: 'stretch', gap: '0.7rem',
       padding: '0.45rem 0.7rem',
       background: `linear-gradient(90deg, ${color}11, transparent)`,
-      borderLeft: `3px solid ${color}`,
+
       borderRadius: 'var(--r-sm)',
       marginBottom: '0.4rem',
     }}>
@@ -109,9 +109,9 @@ function JuLine({ positions, name, color, ju_type, isFull }) {
         </div>
         <div style={{ fontSize:'var(--text-xs)', color: 'var(--text-faint)',
           fontFamily: 'var(--font-serif)', lineHeight: 1.55 }}>
-          {ju_type === 'sanhe' && '三合局：三爻地支聚合成局，五行力量大增，原神若在局中得力'}
-          {ju_type === 'sanhui' && '三会方：三爻地支汇聚一方，五行旺盛之极'}
-          {ju_type === 'ban' && '半三合：缺一字，力量减半。冲合得位之爻可应'}
+          {ju_type === 'sanhe' && '三合支组：三支齐备；成局仍须核动变、日月、空破与入墓，再看局生世或克世及所问。'}
+          {ju_type === 'sanhui' && '三会方支组：仅展示同方地支位置，与三合成局分开核验，不凭支齐判定旺衰。'}
+          {ju_type === 'ban' && '半三合支组：当前检出两支，须核缺支、动变与日月；不能直接折算成一半效力或确定应期。'}
         </div>
       </div>
     </div>
@@ -127,7 +127,7 @@ export default function LiuyaoSanheCard({ sanheData }) {
   
   return (
     <div className="card">
-      <div className="card-title">三合三会局 · 卦中聚气</div>
+      <div className="card-title">三合、三会 · 组合位置</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
         {sanhe.map((s, i) => (
           <JuLine key={`h${i}`}
@@ -154,8 +154,9 @@ export default function LiuyaoSanheCard({ sanheData }) {
       <div style={{ marginTop: '0.5rem', fontSize:'var(--text-2xs)', color: 'var(--text-faint)',
         fontFamily: 'var(--font-serif)', lineHeight: 1.65, fontStyle: 'italic',
         padding: '0.35rem 0.65rem', background: 'rgba(212,160,64,0.04)', borderRadius: 'var(--r-sm)' }}>
-        《增删卜易·三合局》：申子辰会成水局、亥卯未会成木局、寅午戌会成火局、巳酉丑会成金局。
-        三合局中之爻同气连枝，力量倍增；若用神在局中得旺，所谋必成。
+        三合支组：申子辰水、亥卯未木、寅午戌火、巳酉丑金；是否成局仍核日月、动静、缺支与冲破。
+        原书还分局生世、局克世、空破待填及入墓待冲；出行与行人等所问另有合留之义。
+        本卡展示组合位置，不将支齐自动换成成局或事情成功；完整原章见应期页的“回到原章”。
       </div>
     </div>
   )

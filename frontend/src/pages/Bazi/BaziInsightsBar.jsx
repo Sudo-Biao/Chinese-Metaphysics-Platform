@@ -28,7 +28,7 @@ function YongShenCard({ yong }) {
   return (
     <div className="card" style={{
       padding: '0.65rem 1rem',
-      borderLeft: '3px solid #c8a04a',
+
     }}>
       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
         用神 · 喜忌 · 命格指南针
@@ -69,28 +69,28 @@ function SpecialPatternsCard({ sp }) {
   return (
     <div className="card" style={{
       padding: '0.65rem 1rem',
-      borderLeft: '3px solid #9b59b6',
+
     }}>
       <div style={{
         fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: '0.45rem',
         display: 'flex', justifyContent: 'space-between',
       }}>
-        <span>特殊格局深度识别</span>
-        <span>共 {sp.total} 格 · 吉 {sp.total_aus} / 凶 {sp.total_inaus}</span>
+        <span>特殊结构 · 逐项合参</span>
+        <span>{sp.total} 项结构命中 · 不等于成格</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
         {(sp.matched || []).map((p, i) => (
           <div key={i} style={{
             display: 'flex', flexDirection: 'column', gap: '2px',
             padding: '5px 8px',
-            background: p.auspicious ? 'rgba(39,174,96,0.06)' : 'rgba(231,76,60,0.06)',
-            borderLeft: `2px solid ${p.auspicious ? '#27ae60' : '#e74c3c'}`,
+            background: 'rgba(82,117,104,0.05)',
+
           }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem' }}>
               <span style={{
                 fontSize:'var(--text-xs)', fontWeight: 700,
-                color: p.auspicious ? '#27ae60' : '#e74c3c',
-              }}>{p.auspicious ? '✦' : '⚠'} {p.name}</span>
+                color: '#527568',
+              }}>{p.name}</span>
               <span style={{ fontSize:'var(--text-2xs)', color: 'var(--text-faint)' }}>
                 {p.condition}
               </span>
@@ -98,6 +98,19 @@ function SpecialPatternsCard({ sp }) {
             <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
               {p.interpretation}
             </div>
+            <details style={{ fontSize:'var(--text-xs)', marginTop:'.35rem' }}>
+              <summary>实际条件、位置与制约</summary>
+              {p.evidence?.length > 0 && <p>盘面记录：{p.evidence.join('；')}。</p>}
+              {p.condition_checks?.map((check,j) => <p key={j}>{check.condition}：
+                {check.matched == null ? '尚未核定' : check.matched ? '命中' : '未命中'}。</p>)}
+              {p.interaction_links?.map((link,j) => <p key={'link'+j}>{link.from} → {link.to}：
+                五行相{link.relation}，{link.adjacent ? '相邻' : '隔位'}，作用轻重另核。</p>)}
+              {p.evaluation?.route_checks?.map((route,j) => <p key={'route'+j}>{route.route}：
+                {route.status_label || (route.structural_candidate ? '结构候选' : '前提未齐')}。
+                {route.requires || route.unresolved_conditions?.join('；')}{route.constraint}</p>)}
+              {p.unresolved_conditions?.length > 0 && <p>还需合参：{p.unresolved_conditions.join('；')}。</p>}
+              {p.source?.work && <small>《{p.source.work}》{p.source.chapter} {p.source.section}</small>}
+            </details>
           </div>
         ))}
       </div>
@@ -111,13 +124,13 @@ function SpecialPatternsCard({ sp }) {
 function RelationsCard({ relations }) {
   if (!relations || !relations.summary) return null
   const s = relations.summary
-  const total = (s.total_he || 0) + (s.total_chong || 0) + (s.total_xing || 0) + (s.total_hai || 0)
+  const total = (s.total_he || 0) + (s.total_chong || 0) + (s.total_xing || 0) + (s.total_hai || 0) + (s.total_po || 0)
   if (total === 0) return null
 
   return (
     <div className="card" style={{
       padding: '0.65rem 1rem',
-      borderLeft: '3px solid #e74c3c',
+
     }}>
       <div style={{
         fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: '0.45rem',
@@ -129,6 +142,7 @@ function RelationsCard({ relations }) {
           {s.total_chong > 0 && <span style={{ color: '#e74c3c' }}>冲×{s.total_chong}</span>}
           {s.total_xing > 0 && <span style={{ color: '#e67e22' }}>刑×{s.total_xing}</span>}
           {s.total_hai > 0 && <span style={{ color: '#9b59b6' }}>害×{s.total_hai}</span>}
+          {s.total_po > 0 && <span style={{ color: '#756b60' }}>破×{s.total_po}</span>}
         </span>
       </div>
       {s.key_blessings?.length > 0 && (
@@ -137,7 +151,7 @@ function RelationsCard({ relations }) {
             <div key={i} style={{
               fontSize: 'var(--text-xs)', color: 'var(--text-secondary)',
               padding: '3px 6px', background: 'rgba(39,174,96,0.05)',
-              borderLeft: '2px solid #27ae60', lineHeight: 1.5,
+               lineHeight: 1.5,
             }}>{b}</div>
           ))}
         </div>
@@ -148,11 +162,28 @@ function RelationsCard({ relations }) {
             <div key={i} style={{
               fontSize: 'var(--text-xs)', color: 'var(--text-secondary)',
               padding: '3px 6px', background: 'rgba(231,76,60,0.05)',
-              borderLeft: '2px solid #e74c3c', lineHeight: 1.5,
+               lineHeight: 1.5,
             }}>{w}</div>
           ))}
         </div>
       )}
+      <details style={{ fontSize:'var(--text-xs)', marginTop:'.5rem' }}>
+        <summary>全部 {total} 项关系与实际条件</summary>
+        {['he','chong','xing','hai','po'].flatMap(group => relations[group] || []).map((event,index) => {
+          const context = event.condition_context || {}
+          return <section key={index} style={{ borderTop:'1px solid var(--border-color)', padding:'.5rem 0' }}>
+            <strong>{event.pillars?.join('、')} · {event.branches?.join('、')} · {event.type}</strong>
+            <p>{event.interpretation}</p>
+            {context.month_branch && <p>月支{context.month_branch}，本气{context.month_main_stem}。{context.monthly_relation}</p>}
+            {context.candidate_exposed_at && <p>候选化气透干：{context.candidate_exposed_at.join('、') || '未透'}；不能据透干一项断化。</p>}
+            {context.hidden_stems?.map((row,j) => <p key={j}>{row.pillar}{row.branch}藏{row.stem}（{row.level}、{row.ten_god || '十神待核'}），
+              {row.exposed_at?.length ? `透于${row.exposed_at.join('、')}` : '未另见透出'}。</p>)}
+            {context.coexisting_relations?.length > 0 && <p>同位并见：{context.coexisting_relations.map(row => `${row.pillars.join('、')}${row.type}`).join('；')}。</p>}
+            {event.naming_variant && <p>{event.naming_variant}</p>}
+          </section>
+        })}
+        {relations.source && <p>古文：{relations.source.original}。<br/>白话：{relations.source.explanation}</p>}
+      </details>
     </div>
   )
 }

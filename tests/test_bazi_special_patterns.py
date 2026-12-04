@@ -52,7 +52,8 @@ def test_guanyin_xiangsheng():
     chart = make_chart(("庚", "午"), ("癸", "未"), ("庚", "辰"), ("己", "卯"))
     r = detect_guanyin_xiangsheng(chart)
     assert r["matched"]
-    assert r["auspicious"]
+    assert r["auspicious"] is None
+    assert r['condition_checks']
     print(f"  ✓ {r['name']} — {r['condition']}")
     print()
 
@@ -66,7 +67,7 @@ def test_shangguan_jianguan():
     chart = make_chart(("丁", "卯"), ("癸", "卯"), ("庚", "辰"), ("丙", "子"))
     r = detect_shangguan_jianguan(chart)
     assert r["matched"]
-    assert not r["auspicious"]
+    assert r["auspicious"] is None
     print(f"  ✓ {r['name']} 凶格检测")
     print()
 
@@ -80,7 +81,7 @@ def test_cai_guan_yin_quanju():
     chart = make_chart(("庚", "午"), ("癸", "未"), ("庚", "辰"), ("己", "卯"))
     r = detect_cai_guan_yin_quanju(chart)
     assert r["matched"]
-    assert r["auspicious"]
+    assert r["auspicious"] is None
     print(f"  ✓ {r['name']} — {r['condition']}")
     print()
 
@@ -157,7 +158,7 @@ def test_full_real_chart():
     names = [p["name"] for p in result["matched"]]
     assert "财官印三全" in names
     assert "杂气月令格" in names
-    assert "天乙独贵" in names
+    assert "天乙临支" in names
     assert "魁罡格" in names
     
     print(f"  ✓ 检测出 {result['total']} 个格局")
@@ -165,7 +166,7 @@ def test_full_real_chart():
     
     # prompt 格式化
     text = format_special_patterns_for_prompt(result)
-    assert "特殊格局深度识别" in text
+    assert "特殊结构条件核验" in text
     print(f"  ✓ prompt 格式化输出长度 {len(text)} chars")
     print()
 

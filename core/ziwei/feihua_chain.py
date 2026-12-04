@@ -1,39 +1,28 @@
-"""
-core/ziwei/feihua_chain.py
-==========================
-紫微斗数·飞星派飞化链路多步串联分析。
-
-单宫飞化只见一跳（A宫干化X入B宫）；飞星派之精微，在「飞化网络」之串联——
-  · 互化   —— A化入B、B亦化入A，两宫相缠（双禄交流·双忌交战·施怨…）。
-  · 化忌连环 —— A忌入B、B宫干又忌入C…忌气层层传递，破败连绵。
-  · 化禄流通 —— 禄气由A流B流C，福气流转、资源活络。
-  · 飞化焦点 —— 某宫为多宫飞化所汇（禄忌交集），成一盘之枢机。
-  · 生年串联 —— 生年禄/忌所在宫之宫干再飞化（禄随忌走·忌上加忌）。
-
-复用 chart 之 feihua（每宫干四化去向）与 birth_sihua（生年四化），构有向图后
-逐链追溯，与排盘同源。
+"""紫微宫干四化有向图：完整保留不同化象的路径、闭环及层次。
+这里只计算所选映射的图结构，不把图的连通性或边数当成古法制化与事件结论。
 """
 from __future__ import annotations
 from typing import Dict, Any, List, Optional, Tuple
 
+_SCOPE = {"structural_only": True, "established": None,
+          "method": "项目所选宫干四化映射", "source_status": "完整飞星传承底本未完成校勘"}
+
 
 def _build_graph(feihua: List[Dict[str, Any]]) -> Dict[int, Dict[str, Any]]:
-    """构飞化有向图：palace_idx → {name, stem, edges:{化禄:idx,...}, self:set}。"""
-    g: Dict[int, Dict[str, Any]] = {}
+    g = {}
     for e in feihua:
-        pidx = e.get("palace_idx")
-        if pidx is None:
+        idx = e.get("palace_idx")
+        if not isinstance(idx, int) or not 0 <= idx < 12:
             continue
         edges, selfs = {}, set()
         for t in e.get("transformations", []):
-            ht = t.get("hua_type", "")
-            tgt = t.get("target_palace_idx")
-            edges[ht] = {"idx": tgt, "name": t.get("target_palace_name", ""),
-                         "star": t.get("target_star", "")}
-            if t.get("is_self_transform"):
-                selfs.add(ht)
-        g[pidx] = {"name": e.get("palace_name", ""), "stem": e.get("stem", ""),
-                   "edges": edges, "self": selfs}
+            target, hua = t.get("target_palace_idx"), t.get("hua_type", "")
+            if not isinstance(target, int) or not 0 <= target < 12:
+                continue
+            edges[hua] = {"idx": target, "name": t.get("target_palace_name", ""), "star": t.get("target_star", "")}
+            if target == idx:
+                selfs.add(hua)
+        g[idx] = {"name": e.get("palace_name", ""), "stem": e.get("stem", ""), "edges": edges, "self": selfs}
     return g
 
 
@@ -41,47 +30,39 @@ def _name(g, idx):
     return g.get(idx, {}).get("name", f"宫{idx}")
 
 
-# ── 1. 互化 ──
 def _detect_mutual(g: Dict[int, Dict]) -> List[Dict[str, Any]]:
     out, seen = [], set()
-    for a, ainfo in g.items():
-        for ha, ea in ainfo["edges"].items():
-            b = ea["idx"]
-            if b is None or b == a or b not in g:
+    for a, data in g.items():
+        for ha, edge in data["edges"].items():
+            b = edge["idx"]
+            if a == b or b not in g:
                 continue
-            for hb, eb in g[b]["edges"].items():
-                if eb["idx"] == a:
-                    key = tuple(sorted([a, b]))
-                    if key in seen:
-                        continue
-                    seen.add(key)
-                    na, nb = _name(g, a), _name(g, b)
-                    pair = {ha[-1], hb[-1]}
-                    if pair == {"忌"}:
-                        nat, desc = "凶", f"{na}↔{nb} 双忌交战——两宫互化忌，彼此纠缠牵绊、损耗连绵，为一生难解之债，此二事最相妨。"
-                    elif pair == {"禄"}:
-                        nat, desc = "吉", f"{na}↔{nb} 双禄交流——两宫互化禄，互利共生、福禄相长，此二事相得益彰。"
-                    elif "忌" in pair and "禄" in pair:
-                        nat, desc = "中", f"{na}({ha[-1]})↔{nb}({hb[-1]}) 禄忌互化——一方施予一方损，好意未必得好报、付出与牵绊并存。"
-                    else:
-                        nat, desc = "中", f"{na}({ha[-1]})↔{nb}({hb[-1]}) 互化——两宫关系密切、动静相连。"
-                    out.append({"type": "互化", "palaces": [na, nb],
-                                "hua": [ha, hb], "nature": nat, "desc": desc})
+            for hb, back in g[b]["edges"].items():
+                if back["idx"] != a:
+                    continue
+                # 同一对宫位可同时有双禄、禄忌、双忌等多组；不能只按宫对去重。
+                key = tuple(sorted(((a, ha, b), (b, hb, a))))
+                if key in seen:
+                    continue
+                seen.add(key)
+                na, nb = _name(g, a), _name(g, b)
+                label = "双禄互化" if ha == hb == "化禄" else "双忌互化" if ha == hb == "化忌" else "异化互通"
+                out.append({"type": "互化", "palaces": [na, nb], "indices": [a, b],
+                            "hua": [ha, hb], "nature": "条件合参", "decision_scope": _SCOPE,
+                            "desc": f"{na}{ha}→{nb}，{nb}{hb}→{na}（{label}）。两条实际路径均保留；未据此认定得失或救应。"})
     return out
 
 
-# ── 2. 化X连环链 ──
-def _trace_chain(g: Dict[int, Dict], start: int, hua: str,
-                 max_len: int = 5) -> List[int]:
-    """沿某一化（如化忌）逐宫追链，遇环或断则止。"""
+def _trace_chain(g: Dict[int, Dict], start: int, hua: str, max_len: Optional[int] = None) -> List[int]:
+    limit = max_len if max_len is not None else len(g) + 1
     chain, visited, cur = [start], {start}, start
-    while len(chain) < max_len:
+    while len(chain) < limit:
         edge = g.get(cur, {}).get("edges", {}).get(hua)
-        if not edge or edge["idx"] is None:
+        if not edge or edge["idx"] not in g:
             break
         nxt = edge["idx"]
         chain.append(nxt)
-        if nxt in visited or nxt not in g:
+        if nxt in visited:
             break
         visited.add(nxt)
         cur = nxt
@@ -89,138 +70,70 @@ def _trace_chain(g: Dict[int, Dict], start: int, hua: str,
 
 
 def _detect_hua_chains(g: Dict[int, Dict], hua: str) -> List[Dict[str, Any]]:
-    """找出该化之最长链（≥3宫方为连环）。"""
-    out, covered = [], set()
-    # 以入度0或未被覆盖之宫为起点，取较长链
-    chains = []
-    for start in g:
+    # 保留每个起点的完整链。相同宫集合但次序不同不是同一条路径。
+    out = []
+    for start in sorted(g):
         ch = _trace_chain(g, start, hua)
-        if len(ch) >= 3:
-            chains.append(ch)
-    # 去重子链：保留极大链
-    chains.sort(key=len, reverse=True)
-    for ch in chains:
-        sig = tuple(ch)
-        if any(set(ch).issubset(set(c)) and ch != c for c in [x["idx_chain"] for x in out]):
+        if len(ch) < 3:
             continue
-        names = [_name(g, i) for i in ch]
-        is_cycle = ch[-1] == ch[0] or ch[-1] in ch[:-1]
-        out.append({"idx_chain": ch, "names": names, "is_cycle": is_cycle})
-        if len(out) >= 3:
-            break
+        out.append({"idx_chain": ch, "names": [_name(g, i) for i in ch],
+                    "is_cycle": ch[-1] in ch[:-1], "start_idx": start, "truncated": False})
     return out
 
 
-# ── 3. 飞化焦点（多宫所汇） ──
 def _detect_focus(g: Dict[int, Dict]) -> List[Dict[str, Any]]:
-    incoming: Dict[int, List[Tuple[str, int]]] = {}
-    for a, ainfo in g.items():
-        for h, e in ainfo["edges"].items():
-            t = e["idx"]
-            if t is None or t == a:
-                continue
-            incoming.setdefault(t, []).append((h[-1], a))
+    incoming = {}
+    for a, data in g.items():
+        for hua, edge in data["edges"].items():
+            if edge["idx"] != a and edge["idx"] in g:
+                incoming.setdefault(edge["idx"], []).append((hua[-1], a))
     out = []
-    for t, srcs in incoming.items():
-        huas = [h for h, _ in srcs]
-        if len(srcs) >= 3:
-            has_lu = "禄" in huas
-            has_ji = "忌" in huas
-            tag = "禄忌交集" if (has_lu and has_ji) else ("众禄所归" if has_lu else "众忌所冲" if has_ji else "众化所汇")
-            out.append({
-                "palace": _name(g, t), "count": len(srcs),
-                "huas": huas, "tag": tag,
-                "desc": f"{_name(g, t)}为飞化焦点（{len(srcs)}宫飞入·{tag}）——"
-                        f"此宫乃一盘枢机，{('禄忌交集、成败相依、福祸所系' if (has_lu and has_ji) else '众化所归、力量集中于此')}。",
-            })
-    out.sort(key=lambda x: x["count"], reverse=True)
-    return out[:3]
+    for target, sources in incoming.items():
+        if len(sources) < 3:
+            continue
+        huas = [h for h, _ in sources]
+        distinct = sorted({a for _, a in sources})
+        tag = "禄忌同见" if "禄" in huas and "忌" in huas else "多路飞化"
+        out.append({"palace": _name(g, target), "count": len(sources), "source_palace_count": len(distinct),
+                    "source_indices": distinct, "huas": huas, "tag": tag, "decision_scope": _SCOPE,
+                    "desc": f"{_name(g, target)}收到 {len(distinct)} 个宫的 {len(sources)} 条飞化（{tag}）；条数与起宫数分开统计，不等于力量大小。"})
+    return sorted(out, key=lambda x: (-x["count"], x["palace"]))
 
 
-# ── 4. 生年四化串联 ──
-def _detect_birth_chain(g: Dict[int, Dict],
-                        birth_sihua: Dict[str, Any]) -> List[Dict[str, Any]]:
+def _detect_birth_chain(g: Dict[int, Dict], birth_sihua: Dict[str, Any]) -> List[Dict[str, Any]]:
     out = []
-    sihua = (birth_sihua or {}).get("sihua", {})
-    name_to_idx = {info["name"]: idx for idx, info in g.items()}
-    for hua_key, label in (("化禄", "生年禄"), ("化忌", "生年忌")):
-        info = sihua.get(hua_key)
+    for hua, label in (("化禄", "生年禄"), ("化忌", "生年忌")):
+        info = (birth_sihua or {}).get("sihua", {}).get(hua)
         if not info:
             continue
-        pidx = name_to_idx.get(info["palace"])
-        if pidx is None:
-            continue
-        edges = g[pidx]["edges"]
-        # 该宫干再飞化之忌去向
-        ji_edge = edges.get("化忌")
-        if ji_edge and ji_edge["idx"] is not None and ji_edge["idx"] != pidx:
-            if hua_key == "化禄":
-                out.append({
-                    "type": "禄随忌走", "nature": "凶",
-                    "desc": f"{label}在【{info['palace']}】，而{info['palace']}宫干再化忌入【{ji_edge['name']}】——"
-                            f"禄随忌走，福源被牵动而泄，得而复失、福中藏患，{ji_edge['name']}之事尤须留意。",
-                })
-            else:
-                out.append({
-                    "type": "忌上加忌", "nature": "凶",
-                    "desc": f"{label}在【{info['palace']}】，{info['palace']}宫干又化忌入【{ji_edge['name']}】——"
-                            f"忌上加忌、债转他宫，执念由{info['palace']}牵连至{ji_edge['name']}，连环之患。",
-                })
+        start = info.get("palace_idx")
+        if start not in g:
+            start = next((i for i, p in g.items() if p["name"] == info["palace"]), None)
+        edge = g.get(start, {}).get("edges", {}).get("化忌")
+        if edge and edge["idx"] in g and edge["idx"] != start:
+            out.append({"type": "禄随忌走" if hua == "化禄" else "忌上加忌",
+                        "nature": "条件合参", "from_idx": start, "to_idx": edge["idx"], "decision_scope": _SCOPE,
+                        "desc": f"{label}在【{info['palace']}】，该宫干化忌{edge.get('star', '')}入【{_name(g, edge['idx'])}】；生年层与宫干层是两次不同映射，不由串联直接认定损失。"})
     return out
 
 
-def analyze_feihua_chains(chart: Dict[str, Any],
-                          birth_sihua: Optional[Dict[str, Any]] = None,
-                          feihua_list: Optional[List[Dict[str, Any]]] = None,
-                          layer: str = "本命") -> Dict[str, Any]:
-    """飞化链路多步串联总入口。feihua_list 给定则用之（大限/流年盘），否则用本命。"""
+def analyze_feihua_chains(chart: Dict[str, Any], birth_sihua: Optional[Dict[str, Any]] = None,
+                          feihua_list: Optional[List[Dict[str, Any]]] = None, layer: str = "本命") -> Dict[str, Any]:
     feihua = feihua_list if feihua_list is not None else chart.get("feihua", [])
     if not feihua:
         return {"available": False}
     g = _build_graph(feihua)
-
-    mutual = _detect_mutual(g)
-    ji_chains = _detect_hua_chains(g, "化忌")
-    lu_chains = _detect_hua_chains(g, "化禄")
-    focus = _detect_focus(g)
-    birth_chain = _detect_birth_chain(g, birth_sihua or {})
-
-    # 链条成文
-    ji_chain_txt = []
-    for ch in ji_chains:
-        arrow = "→".join(ch["names"])
-        cyc = "（成环·自缚不解）" if ch["is_cycle"] else ""
-        ji_chain_txt.append(f"化忌连环：{arrow}{cyc}——忌气层层传递，破耗波及诸宫，链上各事互相牵累。")
-    lu_chain_txt = []
-    for ch in lu_chains:
-        arrow = "→".join(ch["names"])
-        lu_chain_txt.append(f"化禄流通：{arrow}——禄气流转，福源资源于此数宫间活络流通。")
-
-    # 汇总
-    parts = []
-    if birth_chain:
-        parts.append(birth_chain[0]["desc"])
-    if ji_chain_txt:
-        parts.append(ji_chain_txt[0])
-    if any(m["nature"] == "凶" for m in mutual):
-        parts.append(next(m["desc"] for m in mutual if m["nature"] == "凶"))
-    if focus:
-        parts.append(focus[0]["desc"])
-    summary = "　".join(parts) if parts else "本盘飞化各自为政，无显著多步串联之链。"
-
-    return {
-        "available": True,
-        "layer": layer,
-        "mutual": mutual,
-        "ji_chains": [{"names": c["names"], "is_cycle": c["is_cycle"], "text": t}
-                      for c, t in zip(ji_chains, ji_chain_txt)],
-        "lu_chains": [{"names": c["names"], "text": t}
-                      for c, t in zip(lu_chains, lu_chain_txt)],
-        "focus": focus,
-        "birth_chain": birth_chain,
-        "summary": summary,
-    }
-
+    def chains(hua):
+        result = _detect_hua_chains(g, hua)
+        for row in result:
+            row["text"] = f"{hua}路径：" + "→".join(row["names"]) + ("（回到已访宫位，停止遍历）" if row["is_cycle"] else "（无后续已知边）")
+            row["decision_scope"] = _SCOPE
+        return result
+    return {"available": bool(g), "layer": layer, "mutual": _detect_mutual(g),
+            "ji_chains": chains("化忌"), "lu_chains": chains("化禄"),
+            "focus": _detect_focus(g), "birth_chain": _detect_birth_chain(g, birth_sihua or {}),
+            "decision_scope": _SCOPE,
+            "summary": f"{layer}层共 {len(g)} 个已提供宫位。互化按宫位与化象双重去重，每个起点追到闭环或缺边；结构统计不等于作用强弱或现实吉凶。"}
 
 # ─────────────────────────────────────────────────────────────
 # 运限盘飞化链路（大限 / 流年）

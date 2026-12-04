@@ -105,33 +105,22 @@ def calculate_chenggu(year_gz: str, lunar_month: int, lunar_day: int, hour_zhi: 
         lunar_day: Lunar day (1-30)
         hour_zhi: Hour DiZhi (e.g. "辰")
     """
-    y_w = YEAR_WEIGHT.get(year_gz, 0.8)
-    m_w = MONTH_WEIGHT.get(lunar_month, 0.8)
-    d_w = DAY_WEIGHT.get(lunar_day, 0.8)
-    h_w = HOUR_WEIGHT.get(hour_zhi, 0.8)
+    if (year_gz not in YEAR_WEIGHT or lunar_month not in MONTH_WEIGHT
+            or lunar_day not in DAY_WEIGHT or hour_zhi not in HOUR_WEIGHT):
+        raise ValueError("称骨输入不在所收录的年、月、日、时权重表内")
+    y_w = YEAR_WEIGHT[year_gz]
+    m_w = MONTH_WEIGHT[lunar_month]
+    d_w = DAY_WEIGHT[lunar_day]
+    h_w = HOUR_WEIGHT[hour_zhi]
     
     total = round(y_w + m_w + d_w + h_w, 1)
     
-    # Find closest verse
-    verse_key = min(VERSE_TABLE.keys(), key=lambda k: abs(k - total))
-    title, verse = VERSE_TABLE.get(verse_key, ("",""))
+    # 不得拿相邻重量的歌诀冒充本条。缺文必须保留精确缺口。
+    title, verse = VERSE_TABLE.get(total, ("", ""))
     
-    # Fortune level
-    if total >= 5.0:
-        level = "上上"
-        desc = "福禄丰盈，一生富贵"
-    elif total >= 4.0:
-        level = "中上"
-        desc = "衣食无忧，福寿双全"
-    elif total >= 3.5:
-        level = "中等"
-        desc = "平稳安康，勤俭持家"
-    elif total >= 3.0:
-        level = "中下"
-        desc = "劳碌奔波，晚年转好"
-    else:
-        level = "下等"
-        desc = "早年困苦，须靠自立"
+    level = "民俗歌诀" if verse else "本条缺文"
+    desc = ("按所收录权重精确索引；歌诀版本尚待逐条校勘，不作子平格局或人生等级。"
+            if verse else f"{total}两对应歌诀尚未核入，不以相邻条目代替。")
     
     return {
         "total_weight": total,
@@ -143,5 +132,9 @@ def calculate_chenggu(year_gz: str, lunar_month: int, lunar_day: int, hour_zhi: 
         "level_desc": desc,
         "verse_title": title,
         "verse": verse,
+        "verse_key": total if verse else None,
+        "verse_status": "exact_uncollated_edition" if verse else "missing",
+        "methodology": {"school": "称骨民俗权重表", "edition_verified": False,
+                        "personal_outcome_established": False},
         "breakdown": f"年{y_w}两 + 月{m_w}两 + 日{d_w}两 + 时{h_w}两 = {total}两",
     }

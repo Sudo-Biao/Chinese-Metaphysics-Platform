@@ -24,24 +24,17 @@ WEST_FOUR_LIFE = {2, 6, 7, 8}
 def calculate_ming_gua(birth_year: int, gender: str) -> int:
     """
     Calculate the Ming Gua (命卦) number for a person.
-    Uses the traditional formula:
-      Male:   (10 - (year digit sum % 9)) % 9, or 9 if result = 0
-      Female: (year digit sum + 5) % 9, or 9 if result = 0
-      After 2000: male subtract from 9 instead of 10.
+    《八宅明镜》上元甲子男一女五、中元男四女二、下元男七女八，
+    男逆女顺逐年推；五中男寄坤、女寄艮。输入年须已按选定年界处理。
+    全年数式等价于 1864 甲子锚点连推，不能每跨世纪复用年尾公式。
     """
-    # Sum year digits until single digit
-    y = birth_year % 100  # last 2 digits
-    while y >= 10:
-        y = sum(int(d) for d in str(y))
-    if y == 0:
-        y = 9
-
+    if gender not in ("male", "female", "男", "女"):
+        raise ValueError("命卦计算须明确传统排法所用性别")
+    if not isinstance(birth_year, int) or not 1800 <= birth_year <= 2199:
+        raise ValueError("命卦年须为 1800—2199；只给年份时不能处理立春前出生")
     male = gender in ("male", "男")
-
-    if birth_year < 2000:
-        gua = (10 - y) % 9 if male else (y + 5) % 9
-    else:
-        gua = (9 - y) % 9 if male else (y + 6) % 9
+    # 三元九星逐年连推，不能仅以年尾两位并在所有世纪沿用 2000 的常数。
+    gua = (11 - birth_year) % 9 if male else (birth_year + 4) % 9
 
     if gua == 0:
         gua = 9
@@ -52,13 +45,15 @@ def calculate_ming_gua(birth_year: int, gender: str) -> int:
 
 
 def get_ming_gua_group(gua: int) -> str:
+    if type(gua) is not int or gua not in EAST_FOUR_LIFE | WEST_FOUR_LIFE:
+        raise ValueError('命卦须为有效后天八卦，五中须先按所选寄宫法处理')
     return "东四命" if gua in EAST_FOUR_LIFE else "西四命"
 
 
 # ─────────────────────────────────────────────────────────────
 # 2. House Gua (宅卦)
 # ─────────────────────────────────────────────────────────────
-# 八宅风水主流规则：宅卦 = 坐山所属卦（《八宅明镜》《阳宅三要》）
+# 八宅风水主流规则：宅卦 = 坐山所属卦（坐山定宅；与《阳宅三要》门起游年分别计算）
 #   坐北朝南 → 坎宅（北为坐）
 #   坐南朝北 → 离宅
 #   坐东朝西 → 震宅
@@ -107,7 +102,9 @@ def get_house_gua(direction: str, direction_is_facing: bool = True) -> int:
         sitting = FACING_TO_SITTING.get(direction, direction)
     else:
         sitting = direction
-    return SITTING_GUA.get(sitting, 9)
+    if sitting not in SITTING_GUA:
+        raise ValueError("无法识别坐向，不能默认取离卦")
+    return SITTING_GUA[sitting]
 
 
 EAST_FOUR_HOUSE = {1, 3, 4, 9}  # 坎离震巽
@@ -115,6 +112,8 @@ WEST_FOUR_HOUSE = {2, 6, 7, 8}  # 乾坤艮兑
 
 
 def get_house_group(gua: int) -> str:
+    if type(gua) is not int or gua not in EAST_FOUR_HOUSE | WEST_FOUR_HOUSE:
+        raise ValueError('宅卦须为有效后天八卦，不将未知值默认为西四宅')
     return "东四宅" if gua in EAST_FOUR_HOUSE else "西四宅"
 
 
@@ -128,8 +127,8 @@ def check_compatibility(ming_gua: int, house_gua: int) -> str:
 
     _MING_NAME = {1:"坎（水）",2:"坤（土）",3:"震（木）",4:"巽（木）",
                   6:"乾（金）",7:"兑（金）",8:"艮（土）",9:"离（火）"}
-    _HOUSE_NAME = {1:"坎宅（北向）",2:"坤宅（西南）",3:"震宅（东向）",4:"巽宅（东南）",
-                   6:"乾宅（西北）",7:"兑宅（西向）",8:"艮宅（东北）",9:"离宅（南向）"}
+    _HOUSE_NAME = {1:"坎宅（坐北朝南）",2:"坤宅（坐西南朝东北）",3:"震宅（坐东朝西）",4:"巽宅（坐东南朝西北）",
+                   6:"乾宅（坐西北朝东南）",7:"兑宅（坐西朝东）",8:"艮宅（坐东北朝西南）",9:"离宅（坐南朝北）"}
 
     mn = _MING_NAME.get(ming_gua, str(ming_gua))
     hn = _HOUSE_NAME.get(house_gua, str(house_gua))
@@ -137,12 +136,12 @@ def check_compatibility(ming_gua: int, house_gua: int) -> str:
     if ming_group[0] == house_group[0]:
         level = "相配"
         detail = (f"命卦{mn}（{ming_group}）与{hn}（{house_group}）同属{ming_group[:1]}四宅，"
-                  f"《八宅明镜》云：东四命住东四宅，西四命住西四宅，同类相得则吉。")
+                  "这是命宅东西四组的归类结果，门、主、灶、游年与实际格局仍须分别核验；不是居住吉凶的全部判断。")
     else:
         level = "不相配"
         detail = (f"命卦{mn}（{ming_group}）与{hn}（{house_group}）不同类，"
-                  f"《八宅明镜》云：东命住西宅，或西命住东宅，命宅相克则凶，"
-                  f"建议重点布局生气位（{get_sector_direction(ming_gua, '生气')}）弥补。")
+                  f"按本命游年表，生气方为{get_sector_direction(ming_gua, '生气')}；该方只作命卦层参照，"
+                  "不可据此跳过坐山宅卦及门主灶，直接宣称不宜居住或要求改建。")
 
     return f"{level}｜{detail}"
 
@@ -168,8 +167,8 @@ def get_sector_analysis(house_gua: int) -> List[Dict[str, str]]:
     try:
         from knowledge.fengshui_classical import BAYUAN_JIUXING
         _CLASSICAL_DETAIL = BAYUAN_JIUXING
-    except Exception as _e1:
-        from core.log import log_failure; log_failure("fengshui", "装配(自动补充日志)", _e1)
+    except Exception:
+        pass
 
     result = []
     for direction, sector_name in sectors.items():

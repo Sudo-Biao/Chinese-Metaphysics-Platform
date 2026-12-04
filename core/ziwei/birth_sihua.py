@@ -1,17 +1,4 @@
-"""
-core/ziwei/birth_sihua.py
-=========================
-紫微斗数·生年四化盘 + 来因宫（飞星派论命第一步）。
-
-飞星派论命，以「生年四化」为体、「来因宫」为根：
-  · 生年四化 —— 生年天干所引之禄·权·科·忌四星，各落一宫，定一生福源、
-    权柄、贵显、执念之所在。
-  · 来因宫 —— 生年化忌所落之宫，为一生命题之「来因」、课题与亏欠之根，
-    飞星派论命必先点出此宫。
-
-原排盘已于各星标 mutagen（禄/权/科/忌），但未汇成四化盘，亦未定来因宫。
-本模块自各宫之星汇集四化、定来因宫，并出飞星派基础解读，与排盘同源。
-"""
+"""紫微生年四化与来因宫定位。按声明的依赖定位规则，不混称生年忌宫，不生成固定人生结论。"""
 from __future__ import annotations
 from typing import Dict, Any, List, Optional
 
@@ -65,70 +52,50 @@ def extract_birth_sihua(chart: Dict[str, Any]) -> Dict[str, Any]:
 
 def analyze_laiyin(chart: Dict[str, Any], birth_sihua: Dict[str, Any],
                    year_stem: str) -> Dict[str, Any]:
-    """
-    来因宫（梁若瑜飞星派正解）= 宫干同生年干之宫——命主此生因果之源、
-    禀赋与课题之所从来。另记生年化忌所入之宫为「执念/债」之点。
-    """
-    laiyin_palace = None
-    for p in chart.get("palaces", []):
-        if p.get("heavenly_stem") == year_stem:
-            laiyin_palace = p.get("name", "")
-            break
-    ji = birth_sihua.get("化忌")
-    ji_palace = ji["palace"] if ji else ""
-
-    if not laiyin_palace:
-        return {"available": False, "desc": "未能定来因宫（无宫干同生年干之宫）。"}
-
-    theme = PALACE_THEME.get(laiyin_palace, "")
-    desc = (f"来因宫在【{laiyin_palace}】（宫干同生年干「{year_stem}」）——"
-            f"此为命主此生因果之源、禀赋与课题之所从来：{theme}。"
-            f"飞星派论命第一步先观此宫，凡{laiyin_palace}之事，乃此人立命之根、"
-            f"一生际遇所自来。")
-    if ji_palace:
-        desc += (f"　另，生年化忌（{ji['star']}）入【{ji_palace}】，"
-                 f"为一生最在意、最易牵绊、须了之执念与债。")
-    return {
-        "available": True,
-        "palace": laiyin_palace, "theme": theme, "year_stem": year_stem,
-        "ji_palace": ji_palace, "ji_star": ji["star"] if ji else "",
-        "desc": desc,
-    }
+    """Dependency-documented origin-palace policy; distinct from natal 忌."""
+    matches = [p for p in chart.get("palaces", [])
+               if year_stem in "甲乙丙丁戊己庚辛壬癸" and year_stem
+               and p.get("heavenly_stem") == year_stem]
+    candidates = [p for p in matches if p.get("earthly_branch") in "寅卯辰巳午未申酉戌亥"
+                  and p.get("earthly_branch")]
+    ji = birth_sihua.get("化忌") or {}
+    source = {"title": "iztro 官方文档·十二宫·来因宫", "url": "https://docs.iztro.com/learn/palace",
+              "scope": "本项目依赖采用的定位规则；不是《紫微斗数全书》原文或全派校勘",
+              "rule": "生年干与宫干同，子丑不取来因"}
+    result = {"available": len(candidates) == 1, "year_stem": year_stem,
+              "candidates": [{"palace": p.get("name"), "branch": p.get("earthly_branch"), "index": p.get("index")} for p in matches],
+              "ji_palace": ji.get("palace", ""), "ji_star": ji.get("star", ""),
+              "source": source, "established": None, "structural_only": True}
+    if len(candidates) != 1:
+        return {**result, "palace": "", "theme": "", "desc": "来因宫未唯一定位：须补齐本命年干及宫干支，不能取列表第一项或生年忌宫替代。"}
+    p = candidates[0]
+    name = p.get("name", "")
+    desc = f"来因宫定位在【{name}】（{p.get('earthly_branch')}宫干{year_stem}与生年干同；不取子丑）。"
+    if ji:
+        desc += f" 生年化忌为{ji.get('star', '')}入【{ji.get('palace', '')}】，两种位置分别记录。"
+    desc += "这里只确定所选规则的位置，不据此推断因果债务、性格或人生结局。"
+    return {**result, "palace": name, "palace_idx": p.get("index"), "theme": PALACE_THEME.get(name, ""), "desc": desc}
 
 
 def interpret_birth_sihua(birth_sihua: Dict[str, Any]) -> Dict[str, Any]:
-    """生年四化盘飞星派基础解读 + 禄忌格局。"""
-    rows: List[Dict[str, str]] = []
+    """Keep actual transformations and positional relations separate from outcomes."""
+    rows = []
     for hua in ("化禄", "化权", "化科", "化忌"):
         info = birth_sihua.get(hua)
-        if not info:
-            continue
-        m = HUA_MEANING[hua]
-        rows.append({
-            "hua": hua, "star": info["star"], "palace": info["palace"],
-            "nature": m["nature"],
-            "desc": f"{hua}·{info['star']}入【{info['palace']}】：{m['d']}（{info['theme']}）。",
-        })
-
-    # 禄忌格局（飞星派重象）
-    geju = ""
-    lu = birth_sihua.get("化禄")
-    ji = birth_sihua.get("化忌")
+        if info:
+            rows.append({"hua": hua, "star": info["star"], "palace": info["palace"],
+                         "nature": "条件合参", "established": None,
+                         "desc": f"{hua}·{info['star']}入【{info['palace']}】；须核该星庙陷、同宫与会照、年干例外和限年层次，不由化名直接推现实得失。"})
+    lu, ji = birth_sihua.get("化禄"), birth_sihua.get("化忌")
+    relation, geju = "", ""
     if lu and ji:
-        lp, jp = lu["palace"], ji["palace"]
-        if lp == jp:
-            geju = f"禄忌同宫于【{lp}】——「禄随忌走」，福中藏患、得而复失，此宫之事成败相依、用神宜慎。"
+        li, jiidx = lu.get("palace_idx"), ji.get("palace_idx")
+        if isinstance(li, int) and isinstance(jiidx, int):
+            relation = "同宫" if li == jiidx else "对宫" if (li - jiidx) % 12 == 6 else "分落"
         else:
-            # 对宫判断（简：命-迁/兄-友/夫-官/子-田/财-福/疾-父 为对宫）
-            DUI = {"命宫": "迁移宫", "兄弟宫": "交友宫", "夫妻宫": "官禄宫",
-                   "子女宫": "田宅宫", "财帛宫": "福德宫", "疾厄宫": "父母宫"}
-            dui_pairs = {**DUI, **{v: k for k, v in DUI.items()}}
-            if dui_pairs.get(lp) == jp:
-                geju = f"禄忌对冲（{lp}↔{jp}）——「禄忌成串」，一喜一忧两宫相牵，此二事此消彼长、互为因果。"
-            else:
-                geju = f"生年禄入【{lp}】（福源）、忌入【{jp}】（课题）——趋禄宫以得助、了忌宫以解结。"
-
-    return {"rows": rows, "lu_ji_geju": geju}
+            relation = "同宫" if lu["palace"] == ji["palace"] else "宫序未提供"
+        geju = f"生年禄：{lu['star']}入【{lu['palace']}】；生年忌：{ji['star']}入【{ji['palace']}】。位置关系为{relation}，不是救应、冲破或损益已经成立。"
+    return {"rows": rows, "lu_ji_geju": geju, "relation": relation}
 
 
 def build_birth_sihua_panel(chart: Dict[str, Any]) -> Dict[str, Any]:

@@ -1,11 +1,11 @@
 """奇门「起局时刻 × 求测目的」组合分析参验
-时家奇门：局依起局之刻而起、一局只管一时辰（有效时间段）；用神随目的变。"""
+时家奇门：时辰归属与事情应期分开；用神随目的变。"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _layout(purpose="求财", question="", y=2025, m=12, d=22, h=12):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app).post("/api/v1/qimen/layout",
         json={"year": y, "month": m, "day": d, "hour": h, "minute": 0,
@@ -43,13 +43,15 @@ def test_yongshen_varies_by_purpose():
 
 
 def test_valid_time_window_shichen():
-    """有效时间段：一局只管一时辰，窗口随起局时刻变（含子时跨日）。"""
+    """时辰窗口随起局时刻变，不把起局窗口误当事情的应期。"""
     def _vt(h):
         r = _layout(h=h)
-        return next((p for p in r["master_synthesis"]["integrated_paragraphs"] if "有效时间段" in p), "")
+        return next((p for p in r["master_synthesis"]["integrated_paragraphs"] if "起局时辰窗口" in p), "")
     assert "午时" in _vt(12) and "11:00" in _vt(12)
     assert "辰时" in _vt(8)
     assert "子时" in _vt(23) and "次日" in _vt(23)
+    assert '不是事情发生的期限' in _vt(12)
+    assert '2025-12-21 23:00–2025-12-22 01:00' in _vt(0)
 
 
 if __name__ == "__main__":

@@ -239,14 +239,14 @@ def test_format_output():
         print(f"  ✗ 缺失关键词: {missing}")
         print("--- output ---")
         print(output)
-        return False
+        raise AssertionError(f"格式化输出缺失关键词: {missing}")
     print(f"  ✓ 所有 {len(must_have)} 个关键词都出现")
     print(f"  · 输出长度: {len(output)} chars")
     print()
     print("--- 完整输出 ---")
     print(output)
     print()
-    return True
+    return None
 
 
 def test_fallen_star_scenario():
@@ -286,7 +286,8 @@ if __name__ == "__main__":
     test_star_branch_notes()
     test_palace_score()
     test_overall_rating()
-    ok = test_format_output()
+    test_format_output()
+    ok = True
     test_fallen_star_scenario()
     print()
     print("=" * 70)

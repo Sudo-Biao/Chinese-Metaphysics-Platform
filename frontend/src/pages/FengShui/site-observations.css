@@ -1,0 +1,9 @@
+.site-observation-fields { margin: 1rem 0; border-top: 1px solid var(--border); padding-top: .8rem; }
+.site-observation-fields summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.site-observation-fields p { color: var(--text-muted); font-size: .82rem; line-height: 1.7; }
+.site-observation-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr)); gap: .8rem; }
+.site-observation-grid fieldset { min-width: 0; border: 1px solid var(--border); padding: .75rem; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .6rem; }
+.site-observation-grid legend { padding: 0 .4rem; font-weight: 600; }
+.site-observation-grid label { display: grid; gap: .3rem; font-size: .72rem; color: var(--text-muted); }
+.site-observation-grid input,.site-observation-grid select { width: 100%; min-width: 0; border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-primary); padding: .4rem; }
+.site-observation-grid button { grid-column: 1/-1; justify-self: end; padding: .2rem .4rem; font-size: .72rem; }

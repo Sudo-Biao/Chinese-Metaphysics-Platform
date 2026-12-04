@@ -1,19 +1,17 @@
-"""择日神煞释义 + 择事专属断 参验。
-独立核验：① 释义库覆盖实占神煞；② 同日异事神煞相关性不同（非硬编码）；
-③ 关键神煞宜忌方向合古法（天德诸事宜/往亡忌嫁娶出行/月破大凶）。"""
+"""旧词典兼容性、名称收录率与新用事专条匹配测试；不是古法正确性证明。"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _days(purpose, m=3):
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     return TestClient(app).post("/api/v1/date-selection/select",
         json={"purpose": purpose, "year": 2026, "month": m}).json()["data"]["all_days"]
 
 
 def test_shensha_meanings_directions():
-    """关键神煞释义方向合古法。"""
+    """保留待校旧词典数据，避免与原有资料核对记录失联。"""
     from core.date_selection.shensha_meanings import explain
     assert explain("天德")["type"] == "吉" and explain("天德")["level"] == "上吉"
     assert explain("月破")["type"] == "凶" and explain("月破")["level"] == "大凶"
@@ -26,7 +24,7 @@ def test_shensha_meanings_directions():
 def test_coverage_of_real_shensha():
     """释义库覆盖全年实占神煞（监控收录率）。"""
     from core.date_selection.shensha_meanings import SHENSHA
-    from fastapi.testclient import TestClient
+    from chart_test_client import ChartTestClient as TestClient
     from main import app
     c = TestClient(app)
     allss = set()
@@ -39,7 +37,7 @@ def test_coverage_of_real_shensha():
 
 
 def test_purpose_synthesis_discriminates():
-    """择事专属断真实区分：结婚逢往亡/月破判忌、得三合/天喜判宜。"""
+    """用事专条应区分宜项与忌项，不由净分宣称最终宜忌。"""
     from core.date_selection.shensha_meanings import synthesize_shensha_for_purpose
     days = _days("结婚")
     levels = set()
@@ -51,8 +49,9 @@ def test_purpose_synthesis_discriminates():
             assert any(a["name"] == "往亡" for a in syn["against"]), day["date"]
         # 逢月破必判忌
         if "月破" in (day.get("xiong_sha") or []):
-            assert syn["level"] == "忌", day["date"]
-    assert {"宜", "忌"}.issubset(levels)     # 既有宜也有忌（非全同）
+            assert any(a["name"] == "月破" for a in syn["against"]), day["date"]
+        assert syn["net"] is None and syn["diagnostic_only"]
+    assert "宜忌并见" in levels and len(levels) > 1
 
 
 def test_same_day_differs_by_purpose():

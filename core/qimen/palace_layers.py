@@ -9,8 +9,8 @@ core/qimen/palace_layers.py
 中留空之三层与五大格态：
 
   · 宫五行旺衰      gong_wx + 星/门临宫之生克
-  · 奇仪生克(天地盘) 天盘奇仪 vs 地盘奇仪 —— 上克下利客、下克上利主…
-  · 门迫            宫克门为「迫」，门受制不得力
+  · 奇仪生克(天地盘) 天盘奇仪 vs 地盘奇仪；不偷换成九星主客胜负
+  · 门迫 / 宫克门   门克宫与宫克门分列，依据《遁甲演义》所列例子
   · 入墓            天盘奇仪入其墓库之宫，气闭事滞
   · 六仪击刑        六仪落其击刑之宫（戊震·己坤·庚艮·辛离·壬巽·癸巽）
   · 旬空            宫之地支逢时旬之空亡，其事虚而待填实/冲空
@@ -18,14 +18,15 @@ core/qimen/palace_layers.py
 
 复用 analyzer 之宫/星/门五行表，并以 lunar_python 取时柱定旬空，与排盘同源。
 
-断法体例（奇门风格）：天盘为客为动为来意，地盘为主为静为根基；
-上克下利客先动、下克上利主守成、上生下我耗于彼、下生上得助有援、比和平顺。
+主客须由具体用事辨别。《遁甲演义》利客段同时要求星盘、旺相日时及克应，
+不能仅凭天地盘两干五行相克就认定客胜主、求测人获利。
 """
 from __future__ import annotations
 from typing import Dict, Any, List, Optional
 from datetime import datetime
 
 from core.constants import WUXING_SHENG, WUXING_KE
+from .classical_states import (PALACE_NAMES, SIX_YI_XING, door_control, six_yi_xing, sanqi_tomb, hour_stem_tomb)
 
 # ── 九宫五行 / 纳支 ──
 GONG_WX: Dict[str, str] = {
@@ -52,9 +53,7 @@ GAN_WX: Dict[str, str] = {
 }
 
 # 六仪击刑宫（仪 → 击刑所落宫）
-JIXING_GONG: Dict[str, str] = {
-    "戊": "震宫", "己": "坤宫", "庚": "艮宫", "辛": "离宫", "壬": "巽宫", "癸": "巽宫",
-}
+JIXING_GONG: Dict[str, str] = {stem: PALACE_NAMES[pos] for stem, pos in SIX_YI_XING.items()}
 
 # 五行墓库地支
 WX_MU: Dict[str, str] = {"木": "未", "火": "戌", "金": "丑", "水": "辰", "土": "辰"}
@@ -130,11 +129,11 @@ def analyze_palace_layers(palace: Dict[str, Any],
     # ── 1. 奇仪生克（天盘 vs 地盘）──
     sd = _wx_relation(tian_wx, di_wx)
     SD_NOTE = {
-        "我克": ("天盘克地盘——上克下，客胜主，利为客、宜主动出击、先发制人，求测人占先机。", "吉客"),
-        "克我": ("地盘克天盘——下克上，主胜客，利为主、宜按兵守成，彼方占先、来意受制。", "利主"),
-        "我生": ("天盘生地盘——上生下，我耗于彼、付出多而收获缓，为他人作嫁。", "耗"),
-        "生我": ("地盘生天盘——下生上，根基生助、得力得援，事有后台、渐入佳境。", "得助"),
-        "比和": ("天地盘比和——上下和顺，平稳无争、其事易谐。", "和"),
+        "我克": ("天盘干克地盘干（上克下），先记录作用方向；这不是九星主客胜负条件已齐。", "上克下"),
+        "克我": ("地盘干克天盘干（下克上），先记录作用方向；不能自动将求测者设为得利一方。", "下克上"),
+        "我生": ("天盘干生地盘干（上生下），生助方向与实际主客身份分别核验。", "上生下"),
+        "生我": ("地盘干生天盘干（下生上），仍须核双方旺衰、刑墓及具体用事。", "下生上"),
+        "比和": ("天地盘干同属一行；同气不等于合作已成或无其他制约。", "比和"),
     }
     sd_desc, sd_tag = SD_NOTE.get(sd, ("", ""))
     sd_rel = f"{tian}加{di}（{sd}）：{sd_desc}" if sd_desc else ""
@@ -143,24 +142,29 @@ def analyze_palace_layers(palace: Dict[str, Any],
     star_gong = _wx_relation(star_wx, gong_wx)
     door_gong = _wx_relation(door_wx, gong_wx)
 
-    # ── 3. 门迫（宫克门）──
-    men_po = (door_gong == "克我")   # 宫五行克门五行 → 门迫
-    if men_po:
-        flags.append({"type": "门迫", "nature": "凶",
-                      "desc": f"{door}（{door_wx}）受{pname}（{gong_wx}）所克——门迫，门受制不得力，吉门减吉、凶门增凶。"})
+    # ── 3. 门迫与宫克门：两条路径共用经核出处的判定 ──
+    position = next((pos for pos, name in PALACE_NAMES.items() if name == pname), None)
+    control = door_control(door, position)
+    men_po = bool(control and control['type'] == '门迫')
+    gong_ke_men = bool(control and control['type'] == '宫克门')
+    if control:
+        flags.append(control)
 
     # ── 4. 入墓（天盘奇仪入其墓库之宫）──
-    ru_mu = False
-    if tian_wx and WX_MU.get(tian_wx) in GONG_DIZHI.get(pname, []):
-        ru_mu = True
-        flags.append({"type": "入墓", "nature": "凶",
-                      "desc": f"天盘{tian}（{tian_wx}）墓于{pname}（{WX_MU.get(tian_wx)}）——入墓，气闭神昏、其事滞塞难展，待冲墓之日方动。"})
+    tomb = sanqi_tomb(tian, position)
+    ru_mu = bool(tomb)
+    if tomb:
+        flags.append(tomb)
+    # The source distinguishes stem polarity and temporal/palace predicates.
+    # A generic 土墓辰 lookup is not a valid substitute for six-Yi palace rules.
+    if tian not in ('乙', '丙', '丁'):
+        ru_mu = None
 
     # ── 5. 六仪击刑 ──
-    ji_xing = (JIXING_GONG.get(di) == pname)
-    if ji_xing:
-        flags.append({"type": "击刑", "nature": "凶",
-                      "desc": f"地盘六仪{di}落{pname}——六仪击刑，主刑伤、是非、官讼、谋事自惹其祸。"})
+    xing = six_yi_xing(tian, position, palace.get('is_zhifu'))
+    ji_xing = bool(xing and xing['confirmed'])
+    if xing:
+        flags.append(xing)
 
     # ── 6. 旬空 ──
     kong = any(z in xunkong for z in GONG_DIZHI.get(pname, []))
@@ -182,7 +186,7 @@ def analyze_palace_layers(palace: Dict[str, Any],
     layers = [
         f"神【{deity}·{deity_q}】",
         f"星【{star}·{star_wx}】{('·'+star_gong_label) if star_gong_label else ''}",
-        f"门【{door}·{door_wx}】{'（门迫）' if men_po else ''}",
+        f"门【{door}·{door_wx}】{'（门迫）' if men_po else '（宫克门）' if gong_ke_men else ''}",
         f"天盘【{tian}】地盘【{di}】",
     ]
     flag_txt = "；".join(f["desc"] for f in flags)
@@ -205,11 +209,39 @@ def analyze_palace_layers(palace: Dict[str, Any],
         "star_vs_gong": star_gong,
         "door_vs_gong": door_gong,
         "flags": flags,
-        "men_po": men_po, "ru_mu": ru_mu, "ji_xing": ji_xing,
+        "men_po": men_po, "gong_ke_men": gong_ke_men, "ru_mu": ru_mu, "ji_xing": ji_xing,
+        "tomb_scope": "《遁甲演义》王璋三奇落宫表；六仪落宫墓不套通用五行表，时干入墓另列",
+        "xing_position_match": bool(xing),
         "kong": kong, "ma": ma,
         "layer_judgment": layer_judgment,
         "layer_score_adj": layer_score_adj,
     }
+
+
+def star_seasonal_context(star, month_branch):
+    """同书两段命名相异，分别计算，不默默混合旺/相/休/废。"""
+    month_wx = {"寅": "木", "卯": "木", "辰": "土", "巳": "火", "午": "火", "未": "土",
+                "申": "金", "酉": "金", "戌": "土", "亥": "水", "子": "水", "丑": "土"}.get(month_branch)
+    relation = _wx_relation(STAR_WX.get(star), month_wx)
+    if not relation:
+        return {"available": False, "variants": [], "reason": "星曜或节气月支不足，不以宫五行冒充月令"}
+    variants = [
+        {"method_id": "dunjiayanyi-v1-yanbo-star-season",
+         "source": "《遁甲演义》卷一·烟波钓叟赋",
+         "state": {"比和": "相", "我生": "旺", "生我": "废", "我克": "休", "克我": "囚"}[relation],
+         "basis": "与我同行为相，我生之月为旺，父母为废，妻财为休，官鬼为囚"},
+        {"method_id": "dunjiayanyi-v3-jiuxing-prose-season",
+         "source": "《遁甲演义》卷三·九星所属（散文说明）",
+         "state": {"比和": "旺", "我生": "相", "生我": "休", "我克": "死", "克我": "囚"}[relation],
+         "basis": "同类月为旺，我生月为相，生我月为休，官鬼月为囚，妻财月为死"},
+    ]
+    return {"available": True, "star": star, "star_wuxing": STAR_WX[star],
+            "month_branch": month_branch, "month_wuxing": month_wx, "variants": variants,
+            "source_url": "https://daizhige.org/易藏/术数/遁甲演义.html",
+            "source_status": "electronic_transcription_not_scan_collation",
+            "variant_difference": variants[0]["state"] != variants[1]["state"],
+            "established": None, "selected_method": None,
+            "note": "歌诀与散文的旺相命名有别，表格版式尚待影印复核；此处并列，不以其中一项抵消空墓刑迫，也不代断用事。"}
 
 
 def enrich_palace_layers(layout: Dict[str, Any]) -> Dict[str, Any]:
@@ -217,18 +249,45 @@ def enrich_palace_layers(layout: Dict[str, Any]) -> Dict[str, Any]:
     为整盘九宫补全多层级断，并汇总特殊宫（空亡/马星/击刑/入墓/门迫）。
     直接在 layout['palaces'] 各宫填入层级字段，并加 layout['layer_summary']。
     """
-    dt_str = layout.get("datetime", "")
-    try:
-        dt = datetime.fromisoformat(dt_str) if dt_str else datetime.now()
-    except Exception:
-        dt = datetime.now()
-    xunkong = _hour_xunkong(dt)
+    # 优先使用本盘已计算时柱；不得用墙上时钟填补缺失的历史起局时间。
+    # 甲子旬的两空支由时柱减干序确定，避免第二次历法计算与原盘换日口径不一。
+    hour_gan = layout.get("hour_gan", "")
     hour_zhi = layout.get("hour_dizhi", "")
+    xunkong = []
+    time_basis = "missing"
+    if hour_gan in tuple(_GAN_ORDER) and hour_zhi in tuple(_ZHI_ORDER):
+        g, z = _GAN_ORDER.index(hour_gan), _ZHI_ORDER.index(hour_zhi)
+        if (z - g) % 2 == 0:
+            xun_start = (z - g) % 12
+            xunkong = [_ZHI_ORDER[(xun_start + 10) % 12], _ZHI_ORDER[(xun_start + 11) % 12]]
+            time_basis = "recorded_hour_pillar"
+    if not xunkong and not hour_gan:
+        dt_str = layout.get("datetime")
+        try:
+            dt = datetime.fromisoformat(dt_str) if isinstance(dt_str, str) and dt_str else None
+        except ValueError:
+            dt = None
+        if dt is not None:
+            xunkong = _hour_xunkong(dt)
+            time_basis = "recorded_datetime" if xunkong else "unavailable"
     ma_zhi = SANHE_MA.get(hour_zhi, "")
+    month_branch = ""
+    try:
+        dt_value = datetime.fromisoformat(layout["datetime"])
+        from core.calendar.solar_terms import month_dizhi_at
+        month_branch = month_dizhi_at(dt_value)
+    except (KeyError, TypeError, ValueError):
+        pass
 
-    special = {"空亡宫": [], "马星宫": [], "击刑宫": [], "入墓宫": [], "门迫宫": []}
+    special = {"空亡宫": [], "马星宫": [], "击刑宫": [], "入墓宫": [], "门迫宫": [], "宫克门宫": []}
     for p in layout.get("palaces", []):
         layer = analyze_palace_layers(p, xunkong, ma_zhi)
+        layer["star_season"] = star_seasonal_context(p.get("star"), month_branch)
+        layer["time_basis"] = time_basis
+        if not xunkong:
+            layer["kong"] = None
+        if not ma_zhi:
+            layer["ma"] = None
         p["gong_wx"] = layer["gong_wx"]
         p["stem_info"] = layer["stem_info"]
         p["sd_rel"] = layer["sd_rel"]
@@ -245,17 +304,29 @@ def enrich_palace_layers(layout: Dict[str, Any]) -> Dict[str, Any]:
             special["入墓宫"].append(pn)
         if layer["men_po"]:
             special["门迫宫"].append(pn)
+        if layer['gong_ke_men']:
+            special['宫克门宫'].append(pn)
 
     parts = []
+    hour_tomb = hour_stem_tomb(hour_gan, hour_zhi)
+    layout['hour_stem_tomb'] = hour_tomb
+    if hour_tomb['matched']:
+        parts.append(hour_tomb['hour_pillar'] + '：' + hour_tomb['status_label'])
     if ma_zhi:
         parts.append(f"本局时支{hour_zhi}，驿马在{ma_zhi}（{'/'.join(special['马星宫']) or '不入九宫'}）")
     if xunkong:
         parts.append(f"旬空{'/'.join(xunkong)}（空亡宫：{'/'.join(special['空亡宫']) or '无'}）")
-    for k in ("门迫宫", "入墓宫", "击刑宫"):
+    else:
+        parts.append("未取得有效时柱或起局时间，旬空未核；未用当前时间代替")
+    if not ma_zhi:
+        parts.append("时支缺失或无效，驿马未核")
+    for k in ("门迫宫", "宫克门宫", "入墓宫", "击刑宫"):
         if special[k]:
             parts.append(f"{k}：{'/'.join(special[k])}")
     layout["layer_summary"] = {
         "xunkong": xunkong, "ma_zhi": ma_zhi, "special": special,
+        "hour_stem_tomb": hour_tomb,
+        "time_basis": time_basis, "time_conditions_complete": bool(xunkong and ma_zhi),
         "desc": "；".join(parts) + "。" if parts else "本局无显著空亡马星门迫击刑入墓之特宫。",
     }
     return layout

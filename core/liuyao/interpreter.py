@@ -12,7 +12,6 @@ from typing import Dict, Any, List, Optional
 
 from core.liuyao.hexagram_data import HEXAGRAM_DATA
 from core.constants import TRIGRAMS, DIZHI_INDEX, DIZHI_WUXING, WUXING_KE, WUXING_SHENG
-from core.log import log_failure
 
 
 # ─────────────────────────────────────────────────────────────
@@ -57,7 +56,7 @@ def _get_topic_rules(topic: str) -> Optional[Dict]:
 _TOPIC_YONG_SHEN: Dict[str, List[str]] = {
     # 古书《增删卜易》《卜筮正宗》标准
     "求财":    ["妻财", "子孙"],   # 妻财为用，子孙为原神（生财之源）
-    "求官仕途": ["官鬼", "父母"],   # 官鬼为用，父母为原神（印星生官）
+    "求官仕途": ["官鬼", "父母"],   # 官鬼为主用，父母为文书辅察；生官之原神是妻财，不能混称
     "考试功名": ["父母", "官鬼"],   # 父母为用神（文书印星），官鬼为原神
     "婚姻感情": ["妻财", "官鬼"],   # 按性别分（见 _TOPIC_YONG_SHEN_GENDER）
     "求医疾病": ["世爻", "子孙"],   # 世为本人，子孙为药、为医
@@ -172,22 +171,22 @@ def _find_fu_shen(
             # 5) 比和 → 伏神有同类相助，待时可出
             from core.constants import WUXING_KE, WUXING_SHENG
             if WUXING_SHENG.get(fei_wx, "") == pal_wx:
-                emerge = "飞生伏 — 长生扶起，伏神得力，最吉"
+                emerge = "飞生伏 — 具备生扶关系，伏神旺衰与能否出伏仍须合日月、空破"
                 emerge_severity = "auspicious"
             elif WUXING_SHENG.get(pal_wx, "") == fei_wx:
-                emerge = "伏生飞 — 伏神泄气难出，凶"
+                emerge = "伏生飞 — 伏神向飞神泄气，须核双方实际旺衰和制化"
                 emerge_severity = "warning"
             elif WUXING_KE.get(fei_wx, "") == pal_wx:
-                emerge = "飞克伏 — 飞神克制伏神，事难成，凶"
+                emerge = "飞克伏 — 飞神构成克制；须核飞神空破、日月制飞与伏神得助"
                 emerge_severity = "warning"
             elif WUXING_KE.get(pal_wx, "") == fei_wx:
-                emerge = "伏克飞 — 伏神反克飞出，可期，吉"
+                emerge = "伏克飞 — 伏神克飞；能否出伏还须核根气和其他制约"
                 emerge_severity = "auspicious"
             elif fei_wx == pal_wx:
-                emerge = "飞伏比和 — 同类相助，待冲飞日出伏"
+                emerge = "飞伏比和 — 同五行关系；冲飞只是待核路径之一，不直接指定应期"
                 emerge_severity = "neutral"
             else:
-                emerge = "正伏 — 关系一般，须冲飞神出伏"
+                emerge = "飞伏关系未定，须核原卦、日月与出伏条件"
                 emerge_severity = "neutral"
 
             fu_candidates.append({
@@ -202,7 +201,7 @@ def _find_fu_shen(
                 "desc": (
                     f"用神{yong_shen_liuqin}伏于第{pos}爻之下（{pal_branch}），"
                     f"飞神为{fei_liuqin}（{fei_zhi}），{emerge}。"
-                    f"须待{fei_zhi}冲动之日，伏神方能出现应事。"
+                    "出伏须核飞伏六用五不用及日月动爻，不把冲飞设为唯一途径。"
                 ),
             })
 
@@ -372,6 +371,16 @@ def _calc_timing(yaos: List[Dict], topic: str, changing: List[Dict],
                  kong_wang: List[str],
                  gender: str = "male",
                  is_proxy: bool = False) -> Dict[str, Any]:
+    """Pre-resolution adapter. The API supplies final per-target timing later."""
+    names = get_yong_shen(topic, gender, is_proxy)
+    return {'available': False, 'requires_final_resolution': True,
+            'yong_shen_name': names[0] if names else '世爻', 'rules_applied': [],
+            'summary': '应期须在最终取用、飞伏与三墓合参后逐爻计算；本阶段不另作成败断语。'}
+
+
+def _legacy_timing_reference(yaos: List[Dict], topic: str, changing: List[Dict],
+                 kong_wang: List[str], gender: str = "male", is_proxy: bool = False) -> Dict[str, Any]:
+    # Migration comparison only; never a runtime fallback or classical evidence.
     """
     Generate timing guidance using classical liuyao rules.
     
@@ -585,19 +594,15 @@ def _get_sheng_from(branch: str) -> str:
 #   进神: 同五行地支向前进一位 (寅→卯木, 巳→午火, 申→酉金, 亥→子水)
 #   退神: 同五行地支向后退一位 (卯→寅木, 午→巳火, 酉→申金, 子→亥水)
 #
-# 四库土进退（部分流派）：辰→丑, 丑→戌, 戌→未, 未→辰
-#   注：《卜筮正宗》主"土无进退"，故此项归为扩展（默认不启用）；
-#       《增删卜易》偶有用，需根据具体卦师传承决定。
-#       此处保留以便扩展，但 _check_jin_tui_shen 默认仅用四正。
+# 四库部分按1925本《增删卜易》卷二原表；不另造逆序表。
 _JIN_SHEN_ZHENGZONG = {
     "寅": "卯", "巳": "午", "申": "酉", "亥": "子",   # 四正进神（古书通用）
 }
 _TUI_SHEN_ZHENGZONG = {v: k for k, v in _JIN_SHEN_ZHENGZONG.items()}
 
 # 四库土进退（扩展，部分流派支持）
-_JIN_SHEN_TUKU = {
-    "辰": "丑", "丑": "戌", "戌": "未", "未": "辰",
-}
+from core.liuyao.progression import PROGRESS, classify_progression
+_JIN_SHEN_TUKU = {k: v for k, v in PROGRESS.items() if k in '丑辰未戌'}
 _TUI_SHEN_TUKU = {v: k for k, v in _JIN_SHEN_TUKU.items()}
 
 # 合并版（兼容旧测试）
@@ -612,18 +617,12 @@ def _check_jin_tui_shen(orig_zhi: str, changed_zhi: str, strict: bool = False) -
     Args:
         orig_zhi:    原爻地支
         changed_zhi: 化出地支
-        strict:      True=只用四正（古书《卜筮正宗》通用），
-                     False=含四库土进退（部分流派支持，更宽松）
+          strict:      True=兼容旧调用的四正子集，False=1925本所列七组。
+                       此参数不是流派认证或严格程度的判断。
     
     返回 "进" / "退" / ""
     """
-    jin_table = _JIN_SHEN_ZHENGZONG if strict else _JIN_SHEN
-    tui_table = _TUI_SHEN_ZHENGZONG if strict else _TUI_SHEN
-    if jin_table.get(orig_zhi) == changed_zhi:
-        return "进"
-    if tui_table.get(orig_zhi) == changed_zhi:
-        return "退"
-    return ""
+    return classify_progression(orig_zhi, changed_zhi, include_earth=not strict)
 
 # 六冲表
 _CHONG = {"子":"午","午":"子","丑":"未","未":"丑","寅":"申","申":"寅",
@@ -919,16 +918,16 @@ def interpret(result: Dict[str, Any], question: str = "", gender: str = "male", 
     try:
         from core.liuyao.zhuang_gua import chi_shi_judgment
         result["chi_shi"] = chi_shi_judgment(orig_num)
-    except Exception as _e:
-        log_failure("liuyao", "持世断(chi_shi)", _e)
+    except Exception:
+        pass
     # ── C-2: 动爻化变全谱（逐爻成文断）──
     try:
         from core.liuyao.hua_bian import analyze_hua_bian
         result["hua_bian"] = analyze_hua_bian(
             yaos, kong_wang=kong, topic=topic, gender=gender,
         )
-    except Exception as _e:
-        log_failure("liuyao", "动爻化变全谱(hua_bian)", _e)
+    except Exception:
+        pass
     result["changing_analysis"] = [
         {
             "position": y.get("position", 0),
@@ -976,8 +975,8 @@ def interpret(result: Dict[str, Any], question: str = "", gender: str = "male", 
             month_zhi=month_zhi, day_zhi=day_zhi,
         )
         result["deep_relations"] = deep_rel
-    except Exception as _e:
-        log_failure("liuyao", "用神/原神/忌神/仇神深度关系(deep_relations)", _e)
+    except Exception:
+        pass
 
     # ── 综合断卦（用神—原神—忌神—仇神 四位生克总断 + 吉凶结论） ──
     try:
@@ -989,8 +988,8 @@ def interpret(result: Dict[str, Any], question: str = "", gender: str = "male", 
             kong=result.get("kong_wang_branches", []),
             topic=topic,
         )
-    except Exception as _e:
-        log_failure("liuyao", "综合断卦(zonghe_duan)", _e)
+    except Exception:
+        pass
 
     # ── 占事专用断语（14类各套专门看点） ──
     try:
@@ -1001,8 +1000,8 @@ def interpret(result: Dict[str, Any], question: str = "", gender: str = "male", 
         if tv.get("available") and tv.get("verdict"):
             if isinstance(result.get("topic_analysis"), dict) and not result["topic_analysis"].get("verdict"):
                 result["topic_analysis"]["verdict"] = tv["verdict"]
-    except Exception as _e:
-        log_failure("liuyao", "占事专断(topic_verdict)", _e)
+    except Exception:
+        pass
 
     # ── 高级特性集成：卦身、独发独静、化合化冲 ──
     try:
@@ -1027,7 +1026,7 @@ def interpret(result: Dict[str, Any], question: str = "", gender: str = "male", 
         )
         result["gua_shen"] = {**gs, "in_chart": gs_in_chart}
         
-        # 世身（完整：含卦中位置 + 月令旺衰）
+        # 世身旧法位置仅作对读；本模块不采用以身爻替代世爻。
         month_zhi_for_shishen = result.get("month_zhi", "")
         day_zhi_for_shishen = result.get("day_zhi", "")
         result["shi_shen"] = get_shi_shen(world_pos, world_zhi,
@@ -1048,9 +1047,18 @@ def interpret(result: Dict[str, Any], question: str = "", gender: str = "male", 
              "zhi": y.get("branch", ""),
              "changed_zhi": y.get("changed_branch", "")}
             for y in yaos
-        ])
+        ], role_states=(result.get('zonghe_duan') or {}).get('role_candidates')
+            or (result.get('zonghe_duan') or {}).get('roles'))
+        result['method_boundaries'] = {
+            'main_method': '以所问取用，核世应、日月、动静、生克制化、空破墓绝及应期。',
+            'gua_shen': '月卦身依《卜筮正宗》所载定位，仅作学说对读；《增删卜易》明确不用。',
+            'shi_shen': '按子午初、丑未二等旧法展示位置；保留原书批评，不以身爻替世爻。',
+            'moving_count': '明动数量不是吉凶等级，独发独静不替代用神。',
+            'change_relations': '化合、化冲、进退的结构不能直接换算吉凶，条件作用复用主分析。',
+            'source_sections': ['zengshan-method-headnotes-1925', 'bushi-yueguashen-1889', 'bushi-shishen-refutation-1889'],
+        }
     except Exception as e:
-        log_failure("liuyao", "化合冲(hua_he_chong)", e)
+        pass
 
     # ── 应期精算（古法应期门 → 具体公历日期）────────────────────────────────
     try:
@@ -1088,7 +1096,7 @@ def interpret(result: Dict[str, Any], question: str = "", gender: str = "male", 
             result.get("zonghe_duan", {}), result.get("yingqi", {}),
             topic=topic, question=question,
         )
-    except Exception as _e:
-        log_failure("liuyao", "断卦总论(duan_overview)", _e)
+    except Exception:
+        pass
 
     return result

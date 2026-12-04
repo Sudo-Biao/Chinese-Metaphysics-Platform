@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "source_id": "bazhai-mingjing-saoye-nlc",
+  "file_key": "book-8",
+  "run_id": "rapidocr-v6-20261202",
+  "title": "八宅明镜·埽叶山房本（乾隆法窍合刊第七、八册）",
+  "label": "合刊第八册（卷次待原页核验）",
+  "edition_label": "清上海埽叶山房刻本，天津图书馆藏，国图合刊登记附八宅明镜二卷",
+  "source_sha256": "f7e47808a12c29a2468f4adfdb86d4fe4a9be09bc4cce1592dd0c102b3228694",
+  "ocr_manifest_sha256": "74cb3d9b2a21d3cc6fa87f40db668d1d444211d798431c6993d020b929a02d0c",
+  "page_count": 61,
+  "characters": 18266,
+  "low_score_blocks": 500,
+  "empty_detection_pages": [
+    1,
+    61
+  ],
+  "created_at": "2026-12-02T06:56:58.298763+00:00",
+  "reading_order_verified": false,
+  "all_pages_processed": true,
+  "text_complete": false,
+  "collation_complete": false,
+  "eligible_for_rag": false,
+  "artifacts": {
+    "full-text.txt": "654b5893ad2f6855a712c45b97bfbf20ef826d89d1b6de64ed037a68d629e876",
+    "pages.json": "134f9c398966baaac2ce0ee17db99a9a794abd79c2c5afb6046c1afeeabfd250"
+  }
+}
